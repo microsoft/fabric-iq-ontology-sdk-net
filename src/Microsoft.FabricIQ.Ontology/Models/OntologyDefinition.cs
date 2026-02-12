@@ -4,24 +4,31 @@
 namespace Microsoft.FabricIQ.Ontology.Models;
 
 /// <summary>
-/// Represents a complete ontology definition, containing entity types, relationship types, and bindings.
+/// Represents a complete ontology definition, containing entity types and relationship types.
 /// This is the top-level model returned when loading an ontology and passed when saving changes.
 /// </summary>
 /// <remarks>
-/// The ontology definition uses a mutable in-memory model. You can modify entity types,
-/// relationship types, and bindings by manipulating the collections directly or using
+/// <para>
+/// The ontology definition uses a mutable in-memory model. You can modify entity types
+/// and relationship types by manipulating the collections directly or using
 /// the convenience <c>Add*</c> methods. Changes are persisted to the service when
 /// save is called on the client.
+/// </para>
+/// <para>
+/// Data bindings are nested under their owning entity type or relationship type,
+/// not stored at the top level of the definition. To add a data binding,
+/// use <see cref="EntityType.AddDataBinding"/> or <see cref="RelationshipType.AddDataBinding"/>.
+/// </para>
 /// </remarks>
 public class OntologyDefinition
 {
     /// <summary>
-    /// Gets or sets the unique identifier of the ontology.
+    /// Gets or sets the unique Fabric item identifier of the ontology.
     /// </summary>
     public virtual string? Id { get; set; }
 
     /// <summary>
-    /// Gets or sets the display name of the ontology.
+    /// Gets or sets the display name of the ontology (from the .platform metadata).
     /// </summary>
     public virtual string? DisplayName { get; set; }
 
@@ -45,13 +52,6 @@ public class OntologyDefinition
     public virtual IList<RelationshipType> RelationshipTypes { get; } = new List<RelationshipType>();
 
     /// <summary>
-    /// Gets the collection of bindings in this ontology.
-    /// This collection is mutable; add or remove bindings directly,
-    /// or use <see cref="AddBinding"/> for convenience.
-    /// </summary>
-    public virtual IList<Binding> Bindings { get; } = new List<Binding>();
-
-    /// <summary>
     /// Adds an entity type to the ontology definition.
     /// This is a convenience method equivalent to adding directly to <see cref="EntityTypes"/>.
     /// </summary>
@@ -73,17 +73,5 @@ public class OntologyDefinition
     {
         if (relationshipType is null) throw new ArgumentNullException(nameof(relationshipType));
         RelationshipTypes.Add(relationshipType);
-    }
-
-    /// <summary>
-    /// Adds a binding to the ontology definition.
-    /// This is a convenience method equivalent to adding directly to <see cref="Bindings"/>.
-    /// </summary>
-    /// <param name="binding">The binding to add.</param>
-    /// <exception cref="ArgumentNullException"><paramref name="binding"/> is <c>null</c>.</exception>
-    public void AddBinding(Binding binding)
-    {
-        if (binding is null) throw new ArgumentNullException(nameof(binding));
-        Bindings.Add(binding);
     }
 }

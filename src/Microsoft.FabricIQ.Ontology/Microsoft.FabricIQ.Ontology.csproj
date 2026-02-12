@@ -7,6 +7,10 @@
     <Description>Client library for managing ontology definitions in Microsoft Fabric. Provides strongly-typed C# objects for entity types, relationship types, and bindings with a mutable in-memory editing model.</Description>
   </PropertyGroup>
 
+  <ItemGroup>
+    <InternalsVisibleTo Include="Microsoft.FabricIQ.Ontology.Tests" />
+  </ItemGroup>
+
   <PropertyGroup Label="NuGet">
     <PackageId>Microsoft.FabricIQ.Ontology</PackageId>
     <PackageVersion>1.0.0-beta.1</PackageVersion>

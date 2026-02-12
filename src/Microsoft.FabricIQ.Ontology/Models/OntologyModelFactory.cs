@@ -16,110 +16,100 @@ namespace Microsoft.FabricIQ.Ontology.Models;
 public static class OntologyModelFactory
 {
     /// <summary>
-    /// Creates a new <see cref="EntityType"/> instance with the specified property values.
+    /// Creates a new <see cref="Models.EntityTypeProperty"/> instance with the specified property values.
     /// </summary>
-    /// <param name="id">The unique identifier.</param>
-    /// <param name="displayName">The display name.</param>
-    /// <param name="description">A description of the entity type.</param>
-    /// <param name="extendsEntityTypeId">The parent entity type identifier, if any.</param>
-    /// <param name="properties">The property definitions, if any.</param>
-    /// <returns>A new <see cref="EntityType"/> instance.</returns>
-    public static EntityType EntityType(
-        string? id = null,
-        string? displayName = null,
-        string? description = null,
-        string? extendsEntityTypeId = null,
-        IEnumerable<PropertyDefinition>? properties = null)
+    public static EntityTypeProperty EntityTypeProperty(
+        long? id = null,
+        string? name = null,
+        PropertyValueType? valueType = null,
+        string? redefines = null,
+        string? baseTypeNamespaceType = null)
     {
-        var entityType = new EntityType
+        return new EntityTypeProperty
         {
             Id = id,
-            DisplayName = displayName,
-            Description = description,
-            ExtendsEntityTypeId = extendsEntityTypeId
+            Name = name,
+            ValueType = valueType,
+            Redefines = redefines,
+            BaseTypeNamespaceType = baseTypeNamespaceType
         };
-
-        if (properties != null)
-        {
-            foreach (PropertyDefinition prop in properties)
-            {
-                entityType.Properties.Add(prop);
-            }
-        }
-
-        return entityType;
     }
 
     /// <summary>
-    /// Creates a new <see cref="RelationshipType"/> instance with the specified property values.
+    /// Creates a new <see cref="Models.PropertyBinding"/> instance with the specified property values.
     /// </summary>
-    /// <param name="id">The unique identifier.</param>
-    /// <param name="displayName">The display name.</param>
-    /// <param name="description">A description of the relationship type.</param>
-    /// <param name="sourceEntityTypeId">The source entity type identifier.</param>
-    /// <param name="targetEntityTypeId">The target entity type identifier.</param>
-    /// <param name="properties">The property definitions, if any.</param>
-    /// <returns>A new <see cref="RelationshipType"/> instance.</returns>
-    public static RelationshipType RelationshipType(
-        string? id = null,
-        string? displayName = null,
-        string? description = null,
-        string? sourceEntityTypeId = null,
-        string? targetEntityTypeId = null,
-        IEnumerable<PropertyDefinition>? properties = null)
+    public static PropertyBinding PropertyBinding(
+        string? sourceColumnName = null,
+        string? targetPropertyId = null)
     {
-        var relationshipType = new RelationshipType
+        return new PropertyBinding
         {
-            Id = id,
-            DisplayName = displayName,
-            Description = description,
-            SourceEntityTypeId = sourceEntityTypeId,
-            TargetEntityTypeId = targetEntityTypeId
+            SourceColumnName = sourceColumnName,
+            TargetPropertyId = targetPropertyId
         };
-
-        if (properties != null)
-        {
-            foreach (PropertyDefinition prop in properties)
-            {
-                relationshipType.Properties.Add(prop);
-            }
-        }
-
-        return relationshipType;
     }
 
     /// <summary>
-    /// Creates a new <see cref="Binding"/> instance with the specified property values.
+    /// Creates a new <see cref="Models.LakehouseTableProperties"/> instance with the specified property values.
     /// </summary>
-    /// <param name="id">The unique identifier.</param>
-    /// <param name="displayName">The display name.</param>
-    /// <param name="description">A description of the binding.</param>
-    /// <param name="targetTypeId">The target type identifier.</param>
-    /// <param name="dataSourceId">The data source identifier.</param>
-    /// <param name="propertyMappings">The property mappings, if any.</param>
-    /// <returns>A new <see cref="Binding"/> instance.</returns>
-    public static Binding Binding(
-        string? id = null,
-        string? displayName = null,
-        string? description = null,
-        string? targetTypeId = null,
-        string? dataSourceId = null,
-        IEnumerable<PropertyMapping>? propertyMappings = null)
+    public static LakehouseTableProperties LakehouseTableProperties(
+        Guid? workspaceId = null,
+        Guid? itemId = null,
+        string? sourceTableName = null,
+        string? sourceSchema = null)
     {
-        var binding = new Binding
+        return new LakehouseTableProperties
+        {
+            WorkspaceId = workspaceId,
+            ItemId = itemId,
+            SourceTableName = sourceTableName,
+            SourceSchema = sourceSchema
+        };
+    }
+
+    /// <summary>
+    /// Creates a new <see cref="Models.EventhouseTableProperties"/> instance with the specified property values.
+    /// </summary>
+    public static EventhouseTableProperties EventhouseTableProperties(
+        Guid? workspaceId = null,
+        Guid? itemId = null,
+        string? sourceTableName = null,
+        string? clusterUri = null,
+        string? databaseName = null)
+    {
+        return new EventhouseTableProperties
+        {
+            WorkspaceId = workspaceId,
+            ItemId = itemId,
+            SourceTableName = sourceTableName,
+            ClusterUri = clusterUri,
+            DatabaseName = databaseName
+        };
+    }
+
+    /// <summary>
+    /// Creates a new <see cref="Models.DataBinding"/> instance with the specified property values.
+    /// </summary>
+    public static DataBinding DataBinding(
+        Guid? id = null,
+        DataBindingType? dataBindingType = null,
+        string? timestampColumnName = null,
+        DataSourceProperties? sourceTableProperties = null,
+        IEnumerable<PropertyBinding>? propertyBindings = null)
+    {
+        var binding = new DataBinding
         {
             Id = id,
-            DisplayName = displayName,
-            Description = description,
-            TargetTypeId = targetTypeId,
-            DataSourceId = dataSourceId
+            DataBindingType = dataBindingType,
+            TimestampColumnName = timestampColumnName,
+            SourceTableProperties = sourceTableProperties
         };
 
-        if (propertyMappings != null)
+        if (propertyBindings != null)
         {
-            foreach (PropertyMapping mapping in propertyMappings)
+            foreach (PropertyBinding pb in propertyBindings)
             {
-                binding.PropertyMappings.Add(mapping);
+                binding.PropertyBindings.Add(pb);
             }
         }
 
@@ -127,65 +117,150 @@ public static class OntologyModelFactory
     }
 
     /// <summary>
-    /// Creates a new <see cref="PropertyDefinition"/> instance with the specified property values.
+    /// Creates a new <see cref="Models.RelationshipDataBinding"/> instance with the specified property values.
     /// </summary>
-    /// <param name="name">The property name.</param>
-    /// <param name="displayName">The display name.</param>
-    /// <param name="description">A description of the property.</param>
-    /// <param name="dataType">The data type of the property.</param>
-    /// <param name="isRequired">Whether the property is required.</param>
-    /// <returns>A new <see cref="PropertyDefinition"/> instance.</returns>
-    public static PropertyDefinition PropertyDefinition(
+    public static RelationshipDataBinding RelationshipDataBinding(
+        Guid? id = null,
+        LakehouseTableProperties? dataSource = null,
+        IEnumerable<PropertyBinding>? sourceKeyBindings = null,
+        IEnumerable<PropertyBinding>? targetKeyBindings = null)
+    {
+        var binding = new RelationshipDataBinding
+        {
+            Id = id,
+            DataSource = dataSource
+        };
+
+        if (sourceKeyBindings != null)
+        {
+            foreach (PropertyBinding pb in sourceKeyBindings)
+            {
+                binding.SourceKeyBindings.Add(pb);
+            }
+        }
+
+        if (targetKeyBindings != null)
+        {
+            foreach (PropertyBinding pb in targetKeyBindings)
+            {
+                binding.TargetKeyBindings.Add(pb);
+            }
+        }
+
+        return binding;
+    }
+
+    /// <summary>
+    /// Creates a new <see cref="Models.EntityType"/> instance with the specified property values.
+    /// </summary>
+    public static EntityType EntityType(
+        long? id = null,
         string? name = null,
-        string? displayName = null,
-        string? description = null,
-        string? dataType = null,
-        bool isRequired = false)
+        string? @namespace = null,
+        string? namespaceType = null,
+        string? visibility = null,
+        long? baseEntityTypeId = null,
+        long? displayNamePropertyId = null,
+        IEnumerable<long>? entityIdParts = null,
+        IEnumerable<EntityTypeProperty>? properties = null,
+        IEnumerable<EntityTypeProperty>? timeSeriesProperties = null,
+        IEnumerable<DataBinding>? dataBindings = null)
     {
-        return new PropertyDefinition
+        var entityType = new EntityType
         {
+            Id = id,
             Name = name,
-            DisplayName = displayName,
-            Description = description,
-            DataType = dataType,
-            IsRequired = isRequired
+            BaseEntityTypeId = baseEntityTypeId,
+            DisplayNamePropertyId = displayNamePropertyId
         };
-    }
 
-    /// <summary>
-    /// Creates a new <see cref="PropertyMapping"/> instance with the specified property values.
-    /// </summary>
-    /// <param name="propertyName">The ontology property name.</param>
-    /// <param name="sourceColumnName">The data source column name.</param>
-    /// <returns>A new <see cref="PropertyMapping"/> instance.</returns>
-    public static PropertyMapping PropertyMapping(
-        string? propertyName = null,
-        string? sourceColumnName = null)
-    {
-        return new PropertyMapping
+        if (@namespace != null)
+            entityType.Namespace = @namespace;
+        if (namespaceType != null)
+            entityType.NamespaceType = namespaceType;
+        if (visibility != null)
+            entityType.Visibility = visibility;
+
+        if (entityIdParts != null)
         {
-            PropertyName = propertyName,
-            SourceColumnName = sourceColumnName
-        };
+            foreach (long part in entityIdParts)
+            {
+                entityType.EntityIdParts.Add(part);
+            }
+        }
+
+        if (properties != null)
+        {
+            foreach (EntityTypeProperty prop in properties)
+            {
+                entityType.Properties.Add(prop);
+            }
+        }
+
+        if (timeSeriesProperties != null)
+        {
+            foreach (EntityTypeProperty prop in timeSeriesProperties)
+            {
+                entityType.TimeSeriesProperties.Add(prop);
+            }
+        }
+
+        if (dataBindings != null)
+        {
+            foreach (DataBinding db in dataBindings)
+            {
+                entityType.DataBindings.Add(db);
+            }
+        }
+
+        return entityType;
     }
 
     /// <summary>
-    /// Creates a new <see cref="OntologyDefinition"/> instance with the specified property values.
+    /// Creates a new <see cref="Models.RelationshipType"/> instance with the specified property values.
     /// </summary>
-    /// <param name="id">The unique identifier.</param>
-    /// <param name="displayName">The display name.</param>
-    /// <param name="description">A description of the ontology.</param>
-    /// <param name="entityTypes">The entity types, if any.</param>
-    /// <param name="relationshipTypes">The relationship types, if any.</param>
-    /// <param name="bindings">The bindings, if any.</param>
-    /// <returns>A new <see cref="OntologyDefinition"/> instance.</returns>
+    public static RelationshipType RelationshipType(
+        long? id = null,
+        string? name = null,
+        string? @namespace = null,
+        string? namespaceType = null,
+        long? sourceEntityTypeId = null,
+        long? targetEntityTypeId = null,
+        IEnumerable<RelationshipDataBinding>? dataBindings = null)
+    {
+        var relationshipType = new RelationshipType
+        {
+            Id = id,
+            Name = name,
+            SourceEntityTypeId = sourceEntityTypeId,
+            TargetEntityTypeId = targetEntityTypeId
+        };
+
+        if (@namespace != null)
+            relationshipType.Namespace = @namespace;
+        if (namespaceType != null)
+            relationshipType.NamespaceType = namespaceType;
+
+        if (dataBindings != null)
+        {
+            foreach (RelationshipDataBinding db in dataBindings)
+            {
+                relationshipType.DataBindings.Add(db);
+            }
+        }
+
+        return relationshipType;
+    }
+
+    /// <summary>
+    /// Creates a new <see cref="Models.OntologyDefinition"/> instance with the specified property values.
+    /// </summary>
     public static OntologyDefinition OntologyDefinition(
         string? id = null,
         string? displayName = null,
         string? description = null,
         IEnumerable<EntityType>? entityTypes = null,
-        IEnumerable<RelationshipType>? relationshipTypes = null,
-        IEnumerable<Binding>? bindings = null)
+        IEnumerable<RelationshipType>? relationshipTypes = null)
     {
         var definition = new OntologyDefinition
         {
@@ -207,14 +282,6 @@ public static class OntologyModelFactory
             foreach (RelationshipType rt in relationshipTypes)
             {
                 definition.RelationshipTypes.Add(rt);
-            }
-        }
-
-        if (bindings != null)
-        {
-            foreach (Binding b in bindings)
-            {
-                definition.Bindings.Add(b);
             }
         }
 

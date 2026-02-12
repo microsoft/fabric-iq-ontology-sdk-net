@@ -5,33 +5,120 @@ namespace Microsoft.FabricIQ.Ontology.Models;
 
 /// <summary>
 /// Represents an entity type definition within an ontology.
-/// An entity type describes a category of real-world concept (e.g., Pump, Valve, Building).
+/// An entity type describes a category of real-world concept (e.g., Pump, Sensor, Store).
+/// It standardizes the name, identifiers, properties, and constraints for that concept
+/// so that every team in the business shares the same vocabulary.
 /// </summary>
 public class EntityType
 {
     /// <summary>
     /// Gets or sets the unique identifier of the entity type.
+    /// This is a positive 64-bit integer, unique across the ontology instance.
     /// </summary>
-    public virtual string? Id { get; set; }
+    public virtual long? Id { get; set; }
 
     /// <summary>
-    /// Gets or sets the display name of the entity type.
+    /// Gets or sets the programmatic name of the entity type.
+    /// Must follow the pattern: <c>^[a-zA-Z][a-zA-Z0-9_-]{0,127}$</c>.
     /// </summary>
-    public virtual string? DisplayName { get; set; }
+    public virtual string? Name { get; set; }
 
     /// <summary>
-    /// Gets or sets a human-readable description of the entity type.
+    /// Gets or sets the namespace of the entity type.
+    /// Defaults to <c>"usertypes"</c> for custom entity types.
     /// </summary>
-    public virtual string? Description { get; set; }
+    public virtual string Namespace { get; set; } = "usertypes";
 
     /// <summary>
-    /// Gets the collection of property definitions for this entity type.
-    /// This collection is mutable; add or remove properties directly.
+    /// Gets or sets the namespace type of the entity type.
+    /// Defaults to <c>"Custom"</c>.
     /// </summary>
-    public virtual IList<PropertyDefinition> Properties { get; } = new List<PropertyDefinition>();
+    public virtual string NamespaceType { get; set; } = "Custom";
 
     /// <summary>
-    /// Gets or sets the identifier of the parent entity type, if this entity type uses inheritance.
+    /// Gets or sets the visibility of the entity type.
+    /// Defaults to <c>"Visible"</c>.
     /// </summary>
-    public virtual string? ExtendsEntityTypeId { get; set; }
+    public virtual string? Visibility { get; set; } = "Visible";
+
+    /// <summary>
+    /// Gets or sets the identifier of the base entity type, if this entity type uses inheritance.
+    /// </summary>
+    public virtual long? BaseEntityTypeId { get; set; }
+
+    /// <summary>
+    /// Gets the list of property IDs that together uniquely identify an entity instance (the entity type key).
+    /// This maps to the "entity type key" concept in the UX.
+    /// </summary>
+    public virtual IList<long> EntityIdParts { get; } = new List<long>();
+
+    /// <summary>
+    /// Gets or sets the ID of the property used as the display name for entity instances.
+    /// This maps to the "Instance display name" concept in the UX.
+    /// </summary>
+    public virtual long? DisplayNamePropertyId { get; set; }
+
+    /// <summary>
+    /// Gets the collection of static property definitions for this entity type.
+    /// These are descriptive attributes bound to non-time-series data sources.
+    /// </summary>
+    public virtual IList<EntityTypeProperty> Properties { get; } = new List<EntityTypeProperty>();
+
+    /// <summary>
+    /// Gets the collection of time-series property definitions for this entity type.
+    /// These are streaming or historical data properties (e.g., sensor readings).
+    /// </summary>
+    public virtual IList<EntityTypeProperty> TimeSeriesProperties { get; } = new List<EntityTypeProperty>();
+
+    /// <summary>
+    /// Gets the collection of data bindings for this entity type.
+    /// Each data binding connects the entity type's properties to a data source table.
+    /// </summary>
+    public virtual IList<DataBinding> DataBindings { get; } = new List<DataBinding>();
+
+    /// <summary>
+    /// Adds a static property to this entity type.
+    /// </summary>
+    /// <param name="property">The property to add.</param>
+    /// <exception cref="ArgumentNullException"><paramref name="property"/> is <c>null</c>.</exception>
+    public void AddProperty(EntityTypeProperty property)
+    {
+        if (property is null) throw new ArgumentNullException(nameof(property));
+        Properties.Add(property);
+    }
+
+    /// <summary>
+    /// Adds a time-series property to this entity type.
+    /// </summary>
+    /// <param name="property">The property to add.</param>
+    /// <exception cref="ArgumentNullException"><paramref name="property"/> is <c>null</c>.</exception>
+    public void AddTimeSeriesProperty(EntityTypeProperty property)
+    {
+        if (property is null) throw new ArgumentNullException(nameof(property));
+        TimeSeriesProperties.Add(property);
+    }
+
+    /// <summary>
+    /// Adds a data binding to this entity type.
+    /// </summary>
+    /// <param name="dataBinding">The data binding to add.</param>
+    /// <exception cref="ArgumentNullException"><paramref name="dataBinding"/> is <c>null</c>.</exception>
+    public void AddDataBinding(DataBinding dataBinding)
+    {
+        if (dataBinding is null) throw new ArgumentNullException(nameof(dataBinding));
+        DataBindings.Add(dataBinding);
+    }
+
+    /// <summary>
+    /// Sets the entity type key from the specified property IDs.
+    /// </summary>
+    /// <param name="propertyIds">One or more property IDs that together uniquely identify an entity instance.</param>
+    public void SetEntityKey(params long[] propertyIds)
+    {
+        EntityIdParts.Clear();
+        foreach (long id in propertyIds)
+        {
+            EntityIdParts.Add(id);
+        }
+    }
 }

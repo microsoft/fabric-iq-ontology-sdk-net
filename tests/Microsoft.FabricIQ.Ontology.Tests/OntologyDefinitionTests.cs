@@ -13,11 +13,11 @@ public class OntologyDefinitionTests
     {
         var definition = new OntologyDefinition();
 
-        var entityType = new EntityType { Id = "et1", DisplayName = "Pump" };
+        var entityType = new EntityType { Id = 100, Name = "Pump" };
         definition.EntityTypes.Add(entityType);
 
         Assert.That(definition.EntityTypes, Has.Count.EqualTo(1));
-        Assert.That(definition.EntityTypes[0].DisplayName, Is.EqualTo("Pump"));
+        Assert.That(definition.EntityTypes[0].Name, Is.EqualTo("Pump"));
     }
 
     [Test]
@@ -27,40 +27,22 @@ public class OntologyDefinitionTests
 
         var rt = new RelationshipType
         {
-            Id = "rt1",
-            DisplayName = "ConnectedTo",
-            SourceEntityTypeId = "et1",
-            TargetEntityTypeId = "et2"
+            Id = 200,
+            Name = "ConnectedTo",
+            SourceEntityTypeId = 100,
+            TargetEntityTypeId = 101
         };
         definition.RelationshipTypes.Add(rt);
 
         Assert.That(definition.RelationshipTypes, Has.Count.EqualTo(1));
-        Assert.That(definition.RelationshipTypes[0].SourceEntityTypeId, Is.EqualTo("et1"));
-    }
-
-    [Test]
-    public void Bindings_Collection_Is_Mutable()
-    {
-        var definition = new OntologyDefinition();
-
-        var binding = new Binding
-        {
-            Id = "b1",
-            DisplayName = "PumpBinding",
-            TargetTypeId = "et1",
-            DataSourceId = "lakehouse-table-1"
-        };
-        definition.Bindings.Add(binding);
-
-        Assert.That(definition.Bindings, Has.Count.EqualTo(1));
-        Assert.That(definition.Bindings[0].DataSourceId, Is.EqualTo("lakehouse-table-1"));
+        Assert.That(definition.RelationshipTypes[0].SourceEntityTypeId, Is.EqualTo(100));
     }
 
     [Test]
     public void AddEntityType_Adds_To_Collection()
     {
         var definition = new OntologyDefinition();
-        var entityType = new EntityType { DisplayName = "Valve" };
+        var entityType = new EntityType { Name = "Valve" };
 
         definition.AddEntityType(entityType);
 
@@ -80,7 +62,7 @@ public class OntologyDefinitionTests
     public void AddRelationshipType_Adds_To_Collection()
     {
         var definition = new OntologyDefinition();
-        var rt = new RelationshipType { DisplayName = "Contains" };
+        var rt = new RelationshipType { Name = "Contains" };
 
         definition.AddRelationshipType(rt);
 
@@ -97,54 +79,166 @@ public class OntologyDefinitionTests
     }
 
     [Test]
-    public void AddBinding_Adds_To_Collection()
-    {
-        var definition = new OntologyDefinition();
-        var binding = new Binding { DisplayName = "SensorBinding" };
-
-        definition.AddBinding(binding);
-
-        Assert.That(definition.Bindings, Has.Count.EqualTo(1));
-        Assert.That(definition.Bindings[0], Is.SameAs(binding));
-    }
-
-    [Test]
-    public void AddBinding_Throws_On_Null()
-    {
-        var definition = new OntologyDefinition();
-
-        Assert.Throws<ArgumentNullException>(() => definition.AddBinding(null!));
-    }
-
-    [Test]
     public void EntityType_Properties_Collection_Is_Mutable()
     {
-        var entityType = new EntityType { DisplayName = "Pump" };
-        entityType.Properties.Add(new PropertyDefinition
+        var entityType = new EntityType { Name = "Pump" };
+        entityType.Properties.Add(new EntityTypeProperty
         {
-            Name = "flowRate",
-            DisplayName = "Flow Rate",
-            DataType = "double",
-            IsRequired = true
+            Id = 1001,
+            Name = "FlowRate",
+            ValueType = PropertyValueType.Double
         });
 
         Assert.That(entityType.Properties, Has.Count.EqualTo(1));
-        Assert.That(entityType.Properties[0].Name, Is.EqualTo("flowRate"));
-        Assert.That(entityType.Properties[0].IsRequired, Is.True);
+        Assert.That(entityType.Properties[0].Name, Is.EqualTo("FlowRate"));
+        Assert.That(entityType.Properties[0].ValueType, Is.EqualTo(PropertyValueType.Double));
+    }
+
+    [Test]
+    public void EntityType_TimeSeriesProperties_Collection_Is_Mutable()
+    {
+        var entityType = new EntityType { Name = "Sensor" };
+        entityType.TimeSeriesProperties.Add(new EntityTypeProperty
+        {
+            Id = 2001,
+            Name = "Temperature",
+            ValueType = PropertyValueType.Double
+        });
+
+        Assert.That(entityType.TimeSeriesProperties, Has.Count.EqualTo(1));
+        Assert.That(entityType.TimeSeriesProperties[0].Name, Is.EqualTo("Temperature"));
+    }
+
+    [Test]
+    public void EntityType_DataBindings_Are_Nested()
+    {
+        var entityType = new EntityType { Id = 100, Name = "Pump" };
+        var dataBinding = new DataBinding
+        {
+            Id = Guid.NewGuid(),
+            DataBindingType = DataBindingType.NonTimeSeries,
+            SourceTableProperties = new LakehouseTableProperties
+            {
+                WorkspaceId = Guid.NewGuid(),
+                ItemId = Guid.NewGuid(),
+                SourceTableName = "pumps"
+            }
+        };
+        dataBinding.PropertyBindings.Add(new PropertyBinding
+        {
+            SourceColumnName = "DisplayName",
+            TargetPropertyId = "1001"
+        });
+
+        entityType.AddDataBinding(dataBinding);
+
+        Assert.That(entityType.DataBindings, Has.Count.EqualTo(1));
+        Assert.That(entityType.DataBindings[0].DataBindingType, Is.EqualTo(DataBindingType.NonTimeSeries));
+        Assert.That(entityType.DataBindings[0].PropertyBindings, Has.Count.EqualTo(1));
+    }
+
+    [Test]
+    public void RelationshipType_DataBindings_Are_Nested()
+    {
+        var relType = new RelationshipType
+        {
+            Id = 300,
+            Name = "contains",
+            SourceEntityTypeId = 100,
+            TargetEntityTypeId = 101
+        };
+
+        var rdb = new RelationshipDataBinding
+        {
+            Id = Guid.NewGuid(),
+            DataSource = new LakehouseTableProperties
+            {
+                WorkspaceId = Guid.NewGuid(),
+                ItemId = Guid.NewGuid(),
+                SourceTableName = "relationships"
+            }
+        };
+        rdb.SourceKeyBindings.Add(new PropertyBinding { SourceColumnName = "ParentId", TargetPropertyId = "1001" });
+        rdb.TargetKeyBindings.Add(new PropertyBinding { SourceColumnName = "ChildId", TargetPropertyId = "2001" });
+
+        relType.AddDataBinding(rdb);
+
+        Assert.That(relType.DataBindings, Has.Count.EqualTo(1));
+        Assert.That(relType.DataBindings[0].SourceKeyBindings, Has.Count.EqualTo(1));
+        Assert.That(relType.DataBindings[0].TargetKeyBindings, Has.Count.EqualTo(1));
+    }
+
+    [Test]
+    public void EntityType_SetEntityKey_Sets_EntityIdParts()
+    {
+        var entityType = new EntityType { Id = 100, Name = "Pump" };
+
+        entityType.SetEntityKey(1001, 1002);
+
+        Assert.That(entityType.EntityIdParts, Has.Count.EqualTo(2));
+        Assert.That(entityType.EntityIdParts[0], Is.EqualTo(1001));
+        Assert.That(entityType.EntityIdParts[1], Is.EqualTo(1002));
+    }
+
+    [Test]
+    public void EntityType_Defaults_Namespace_And_NamespaceType()
+    {
+        var entityType = new EntityType();
+
+        Assert.That(entityType.Namespace, Is.EqualTo("usertypes"));
+        Assert.That(entityType.NamespaceType, Is.EqualTo("Custom"));
+        Assert.That(entityType.Visibility, Is.EqualTo("Visible"));
     }
 
     [Test]
     public void Can_Remove_EntityType_From_Collection()
     {
         var definition = new OntologyDefinition();
-        var et1 = new EntityType { Id = "et1", DisplayName = "Pump" };
-        var et2 = new EntityType { Id = "et2", DisplayName = "Valve" };
+        var et1 = new EntityType { Id = 100, Name = "Pump" };
+        var et2 = new EntityType { Id = 101, Name = "Valve" };
 
         definition.AddEntityType(et1);
         definition.AddEntityType(et2);
         definition.EntityTypes.Remove(et1);
 
         Assert.That(definition.EntityTypes, Has.Count.EqualTo(1));
-        Assert.That(definition.EntityTypes[0].DisplayName, Is.EqualTo("Valve"));
+        Assert.That(definition.EntityTypes[0].Name, Is.EqualTo("Valve"));
+    }
+
+    [Test]
+    public void EntityType_AddProperty_Throws_On_Null()
+    {
+        var entityType = new EntityType();
+        Assert.Throws<ArgumentNullException>(() => entityType.AddProperty(null!));
+    }
+
+    [Test]
+    public void EntityType_AddTimeSeriesProperty_Throws_On_Null()
+    {
+        var entityType = new EntityType();
+        Assert.Throws<ArgumentNullException>(() => entityType.AddTimeSeriesProperty(null!));
+    }
+
+    [Test]
+    public void EntityType_AddDataBinding_Throws_On_Null()
+    {
+        var entityType = new EntityType();
+        Assert.Throws<ArgumentNullException>(() => entityType.AddDataBinding(null!));
+    }
+
+    [Test]
+    public void RelationshipType_AddDataBinding_Throws_On_Null()
+    {
+        var relType = new RelationshipType();
+        Assert.Throws<ArgumentNullException>(() => relType.AddDataBinding(null!));
+    }
+
+    [Test]
+    public void RelationshipType_Defaults_Namespace_And_NamespaceType()
+    {
+        var relType = new RelationshipType();
+
+        Assert.That(relType.Namespace, Is.EqualTo("usertypes"));
+        Assert.That(relType.NamespaceType, Is.EqualTo("Custom"));
     }
 }
