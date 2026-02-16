@@ -70,14 +70,14 @@ public class OntologyClientTests
     }
 
     [Test]
-    public async Task SaveChangesAsync_Is_Virtual_And_Mockable()
+    public async Task UpdateOntologyAsync_Is_Virtual_And_Mockable()
     {
         var mockResponse = new Mock<Response>();
         mockResponse.SetupGet(r => r.Status).Returns(200);
 
         var mockClient = new Mock<OntologyClient>();
         mockClient
-            .Setup(c => c.SaveChangesAsync(
+            .Setup(c => c.UpdateOntologyAsync(
                 It.IsAny<string>(),
                 It.IsAny<string>(),
                 It.IsAny<OntologyDefinition>(),
@@ -85,10 +85,10 @@ public class OntologyClientTests
             .ReturnsAsync(mockResponse.Object);
 
         var definition = new OntologyDefinition { DisplayName = "Updated" };
-        Response response = await mockClient.Object.SaveChangesAsync("ws1", "item1", definition);
+        Response response = await mockClient.Object.UpdateOntologyAsync("ws1", "item1", definition);
 
         Assert.That(response.Status, Is.EqualTo(200));
-        mockClient.Verify(c => c.SaveChangesAsync("ws1", "item1", definition, default), Times.Once);
+        mockClient.Verify(c => c.UpdateOntologyAsync("ws1", "item1", definition, default), Times.Once);
     }
 
     // ─── Argument-validation tests ──────────────────────────────────────
@@ -108,10 +108,10 @@ public class OntologyClientTests
     }
 
     [Test]
-    public void SaveChangesAsync_Throws_On_Null_Definition()
+    public void UpdateOntologyAsync_Throws_On_Null_Definition()
     {
         var client = new OntologyClient(new Uri("https://api.fabric.microsoft.com"), new Mock<TokenCredential>().Object);
-        Assert.ThrowsAsync<ArgumentNullException>(async () => await client.SaveChangesAsync("ws1", "item1", null!));
+        Assert.ThrowsAsync<ArgumentNullException>(async () => await client.UpdateOntologyAsync("ws1", "item1", null!));
     }
 
     // ─── Serialization round-trip tests ─────────────────────────────────

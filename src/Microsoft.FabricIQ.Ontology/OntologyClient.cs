@@ -15,14 +15,14 @@ namespace Microsoft.FabricIQ.Ontology;
 /// </summary>
 /// <remarks>
 /// <para>
-/// The <see cref="OntologyClient"/> provides methods to load and save ontology definitions,
+/// The <see cref="OntologyClient"/> provides methods to load and update ontology definitions,
 /// which include entity types, relationship types, and their data bindings. The SDK uses a mutable
 /// in-memory model: load an ontology, mutate it via normal C# operations, then call
-/// <see cref="SaveChangesAsync"/> to persist the updated definition.
+/// <see cref="UpdateOntologyAsync"/> to persist the updated definition.
 /// </para>
 /// <para>
 /// All persistence operations use upsert semantics — the entire ontology definition is
-/// replaced on save. The operation is idempotent when no in-memory changes have been made.
+/// replaced on update. The operation is idempotent when no in-memory changes have been made.
 /// </para>
 /// <para>
 /// The client accepts an <see cref="Azure.Core.TokenCredential"/> for authentication,
@@ -36,7 +36,7 @@ namespace Microsoft.FabricIQ.Ontology;
 ///
 /// var ontology = await client.GetOntologyAsync(workspaceId, itemId);
 /// ontology.AddEntityType(new EntityType { Name = "Sensor" });
-/// await client.SaveChangesAsync(workspaceId, itemId, ontology);
+/// await client.UpdateOntologyAsync(workspaceId, itemId, ontology);
 /// </code>
 /// </example>
 public class OntologyClient
@@ -159,7 +159,7 @@ public class OntologyClient
     /// </summary>
     /// <param name="workspaceId">The workspace identifier.</param>
     /// <param name="itemId">The ontology item identifier.</param>
-    /// <param name="definition">The ontology definition to save.</param>
+    /// <param name="definition">The ontology definition to update.</param>
     /// <param name="cancellationToken">A cancellation token to cancel the operation.</param>
     /// <returns>A <see cref="Response"/> indicating the result of the operation.</returns>
     /// <exception cref="ArgumentNullException">
@@ -171,7 +171,7 @@ public class OntologyClient
     /// The operation is idempotent when no in-memory changes have been made.
     /// Validation is performed server-side; invalid definitions will result in a <see cref="RequestFailedException"/>.
     /// </remarks>
-    public virtual async Task<Response> SaveChangesAsync(
+    public virtual async Task<Response> UpdateOntologyAsync(
         string workspaceId,
         string itemId,
         OntologyDefinition definition,
@@ -181,7 +181,7 @@ public class OntologyClient
         ValidateRequiredParameter(itemId, nameof(itemId));
         if (definition is null) throw new ArgumentNullException(nameof(definition));
 
-        using HttpMessage message = CreateSaveRequest(workspaceId, itemId, definition);
+        using HttpMessage message = CreateUpdateRequest(workspaceId, itemId, definition);
         await _pipeline.SendAsync(message, cancellationToken).ConfigureAwait(false);
 
         switch (message.Response.Status)
@@ -200,7 +200,7 @@ public class OntologyClient
     /// </summary>
     /// <param name="workspaceId">The workspace identifier.</param>
     /// <param name="itemId">The ontology item identifier.</param>
-    /// <param name="definition">The ontology definition to save.</param>
+    /// <param name="definition">The ontology definition to update.</param>
     /// <param name="cancellationToken">A cancellation token to cancel the operation.</param>
     /// <returns>A <see cref="Response"/> indicating the result of the operation.</returns>
     /// <exception cref="ArgumentNullException">
@@ -212,7 +212,7 @@ public class OntologyClient
     /// The operation is idempotent when no in-memory changes have been made.
     /// Validation is performed server-side; invalid definitions will result in a <see cref="RequestFailedException"/>.
     /// </remarks>
-    public virtual Response SaveChanges(
+    public virtual Response UpdateOntology(
         string workspaceId,
         string itemId,
         OntologyDefinition definition,
@@ -222,7 +222,7 @@ public class OntologyClient
         ValidateRequiredParameter(itemId, nameof(itemId));
         if (definition is null) throw new ArgumentNullException(nameof(definition));
 
-        using HttpMessage message = CreateSaveRequest(workspaceId, itemId, definition);
+        using HttpMessage message = CreateUpdateRequest(workspaceId, itemId, definition);
         _pipeline.Send(message, cancellationToken);
 
         switch (message.Response.Status)
@@ -256,7 +256,7 @@ public class OntologyClient
         return message;
     }
 
-    private HttpMessage CreateSaveRequest(string workspaceId, string itemId, OntologyDefinition definition)
+    private HttpMessage CreateUpdateRequest(string workspaceId, string itemId, OntologyDefinition definition)
     {
         HttpMessage message = _pipeline.CreateMessage();
         Request request = message.Request;

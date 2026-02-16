@@ -12,7 +12,7 @@ namespace Microsoft.FabricIQ.Ontology.Models;
 /// The ontology definition uses a mutable in-memory model. You can modify entity types
 /// and relationship types by manipulating the collections directly or using
 /// the convenience <c>Add*</c> methods. Changes are persisted to the service when
-/// save is called on the client.
+/// update is called on the client.
 /// </para>
 /// <para>
 /// Data bindings are nested under their owning entity type or relationship type,

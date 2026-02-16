@@ -1,6 +1,6 @@
 # Microsoft FabricIQ Ontology SDK for .NET
 
-The Microsoft FabricIQ Ontology SDK for .NET provides a developer-friendly client library for managing ontology definitions in Microsoft Fabric. It wraps the Fabric Item Definition API, enabling fine-grained, in-memory editing of ontology structures with a simple `SaveChanges()` persistence model.
+The Microsoft FabricIQ Ontology SDK for .NET provides a developer-friendly client library for managing ontology definitions in Microsoft Fabric. It wraps the Fabric Item Definition API, enabling fine-grained, in-memory editing of ontology structures with a simple `UpdateOntology()` persistence model.
 
 ## Overview
 
@@ -53,13 +53,13 @@ ontology.AddEntityType(new EntityType
 });
 
 // Persist changes
-await client.SaveChangesAsync(workspaceId, itemId, ontology);
+await client.UpdateOntologyAsync(workspaceId, itemId, ontology);
 ```
 
 ## Key Design Principles
 
 - **Mutable in-memory model** — load, edit, and save ontology definitions using normal C# object mutation
-- **Upsert semantics** — `SaveChanges()` replaces the entire ontology definition; it is idempotent when no changes are made
+- **Upsert semantics** — `UpdateOntology()` replaces the entire ontology definition; it is idempotent when no changes are made
 - **Backend-first validation** — the SDK relies on service-side validation rather than duplicating rules client-side
 - **Azure SDK conventions** — follows [Azure SDK for .NET design guidelines](https://azure.github.io/azure-sdk/dotnet_introduction.html) for authentication, error handling, and mocking support
 - **Mockable** — all service methods and properties are `virtual`; a `OntologyModelFactory` is provided for test scenarios
