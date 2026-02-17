@@ -2,6 +2,7 @@
 // Licensed under the MIT License.
 
 using Microsoft.FabricIQ.Ontology.Models;
+using OntologyModel = Microsoft.FabricIQ.Ontology.Models.Ontology;
 
 namespace Microsoft.FabricIQ.Ontology.Tests;
 
@@ -155,12 +156,12 @@ public class OntologyModelFactoryTests
     }
 
     [Test]
-    public void OntologyDefinition_Creates_Instance_With_Collections()
+    public void Ontology_Creates_Instance_With_Collections()
     {
         var entityTypes = new[] { OntologyModelFactory.EntityType(id: 100) };
         var relationshipTypes = new[] { OntologyModelFactory.RelationshipType(id: 200) };
 
-        OntologyDefinition result = OntologyModelFactory.OntologyDefinition(
+        OntologyModel result = OntologyModelFactory.Ontology(
             id: "ont1",
             displayName: "Test Ontology",
             description: "A test ontology",

@@ -2,11 +2,13 @@
 // Licensed under the MIT License.
 
 using System.Text;
-using System.Text.Json;
 using Azure;
 using Azure.Core;
+using Microsoft.Fabric.Api.Core.Models;
 using Microsoft.FabricIQ.Ontology.Models;
 using Moq;
+using FabricOntologyDefinitionPart = Microsoft.Fabric.Api.Ontology.Models.OntologyDefinitionPart;
+using OntologyModel = Microsoft.FabricIQ.Ontology.Models.Ontology;
 
 namespace Microsoft.FabricIQ.Ontology.Tests;
 
@@ -50,7 +52,7 @@ public class OntologyClientTests
     [Test]
     public async Task GetOntologyAsync_Is_Virtual_And_Mockable()
     {
-        var definition = OntologyModelFactory.OntologyDefinition(
+        var ontology = OntologyModelFactory.Ontology(
             id: "ont1",
             displayName: "Test Ontology");
 
@@ -61,9 +63,9 @@ public class OntologyClientTests
                 It.IsAny<string>(),
                 It.IsAny<string>(),
                 It.IsAny<CancellationToken>()))
-            .ReturnsAsync(Response.FromValue(definition, mockResponse.Object));
+            .ReturnsAsync(Response.FromValue(ontology, mockResponse.Object));
 
-        Response<OntologyDefinition> result = await mockClient.Object.GetOntologyAsync("ws1", "item1");
+        Response<Microsoft.FabricIQ.Ontology.Models.Ontology> result = await mockClient.Object.GetOntologyAsync("ws1", "item1");
 
         Assert.That(result.Value.Id, Is.EqualTo("ont1"));
         Assert.That(result.Value.DisplayName, Is.EqualTo("Test Ontology"));
@@ -80,15 +82,79 @@ public class OntologyClientTests
             .Setup(c => c.UpdateOntologyAsync(
                 It.IsAny<string>(),
                 It.IsAny<string>(),
-                It.IsAny<OntologyDefinition>(),
+                It.IsAny<Microsoft.FabricIQ.Ontology.Models.Ontology>(),
                 It.IsAny<CancellationToken>()))
             .ReturnsAsync(mockResponse.Object);
 
-        var definition = new OntologyDefinition { DisplayName = "Updated" };
-        Response response = await mockClient.Object.UpdateOntologyAsync("ws1", "item1", definition);
+        var ontology = new OntologyModel { DisplayName = "Updated" };
+        Response response = await mockClient.Object.UpdateOntologyAsync("ws1", "item1", ontology);
 
         Assert.That(response.Status, Is.EqualTo(200));
-        mockClient.Verify(c => c.UpdateOntologyAsync("ws1", "item1", definition, default), Times.Once);
+        mockClient.Verify(c => c.UpdateOntologyAsync("ws1", "item1", ontology, default), Times.Once);
+    }
+
+    [Test]
+    public async Task CreateOntologyAsync_Is_Virtual_And_Mockable()
+    {
+        var created = OntologyModelFactory.OntologyReference(id: "ont1", displayName: "New Ontology");
+        var mockResponse = new Mock<Response>();
+
+        var mockClient = new Mock<OntologyClient>();
+        mockClient
+            .Setup(c => c.CreateOntologyAsync(
+                It.IsAny<string>(),
+                It.IsAny<string>(),
+                It.IsAny<CreateOntologyOptions>(),
+                It.IsAny<CancellationToken>()))
+            .ReturnsAsync(Response.FromValue(created, mockResponse.Object));
+
+        Response<OntologyReference> result = await mockClient.Object.CreateOntologyAsync(
+            "ws1",
+            "New Ontology",
+            new CreateOntologyOptions());
+
+        Assert.That(result.Value.Id, Is.EqualTo("ont1"));
+        Assert.That(result.Value.DisplayName, Is.EqualTo("New Ontology"));
+    }
+
+    [Test]
+    public async Task DeleteOntologyAsync_Is_Virtual_And_Mockable()
+    {
+        var mockResponse = new Mock<Response>();
+        mockResponse.SetupGet(r => r.Status).Returns(204);
+
+        var mockClient = new Mock<OntologyClient>();
+        mockClient
+            .Setup(c => c.DeleteOntologyAsync(
+                It.IsAny<string>(),
+                It.IsAny<string>(),
+                It.IsAny<CancellationToken>()))
+            .ReturnsAsync(mockResponse.Object);
+
+        Response response = await mockClient.Object.DeleteOntologyAsync("ws1", "item1");
+
+        Assert.That(response.Status, Is.EqualTo(204));
+    }
+
+    [Test]
+    public async Task ListOntologiesAsync_Is_Virtual_And_Mockable()
+    {
+        IReadOnlyList<OntologyReference> listed = new List<OntologyReference>
+        {
+            OntologyModelFactory.OntologyReference(id: "ont1", displayName: "Ontology 1"),
+            OntologyModelFactory.OntologyReference(id: "ont2", displayName: "Ontology 2")
+        };
+
+        var mockClient = new Mock<OntologyClient>();
+        mockClient
+            .Setup(c => c.ListOntologiesAsync(
+                It.IsAny<string>(),
+                It.IsAny<CancellationToken>()))
+            .ReturnsAsync(listed);
+
+        IReadOnlyList<OntologyReference> result = await mockClient.Object.ListOntologiesAsync("ws1");
+
+        Assert.That(result, Has.Count.EqualTo(2));
     }
 
     // ─── Argument-validation tests ──────────────────────────────────────
@@ -108,43 +174,104 @@ public class OntologyClientTests
     }
 
     [Test]
-    public void UpdateOntologyAsync_Throws_On_Null_Definition()
+    public void UpdateOntologyAsync_Throws_On_Null_Ontology()
     {
         var client = new OntologyClient(new Uri("https://api.fabric.microsoft.com"), new Mock<TokenCredential>().Object);
         Assert.ThrowsAsync<ArgumentNullException>(async () => await client.UpdateOntologyAsync("ws1", "item1", null!));
     }
 
-    // ─── Serialization round-trip tests ─────────────────────────────────
-
     [Test]
-    public void SerializeDefinitionParts_Produces_Valid_JSON_With_Platform()
+    public void ListOntologiesAsync_Throws_On_Null_WorkspaceId()
     {
-        var definition = new OntologyDefinition { DisplayName = "My Ontology" };
-
-        string json = OntologyClient.SerializeDefinitionParts(definition);
-
-        using var doc = JsonDocument.Parse(json);
-        JsonElement root = doc.RootElement;
-        Assert.That(root.TryGetProperty("definition", out JsonElement defEl), Is.True);
-        Assert.That(defEl.TryGetProperty("parts", out JsonElement partsEl), Is.True);
-
-        // Should have .platform and definition.json
-        int count = 0;
-        foreach (JsonElement _ in partsEl.EnumerateArray()) count++;
-        Assert.That(count, Is.GreaterThanOrEqualTo(2));
-
-        // Decode .platform part
-        JsonElement platformPart = partsEl[0];
-        Assert.That(platformPart.GetProperty("path").GetString(), Is.EqualTo(".platform"));
-        string platformPayload = Encoding.UTF8.GetString(Convert.FromBase64String(platformPart.GetProperty("payload").GetString()!));
-        using var platformDoc = JsonDocument.Parse(platformPayload);
-        Assert.That(platformDoc.RootElement.GetProperty("metadata").GetProperty("displayName").GetString(), Is.EqualTo("My Ontology"));
+        var client = new OntologyClient(new Uri("https://api.fabric.microsoft.com"), new Mock<TokenCredential>().Object);
+        Assert.ThrowsAsync<ArgumentNullException>(async () => await client.ListOntologiesAsync(null!));
     }
 
     [Test]
-    public void SerializeDefinitionParts_Includes_EntityType_And_DataBinding()
+    public void CreateOntologyAsync_Throws_On_Null_DisplayName()
     {
-        var definition = new OntologyDefinition();
+        var client = new OntologyClient(new Uri("https://api.fabric.microsoft.com"), new Mock<TokenCredential>().Object);
+        Assert.ThrowsAsync<ArgumentNullException>(async () => await client.CreateOntologyAsync("ws1", null!));
+    }
+
+    [Test]
+    public void DeleteOntologyAsync_Throws_On_Null_ItemId()
+    {
+        var client = new OntologyClient(new Uri("https://api.fabric.microsoft.com"), new Mock<TokenCredential>().Object);
+        Assert.ThrowsAsync<ArgumentNullException>(async () => await client.DeleteOntologyAsync("ws1", (string)null!));
+    }
+
+    [Test]
+    public void BuildCreateRequest_Includes_Definition_When_Provided()
+    {
+        var definition = new OntologyModel { DisplayName = "Definition Name" };
+        definition.EntityTypes.Add(new EntityType { Id = 100, Name = "Sensor" });
+
+        var options = new CreateOntologyOptions
+        {
+            Description = "desc",
+            Definition = definition
+        };
+
+        var request = OntologyClient.BuildCreateRequest("Ontology_1", options);
+
+        Assert.That(request.DisplayName, Is.EqualTo("Ontology_1"));
+        Assert.That(request.Description, Is.EqualTo("desc"));
+        Assert.That(request.Definition, Is.Not.Null);
+        Assert.That(request.Definition!.Parts.Count, Is.GreaterThanOrEqualTo(2));
+    }
+
+    [Test]
+    public void BuildCreateRequest_Without_Definition_Keeps_Definition_Null()
+    {
+        var request = OntologyClient.BuildCreateRequest(
+            "Ontology_1",
+            new CreateOntologyOptions { Description = "desc" });
+
+        Assert.That(request.DisplayName, Is.EqualTo("Ontology_1"));
+        Assert.That(request.Description, Is.EqualTo("desc"));
+        Assert.That(request.Definition, Is.Null);
+    }
+
+    [Test]
+    public void DeleteOntologyAsync_Throws_On_Null_Ontology_Object()
+    {
+        var client = new OntologyClient(new Uri("https://api.fabric.microsoft.com"), new Mock<TokenCredential>().Object);
+        Assert.ThrowsAsync<ArgumentNullException>(async () => await client.DeleteOntologyAsync("ws1", (OntologyModel)null!));
+    }
+
+    [Test]
+    public void DeleteOntologyAsync_Throws_On_Null_Ontology_Reference()
+    {
+        var client = new OntologyClient(new Uri("https://api.fabric.microsoft.com"), new Mock<TokenCredential>().Object);
+        Assert.ThrowsAsync<ArgumentNullException>(async () => await client.DeleteOntologyAsync("ws1", (OntologyReference)null!));
+    }
+
+    // ─── Serialization round-trip tests ─────────────────────────────────
+
+    [Test]
+    public void BuildUpdateRequest_Produces_Platform_Part()
+    {
+        var definition = new OntologyModel { DisplayName = "My Ontology" };
+
+        var request = OntologyClient.BuildUpdateRequest(definition);
+        var parts = request.Definition.Parts;
+
+        // Should have .platform and definition.json
+        Assert.That(parts.Count, Is.GreaterThanOrEqualTo(2));
+
+        // Decode .platform part
+        var platformPart = parts[0];
+        Assert.That(platformPart.Path, Is.EqualTo(".platform"));
+        Assert.That(platformPart.PayloadType, Is.EqualTo(PayloadType.InlineBase64));
+        string platformPayload = Encoding.UTF8.GetString(Convert.FromBase64String(platformPart.Payload));
+        Assert.That(platformPayload, Does.Contain("My Ontology"));
+    }
+
+    [Test]
+    public void BuildUpdateRequest_Includes_EntityType_And_DataBinding()
+    {
+        var definition = new OntologyModel();
         var et = new EntityType { Id = 100, Name = "Sensor" };
         et.Properties.Add(new EntityTypeProperty { Id = 1001, Name = "Temperature", ValueType = PropertyValueType.Double });
         et.DataBindings.Add(new DataBinding
@@ -161,19 +288,15 @@ public class OntologyClientTests
         });
         definition.EntityTypes.Add(et);
 
-        string json = OntologyClient.SerializeDefinitionParts(definition);
+        var request = OntologyClient.BuildUpdateRequest(definition);
+        var parts = request.Definition.Parts;
 
-        using var doc = JsonDocument.Parse(json);
-        JsonElement parts = doc.RootElement.GetProperty("definition").GetProperty("parts");
-
-        // Find entity type definition part
         bool foundEtDef = false, foundDbDef = false;
-        foreach (JsonElement part in parts.EnumerateArray())
+        foreach (var part in parts)
         {
-            string path = part.GetProperty("path").GetString()!;
-            if (path == "EntityTypes/100/definition.json")
+            if (part.Path == "EntityTypes/100/definition.json")
                 foundEtDef = true;
-            if (path == "EntityTypes/100/DataBindings/aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa.json")
+            if (part.Path == "EntityTypes/100/DataBindings/aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa.json")
                 foundDbDef = true;
         }
 
@@ -182,9 +305,9 @@ public class OntologyClientTests
     }
 
     [Test]
-    public void SerializeDefinitionParts_Includes_RelationshipType_And_Contextualization()
+    public void BuildUpdateRequest_Includes_RelationshipType_And_Contextualization()
     {
-        var definition = new OntologyDefinition();
+        var definition = new OntologyModel();
         var rt = new RelationshipType { Id = 200, Name = "ConnectedTo", SourceEntityTypeId = 100, TargetEntityTypeId = 101 };
         rt.DataBindings.Add(new RelationshipDataBinding
         {
@@ -198,18 +321,15 @@ public class OntologyClientTests
         });
         definition.RelationshipTypes.Add(rt);
 
-        string json = OntologyClient.SerializeDefinitionParts(definition);
-
-        using var doc = JsonDocument.Parse(json);
-        JsonElement parts = doc.RootElement.GetProperty("definition").GetProperty("parts");
+        var request = OntologyClient.BuildUpdateRequest(definition);
+        var parts = request.Definition.Parts;
 
         bool foundRtDef = false, foundCtx = false;
-        foreach (JsonElement part in parts.EnumerateArray())
+        foreach (var part in parts)
         {
-            string path = part.GetProperty("path").GetString()!;
-            if (path == "RelationshipTypes/200/definition.json")
+            if (part.Path == "RelationshipTypes/200/definition.json")
                 foundRtDef = true;
-            if (path == "RelationshipTypes/200/Contextualizations/bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb.json")
+            if (part.Path == "RelationshipTypes/200/Contextualizations/bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb.json")
                 foundCtx = true;
         }
 
@@ -218,16 +338,15 @@ public class OntologyClientTests
     }
 
     [Test]
-    public void DeserializeDefinitionParts_Parses_EntityType_With_Properties()
+    public void DeserializeFromFabricParts_Parses_EntityType_With_Properties()
     {
-        var json = BuildDefinitionPartsJson(new[]
+        var parts = BuildFabricParts(new[]
         {
             (".platform", """{"metadata":{"type":"Ontology","displayName":"Test"}}"""),
             ("EntityTypes/100/definition.json", """{"id":"100","name":"Sensor","namespace":"usertypes","namespaceType":"Custom","entityIdParts":["1001"],"displayNamePropertyId":"1001","properties":[{"id":"1001","name":"Temperature","valueType":"Double"}],"timeseriesProperties":[{"id":"2001","name":"Pressure","valueType":"Double"}]}""")
         });
 
-        using var doc = JsonDocument.Parse(json);
-        OntologyDefinition result = OntologyClient.DeserializeDefinitionParts(doc.RootElement);
+        OntologyModel result = OntologyClient.DeserializeFromFabricParts(parts);
 
         Assert.That(result.DisplayName, Is.EqualTo("Test"));
         Assert.That(result.EntityTypes, Has.Count.EqualTo(1));
@@ -245,7 +364,7 @@ public class OntologyClientTests
     }
 
     [Test]
-    public void DeserializeDefinitionParts_Parses_DataBinding_With_Lakehouse()
+    public void DeserializeFromFabricParts_Parses_DataBinding_With_Lakehouse()
     {
         var wsId = Guid.NewGuid();
         var itemId = Guid.NewGuid();
@@ -253,14 +372,13 @@ public class OntologyClientTests
 
         string dbPayload = "{\"id\":\"" + dbId.ToString("D") + "\",\"dataBindingConfiguration\":{\"dataBindingType\":\"TimeSeries\",\"timestampColumnName\":\"ts\",\"propertyBindings\":[{\"sourceColumnName\":\"temp_c\",\"targetPropertyId\":\"1001\"}],\"sourceTableProperties\":{\"sourceType\":\"LakehouseTable\",\"workspaceId\":\"" + wsId.ToString("D") + "\",\"itemId\":\"" + itemId.ToString("D") + "\",\"sourceTableName\":\"sensordata\"}}}";
 
-        var json = BuildDefinitionPartsJson(new[]
+        var parts = BuildFabricParts(new[]
         {
             ("EntityTypes/100/definition.json", """{"id":"100","name":"Sensor"}"""),
             ($"EntityTypes/100/DataBindings/{dbId:D}.json", dbPayload)
         });
 
-        using var doc = JsonDocument.Parse(json);
-        OntologyDefinition result = OntologyClient.DeserializeDefinitionParts(doc.RootElement);
+        OntologyModel result = OntologyClient.DeserializeFromFabricParts(parts);
 
         Assert.That(result.EntityTypes[0].DataBindings, Has.Count.EqualTo(1));
         DataBinding db = result.EntityTypes[0].DataBindings[0];
@@ -274,7 +392,7 @@ public class OntologyClientTests
     }
 
     [Test]
-    public void DeserializeDefinitionParts_Parses_DataBinding_With_Eventhouse()
+    public void DeserializeFromFabricParts_Parses_DataBinding_With_Eventhouse()
     {
         var dbId = Guid.NewGuid();
         var ehWsId = Guid.NewGuid();
@@ -282,14 +400,13 @@ public class OntologyClientTests
 
         string dbPayload = "{\"id\":\"" + dbId.ToString("D") + "\",\"dataBindingConfiguration\":{\"dataBindingType\":\"NonTimeSeries\",\"propertyBindings\":[],\"sourceTableProperties\":{\"sourceType\":\"KustoTable\",\"workspaceId\":\"" + ehWsId.ToString("D") + "\",\"itemId\":\"" + ehItemId.ToString("D") + "\",\"sourceTableName\":\"events\",\"clusterUri\":\"https://cluster.kusto.windows.net\",\"databaseName\":\"sensordb\"}}}";
 
-        var json = BuildDefinitionPartsJson(new[]
+        var parts = BuildFabricParts(new[]
         {
             ("EntityTypes/100/definition.json", """{"id":"100","name":"Sensor"}"""),
             ($"EntityTypes/100/DataBindings/{dbId:D}.json", dbPayload)
         });
 
-        using var doc = JsonDocument.Parse(json);
-        OntologyDefinition result = OntologyClient.DeserializeDefinitionParts(doc.RootElement);
+        OntologyModel result = OntologyClient.DeserializeFromFabricParts(parts);
 
         DataBinding db = result.EntityTypes[0].DataBindings[0];
         Assert.That(db.DataBindingType, Is.EqualTo(DataBindingType.NonTimeSeries));
@@ -300,7 +417,7 @@ public class OntologyClientTests
     }
 
     [Test]
-    public void DeserializeDefinitionParts_Parses_RelationshipType_With_Contextualization()
+    public void DeserializeFromFabricParts_Parses_RelationshipType_With_Contextualization()
     {
         var ctxId = Guid.NewGuid();
         var ctxWsId = Guid.NewGuid();
@@ -308,14 +425,13 @@ public class OntologyClientTests
 
         string ctxPayload = "{\"id\":\"" + ctxId.ToString("D") + "\",\"dataBindingTable\":{\"workspaceId\":\"" + ctxWsId.ToString("D") + "\",\"itemId\":\"" + ctxItemId.ToString("D") + "\",\"sourceTableName\":\"rels\"},\"sourceKeyRefBindings\":[{\"sourceColumnName\":\"ParentId\",\"targetPropertyId\":\"1001\"}],\"targetKeyRefBindings\":[{\"sourceColumnName\":\"ChildId\",\"targetPropertyId\":\"2001\"}]}";
 
-        var json = BuildDefinitionPartsJson(new[]
+        var parts = BuildFabricParts(new[]
         {
             ("RelationshipTypes/200/definition.json", """{"id":"200","name":"ConnectedTo","namespace":"usertypes","namespaceType":"Custom","source":{"entityTypeId":"100"},"target":{"entityTypeId":"101"}}"""),
             ($"RelationshipTypes/200/Contextualizations/{ctxId:D}.json", ctxPayload)
         });
 
-        using var doc = JsonDocument.Parse(json);
-        OntologyDefinition result = OntologyClient.DeserializeDefinitionParts(doc.RootElement);
+        OntologyModel result = OntologyClient.DeserializeFromFabricParts(parts);
 
         Assert.That(result.RelationshipTypes, Has.Count.EqualTo(1));
         RelationshipType rt = result.RelationshipTypes[0];
@@ -332,30 +448,19 @@ public class OntologyClientTests
     }
 
     [Test]
-    public void DeserializeDefinitionParts_Handles_Empty_Parts()
+    public void DeserializeFromFabricParts_Handles_Empty_Parts()
     {
-        string json = """{"definition":{"parts":[]}}""";
-        using var doc = JsonDocument.Parse(json);
-        OntologyDefinition result = OntologyClient.DeserializeDefinitionParts(doc.RootElement);
+        var parts = new List<FabricOntologyDefinitionPart>();
+        OntologyModel result = OntologyClient.DeserializeFromFabricParts(parts);
 
         Assert.That(result.EntityTypes, Is.Empty);
         Assert.That(result.RelationshipTypes, Is.Empty);
     }
 
     [Test]
-    public void DeserializeDefinitionParts_Handles_Missing_Parts()
-    {
-        string json = """{"definition":{}}""";
-        using var doc = JsonDocument.Parse(json);
-        OntologyDefinition result = OntologyClient.DeserializeDefinitionParts(doc.RootElement);
-
-        Assert.That(result.EntityTypes, Is.Empty);
-    }
-
-    [Test]
     public void RoundTrip_EntityType_With_DataBinding_Preserves_Data()
     {
-        var definition = new OntologyDefinition { DisplayName = "RoundTrip" };
+        var definition = new OntologyModel { DisplayName = "RoundTrip" };
         var et = new EntityType
         {
             Id = 500,
@@ -382,10 +487,9 @@ public class OntologyClientTests
         et.DataBindings[0].PropertyBindings.Add(new PropertyBinding { SourceColumnName = "serial", TargetPropertyId = "5001" });
         definition.EntityTypes.Add(et);
 
-        // Serialize then deserialize
-        string serialized = OntologyClient.SerializeDefinitionParts(definition);
-        using var doc = JsonDocument.Parse(serialized);
-        OntologyDefinition result = OntologyClient.DeserializeDefinitionParts(doc.RootElement);
+        // Serialize via BuildUpdateRequest, then deserialize via DeserializeFromFabricParts
+        var request = OntologyClient.BuildUpdateRequest(definition);
+        OntologyModel result = OntologyClient.DeserializeFromFabricParts(request.Definition.Parts);
 
         Assert.That(result.DisplayName, Is.EqualTo("RoundTrip"));
         Assert.That(result.EntityTypes, Has.Count.EqualTo(1));
@@ -407,7 +511,7 @@ public class OntologyClientTests
     [Test]
     public void RoundTrip_RelationshipType_With_DataBinding_Preserves_Data()
     {
-        var definition = new OntologyDefinition { DisplayName = "RelRT" };
+        var definition = new OntologyModel { DisplayName = "RelRT" };
         var rt = new RelationshipType
         {
             Id = 300,
@@ -429,9 +533,8 @@ public class OntologyClientTests
         rt.DataBindings[0].TargetKeyBindings.Add(new PropertyBinding { SourceColumnName = "tgt_id", TargetPropertyId = "2001" });
         definition.RelationshipTypes.Add(rt);
 
-        string serialized = OntologyClient.SerializeDefinitionParts(definition);
-        using var doc = JsonDocument.Parse(serialized);
-        OntologyDefinition result = OntologyClient.DeserializeDefinitionParts(doc.RootElement);
+        var request = OntologyClient.BuildUpdateRequest(definition);
+        OntologyModel result = OntologyClient.DeserializeFromFabricParts(request.Definition.Parts);
 
         Assert.That(result.RelationshipTypes, Has.Count.EqualTo(1));
         RelationshipType resultRt = result.RelationshipTypes[0];
@@ -446,7 +549,7 @@ public class OntologyClientTests
     [Test]
     public void RoundTrip_Eventhouse_DataSource_Preserved()
     {
-        var definition = new OntologyDefinition();
+        var definition = new OntologyModel();
         var et = new EntityType { Id = 100, Name = "Sensor" };
         et.DataBindings.Add(new DataBinding
         {
@@ -463,9 +566,8 @@ public class OntologyClientTests
         });
         definition.EntityTypes.Add(et);
 
-        string serialized = OntologyClient.SerializeDefinitionParts(definition);
-        using var doc = JsonDocument.Parse(serialized);
-        OntologyDefinition result = OntologyClient.DeserializeDefinitionParts(doc.RootElement);
+        var request = OntologyClient.BuildUpdateRequest(definition);
+        OntologyModel result = OntologyClient.DeserializeFromFabricParts(request.Definition.Parts);
 
         var stp = result.EntityTypes[0].DataBindings[0].SourceTableProperties;
         Assert.That(stp, Is.InstanceOf<EventhouseTableProperties>());
@@ -474,18 +576,16 @@ public class OntologyClientTests
         Assert.That(eh.DatabaseName, Is.EqualTo("sensordb"));
     }
 
-    // ─── Helper to build definition-parts JSON ──────────────────────────
+    // ─── Helper to build Fabric SDK definition parts ────────────────────
 
-    private static string BuildDefinitionPartsJson(IEnumerable<(string path, string payload)> parts)
+    private static IList<FabricOntologyDefinitionPart> BuildFabricParts(IEnumerable<(string path, string payload)> parts)
     {
-        var partsArray = new List<object>();
+        var fabricParts = new List<FabricOntologyDefinitionPart>();
         foreach (var (path, payload) in parts)
         {
             string base64 = Convert.ToBase64String(Encoding.UTF8.GetBytes(payload));
-            partsArray.Add(new { path, payload = base64, payloadType = "InlineBase64" });
+            fabricParts.Add(new FabricOntologyDefinitionPart(path, base64, PayloadType.InlineBase64));
         }
-
-        var envelope = new { definition = new { parts = partsArray } };
-        return JsonSerializer.Serialize(envelope);
+        return fabricParts;
     }
 }

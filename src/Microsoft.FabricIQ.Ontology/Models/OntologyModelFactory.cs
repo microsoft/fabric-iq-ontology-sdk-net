@@ -253,16 +253,16 @@ public static class OntologyModelFactory
     }
 
     /// <summary>
-    /// Creates a new <see cref="Models.OntologyDefinition"/> instance with the specified property values.
+    /// Creates a new <see cref="Models.Ontology"/> instance with the specified property values.
     /// </summary>
-    public static OntologyDefinition OntologyDefinition(
+    public static Ontology Ontology(
         string? id = null,
         string? displayName = null,
         string? description = null,
         IEnumerable<EntityType>? entityTypes = null,
         IEnumerable<RelationshipType>? relationshipTypes = null)
     {
-        var definition = new OntologyDefinition
+        var ontology = new Ontology
         {
             Id = id,
             DisplayName = displayName,
@@ -273,7 +273,7 @@ public static class OntologyModelFactory
         {
             foreach (EntityType et in entityTypes)
             {
-                definition.EntityTypes.Add(et);
+                ontology.EntityTypes.Add(et);
             }
         }
 
@@ -281,10 +281,30 @@ public static class OntologyModelFactory
         {
             foreach (RelationshipType rt in relationshipTypes)
             {
-                definition.RelationshipTypes.Add(rt);
+                ontology.RelationshipTypes.Add(rt);
             }
         }
 
-        return definition;
+        return ontology;
+    }
+
+    /// <summary>
+    /// Creates a new <see cref="Models.OntologyReference"/> instance with the specified property values.
+    /// </summary>
+    public static OntologyReference OntologyReference(
+        string? id = null,
+        string? displayName = null,
+        string? description = null,
+        string? workspaceId = null,
+        string? folderId = null)
+    {
+        return new OntologyReference
+        {
+            Id = id,
+            DisplayName = displayName,
+            Description = description,
+            WorkspaceId = workspaceId,
+            FolderId = folderId
+        };
     }
 }

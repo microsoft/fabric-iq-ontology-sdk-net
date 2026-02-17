@@ -1,16 +1,16 @@
 # Microsoft FabricIQ Ontology SDK for .NET
 
-The Microsoft FabricIQ Ontology SDK for .NET provides a developer-friendly client library for managing ontology definitions in Microsoft Fabric. It wraps the Fabric Item Definition API, enabling fine-grained, in-memory editing of ontology structures with a simple `UpdateOntology()` persistence model.
+The Microsoft FabricIQ Ontology SDK for .NET provides a developer-friendly client library for managing ontologies in Microsoft Fabric. It wraps the Fabric Ontology item APIs and the Item Definition API, enabling list/create/delete plus in-memory editing of ontology structure with a simple `UpdateOntology()` persistence model.
 
 ## Overview
 
-This SDK is a **control-plane** library for managing ontology definitions:
+This SDK is a **control-plane** library for managing ontologies:
 
 - **Entity Types** — define the types of entities in your ontology
 - **Relationship Types** — define relationships between entity types
 - **Bindings** — configure data source bindings for entity types
 
-The SDK provides strongly-typed C# objects that you can load, mutate directly, and persist back to the service with a single call.
+The SDK provides strongly-typed C# objects that you can discover, create, mutate directly, and persist back to the service with a single call.
 
 ## Getting Started
 
@@ -42,8 +42,14 @@ using Microsoft.FabricIQ.Ontology;
 var credential = new DefaultAzureCredential();
 var client = new OntologyClient(new Uri("https://api.fabric.microsoft.com"), credential);
 
-// Load an ontology definition
-var ontology = await client.GetOntologyAsync(workspaceId, itemId);
+// List existing ontologies (lightweight references)
+var ontologies = await client.ListOntologiesAsync(workspaceId);
+
+// Create a new ontology
+var created = await client.CreateOntologyAsync(workspaceId, "Ontology_1");
+
+// Load the full ontology model
+var ontology = await client.GetOntologyAsync(workspaceId, created.Value.Id!);
 
 // Modify entity types
 ontology.AddEntityType(new EntityType
@@ -52,13 +58,17 @@ ontology.AddEntityType(new EntityType
     Description = "A mechanical pump device"
 });
 
-// Persist changes
+// Persist changes (full definition update)
 await client.UpdateOntologyAsync(workspaceId, itemId, ontology);
+
+// Delete when no longer needed
+await client.DeleteOntologyAsync(workspaceId, itemId);
 ```
 
 ## Key Design Principles
 
-- **Mutable in-memory model** — load, edit, and save ontology definitions using normal C# object mutation
+- **Flat ontology API** — `ListOntologies()`, `CreateOntology()`, `DeleteOntology()`, `GetOntology()`, and `UpdateOntology()`
+- **Mutable in-memory model** — load, edit, and save full ontology definitions using normal C# object mutation
 - **Upsert semantics** — `UpdateOntology()` replaces the entire ontology definition; it is idempotent when no changes are made
 - **Backend-first validation** — the SDK relies on service-side validation rather than duplicating rules client-side
 - **Azure SDK conventions** — follows [Azure SDK for .NET design guidelines](https://azure.github.io/azure-sdk/dotnet_introduction.html) for authentication, error handling, and mocking support

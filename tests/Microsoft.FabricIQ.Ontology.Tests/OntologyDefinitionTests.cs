@@ -2,16 +2,17 @@
 // Licensed under the MIT License.
 
 using Microsoft.FabricIQ.Ontology.Models;
+using OntologyModel = Microsoft.FabricIQ.Ontology.Models.Ontology;
 
 namespace Microsoft.FabricIQ.Ontology.Tests;
 
 [TestFixture]
-public class OntologyDefinitionTests
+public class OntologyTests
 {
     [Test]
     public void EntityTypes_Collection_Is_Mutable()
     {
-        var definition = new OntologyDefinition();
+        var definition = new OntologyModel();
 
         var entityType = new EntityType { Id = 100, Name = "Pump" };
         definition.EntityTypes.Add(entityType);
@@ -23,7 +24,7 @@ public class OntologyDefinitionTests
     [Test]
     public void RelationshipTypes_Collection_Is_Mutable()
     {
-        var definition = new OntologyDefinition();
+        var definition = new OntologyModel();
 
         var rt = new RelationshipType
         {
@@ -41,7 +42,7 @@ public class OntologyDefinitionTests
     [Test]
     public void AddEntityType_Adds_To_Collection()
     {
-        var definition = new OntologyDefinition();
+        var definition = new OntologyModel();
         var entityType = new EntityType { Name = "Valve" };
 
         definition.AddEntityType(entityType);
@@ -53,7 +54,7 @@ public class OntologyDefinitionTests
     [Test]
     public void AddEntityType_Throws_On_Null()
     {
-        var definition = new OntologyDefinition();
+        var definition = new OntologyModel();
 
         Assert.Throws<ArgumentNullException>(() => definition.AddEntityType(null!));
     }
@@ -61,7 +62,7 @@ public class OntologyDefinitionTests
     [Test]
     public void AddRelationshipType_Adds_To_Collection()
     {
-        var definition = new OntologyDefinition();
+        var definition = new OntologyModel();
         var rt = new RelationshipType { Name = "Contains" };
 
         definition.AddRelationshipType(rt);
@@ -73,7 +74,7 @@ public class OntologyDefinitionTests
     [Test]
     public void AddRelationshipType_Throws_On_Null()
     {
-        var definition = new OntologyDefinition();
+        var definition = new OntologyModel();
 
         Assert.Throws<ArgumentNullException>(() => definition.AddRelationshipType(null!));
     }
@@ -193,7 +194,7 @@ public class OntologyDefinitionTests
     [Test]
     public void Can_Remove_EntityType_From_Collection()
     {
-        var definition = new OntologyDefinition();
+        var definition = new OntologyModel();
         var et1 = new EntityType { Id = 100, Name = "Pump" };
         var et2 = new EntityType { Id = 101, Name = "Valve" };
 
