@@ -54,7 +54,7 @@ var ontology = await client.GetOntologyAsync(workspaceId, created.Value.Id!);
 // Modify entity types
 ontology.AddEntityType(new EntityType
 {
-    DisplayName = "Pump",
+    Name = "Pump",
     Description = "A mechanical pump device"
 });
 
