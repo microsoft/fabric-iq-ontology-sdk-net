@@ -21,56 +21,56 @@ namespace Microsoft.FabricIQ.Ontology.Models;
 /// </remarks>
 public class Ontology
 {
-	/// <summary>
-	/// Gets or sets the unique Fabric item identifier of the ontology.
-	/// </summary>
-	public virtual string? Id { get; set; }
+    /// <summary>
+    /// Gets or sets the unique Fabric item identifier of the ontology.
+    /// </summary>
+    public virtual string? Id { get; set; }
 
-	/// <summary>
-	/// Gets or sets the display name of the ontology (from the .platform metadata).
-	/// </summary>
-	public virtual string? DisplayName { get; set; }
+    /// <summary>
+    /// Gets or sets the display name of the ontology (from the .platform metadata).
+    /// </summary>
+    public virtual string? DisplayName { get; set; }
 
-	/// <summary>
-	/// Gets or sets a human-readable description of the ontology.
-	/// </summary>
-	public virtual string? Description { get; set; }
+    /// <summary>
+    /// Gets or sets a human-readable description of the ontology.
+    /// </summary>
+    public virtual string? Description { get; set; }
 
-	/// <summary>
-	/// Gets the collection of entity types in this ontology.
-	/// This collection is mutable; add or remove entity types directly,
-	/// or use <see cref="AddEntityType"/> for convenience.
-	/// </summary>
-	public virtual IList<EntityType> EntityTypes { get; } = new List<EntityType>();
+    /// <summary>
+    /// Gets the collection of entity types in this ontology.
+    /// This collection is mutable; add or remove entity types directly,
+    /// or use <see cref="AddEntityType"/> for convenience.
+    /// </summary>
+    public virtual IList<EntityType> EntityTypes { get; } = new List<EntityType>();
 
-	/// <summary>
-	/// Gets the collection of relationship types in this ontology.
-	/// This collection is mutable; add or remove relationship types directly,
-	/// or use <see cref="AddRelationshipType"/> for convenience.
-	/// </summary>
-	public virtual IList<RelationshipType> RelationshipTypes { get; } = new List<RelationshipType>();
+    /// <summary>
+    /// Gets the collection of relationship types in this ontology.
+    /// This collection is mutable; add or remove relationship types directly,
+    /// or use <see cref="AddRelationshipType"/> for convenience.
+    /// </summary>
+    public virtual IList<RelationshipType> RelationshipTypes { get; } = new List<RelationshipType>();
 
-	/// <summary>
-	/// Adds an entity type to the ontology.
-	/// This is a convenience method equivalent to adding directly to <see cref="EntityTypes"/>.
-	/// </summary>
-	/// <param name="entityType">The entity type to add.</param>
-	/// <exception cref="ArgumentNullException"><paramref name="entityType"/> is <c>null</c>.</exception>
-	public void AddEntityType(EntityType entityType)
-	{
-		if (entityType is null) throw new ArgumentNullException(nameof(entityType));
-		EntityTypes.Add(entityType);
-	}
+    /// <summary>
+    /// Adds an entity type to the ontology.
+    /// This is a convenience method equivalent to adding directly to <see cref="EntityTypes"/>.
+    /// </summary>
+    /// <param name="entityType">The entity type to add.</param>
+    /// <exception cref="ArgumentNullException"><paramref name="entityType"/> is <c>null</c>.</exception>
+    public void AddEntityType(EntityType entityType)
+    {
+        if (entityType is null) throw new ArgumentNullException(nameof(entityType));
+        EntityTypes.Add(entityType);
+    }
 
-	/// <summary>
-	/// Adds a relationship type to the ontology.
-	/// This is a convenience method equivalent to adding directly to <see cref="RelationshipTypes"/>.
-	/// </summary>
-	/// <param name="relationshipType">The relationship type to add.</param>
-	/// <exception cref="ArgumentNullException"><paramref name="relationshipType"/> is <c>null</c>.</exception>
-	public void AddRelationshipType(RelationshipType relationshipType)
-	{
-		if (relationshipType is null) throw new ArgumentNullException(nameof(relationshipType));
-		RelationshipTypes.Add(relationshipType);
-	}
+    /// <summary>
+    /// Adds a relationship type to the ontology.
+    /// This is a convenience method equivalent to adding directly to <see cref="RelationshipTypes"/>.
+    /// </summary>
+    /// <param name="relationshipType">The relationship type to add.</param>
+    /// <exception cref="ArgumentNullException"><paramref name="relationshipType"/> is <c>null</c>.</exception>
+    public void AddRelationshipType(RelationshipType relationshipType)
+    {
+        if (relationshipType is null) throw new ArgumentNullException(nameof(relationshipType));
+        RelationshipTypes.Add(relationshipType);
+    }
 }
