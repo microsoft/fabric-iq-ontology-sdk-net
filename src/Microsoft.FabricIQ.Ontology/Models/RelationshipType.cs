@@ -14,7 +14,7 @@ public class RelationshipType
     /// Gets or sets the unique identifier of the relationship type.
     /// This is a positive 64-bit integer, unique across the ontology instance.
     /// </summary>
-    public virtual long? Id { get; set; }
+    public virtual long Id { get; set; } = OntologyIdGenerator.NextRelationshipTypeId();
 
     /// <summary>
     /// Gets or sets the programmatic name of the relationship type.

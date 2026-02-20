@@ -492,9 +492,7 @@ public class OntologyClient
         // Entity types
         foreach (EntityType et in definition.EntityTypes)
         {
-            if (et.Id == null) continue;
-
-            string etIdStr = et.Id.Value.ToString();
+            string etIdStr = et.Id.ToString();
 
             fabricParts.Add(CreateFabricPart($"EntityTypes/{etIdStr}/definition.json", SerializeEntityTypeDefinition(et)));
 
@@ -508,9 +506,7 @@ public class OntologyClient
         // Relationship types
         foreach (RelationshipType rt in definition.RelationshipTypes)
         {
-            if (rt.Id == null) continue;
-
-            string rtIdStr = rt.Id.Value.ToString();
+            string rtIdStr = rt.Id.ToString();
 
             fabricParts.Add(CreateFabricPart($"RelationshipTypes/{rtIdStr}/definition.json", SerializeRelationshipTypeDefinition(rt)));
 
@@ -616,7 +612,11 @@ public class OntologyClient
         var entityType = new EntityType();
 
         if (e.TryGetProperty("id", out JsonElement idEl))
-            entityType.Id = ParseBigIntId(idEl);
+        {
+            long? parsedId = ParseBigIntId(idEl);
+            if (parsedId.HasValue)
+                entityType.Id = parsedId.Value;
+        }
 
         if (e.TryGetProperty("name", out JsonElement nameEl))
             entityType.Name = nameEl.GetString();
@@ -670,7 +670,11 @@ public class OntologyClient
         var prop = new EntityTypeProperty();
 
         if (e.TryGetProperty("id", out JsonElement idEl))
-            prop.Id = ParseBigIntId(idEl);
+        {
+            long? parsedId = ParseBigIntId(idEl);
+            if (parsedId.HasValue)
+                prop.Id = parsedId.Value;
+        }
 
         if (e.TryGetProperty("name", out JsonElement nameEl))
             prop.Name = nameEl.GetString();
@@ -742,7 +746,11 @@ public class OntologyClient
         var relType = new RelationshipType();
 
         if (e.TryGetProperty("id", out JsonElement idEl))
-            relType.Id = ParseBigIntId(idEl);
+        {
+            long? parsedId = ParseBigIntId(idEl);
+            if (parsedId.HasValue)
+                relType.Id = parsedId.Value;
+        }
 
         if (e.TryGetProperty("name", out JsonElement nameEl))
             relType.Name = nameEl.GetString();
@@ -915,7 +923,7 @@ public class OntologyClient
 
         return new
         {
-            id = et.Id?.ToString(),
+            id = et.Id.ToString(),
             @namespace = et.Namespace,
             baseEntityTypeId = et.BaseEntityTypeId?.ToString(),
             name = et.Name,
@@ -932,7 +940,7 @@ public class OntologyClient
     {
         return new
         {
-            id = prop.Id?.ToString(),
+            id = prop.Id.ToString(),
             name = prop.Name,
             redefines = prop.Redefines,
             baseTypeNamespaceType = prop.BaseTypeNamespaceType,
@@ -988,7 +996,7 @@ public class OntologyClient
         return new
         {
             @namespace = rt.Namespace,
-            id = rt.Id?.ToString(),
+            id = rt.Id.ToString(),
             name = rt.Name,
             namespaceType = rt.NamespaceType,
             source = new { entityTypeId = rt.SourceEntityTypeId?.ToString() },

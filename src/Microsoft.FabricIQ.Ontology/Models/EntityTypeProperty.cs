@@ -13,7 +13,7 @@ public class EntityTypeProperty
     /// Gets or sets the unique identifier of the property.
     /// This is a positive 64-bit integer, unique across the ontology instance.
     /// </summary>
-    public virtual long? Id { get; set; }
+    public virtual long Id { get; set; } = OntologyIdGenerator.NextPropertyId();
 
     /// <summary>
     /// Gets or sets the programmatic name of the property.

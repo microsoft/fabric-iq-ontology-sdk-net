@@ -39,13 +39,21 @@ public class OntologyModelFactoryTests
     {
         EntityType result = OntologyModelFactory.EntityType();
 
-        Assert.That(result.Id, Is.Null);
+        Assert.That(result.Id, Is.GreaterThan(0));
         Assert.That(result.Name, Is.Null);
         Assert.That(result.Namespace, Is.EqualTo("usertypes"));
         Assert.That(result.NamespaceType, Is.EqualTo("Custom"));
         Assert.That(result.Properties, Is.Empty);
         Assert.That(result.TimeSeriesProperties, Is.Empty);
         Assert.That(result.DataBindings, Is.Empty);
+    }
+
+    [Test]
+    public void RelationshipType_Creates_Instance_With_Default_Id()
+    {
+        RelationshipType result = OntologyModelFactory.RelationshipType();
+
+        Assert.That(result.Id, Is.GreaterThan(0));
     }
 
     [Test]
@@ -125,6 +133,14 @@ public class OntologyModelFactoryTests
         Assert.That(result.ValueType, Is.EqualTo(PropertyValueType.Double));
         Assert.That(result.Redefines, Is.EqualTo("BasePressure"));
         Assert.That(result.BaseTypeNamespaceType, Is.EqualTo("system"));
+    }
+
+    [Test]
+    public void EntityTypeProperty_Creates_Instance_With_Default_Id()
+    {
+        EntityTypeProperty result = OntologyModelFactory.EntityTypeProperty();
+
+        Assert.That(result.Id, Is.GreaterThan(0));
     }
 
     [Test]

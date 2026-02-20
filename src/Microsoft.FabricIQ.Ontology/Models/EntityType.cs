@@ -15,7 +15,7 @@ public class EntityType
     /// Gets or sets the unique identifier of the entity type.
     /// This is a positive 64-bit integer, unique across the ontology instance.
     /// </summary>
-    public virtual long? Id { get; set; }
+    public virtual long Id { get; set; } = OntologyIdGenerator.NextEntityTypeId();
 
     /// <summary>
     /// Gets or sets the programmatic name of the entity type.

@@ -25,14 +25,18 @@ public static class OntologyModelFactory
         string? redefines = null,
         string? baseTypeNamespaceType = null)
     {
-        return new EntityTypeProperty
+        var entityTypeProperty = new EntityTypeProperty
         {
-            Id = id,
             Name = name,
             ValueType = valueType,
             Redefines = redefines,
             BaseTypeNamespaceType = baseTypeNamespaceType
         };
+
+        if (id.HasValue)
+            entityTypeProperty.Id = id.Value;
+
+        return entityTypeProperty;
     }
 
     /// <summary>
@@ -168,11 +172,13 @@ public static class OntologyModelFactory
     {
         var entityType = new EntityType
         {
-            Id = id,
             Name = name,
             BaseEntityTypeId = baseEntityTypeId,
             DisplayNamePropertyId = displayNamePropertyId
         };
+
+        if (id.HasValue)
+            entityType.Id = id.Value;
 
         if (@namespace != null)
             entityType.Namespace = @namespace;
@@ -230,11 +236,13 @@ public static class OntologyModelFactory
     {
         var relationshipType = new RelationshipType
         {
-            Id = id,
             Name = name,
             SourceEntityTypeId = sourceEntityTypeId,
             TargetEntityTypeId = targetEntityTypeId
         };
+
+        if (id.HasValue)
+            relationshipType.Id = id.Value;
 
         if (@namespace != null)
             relationshipType.Namespace = @namespace;
