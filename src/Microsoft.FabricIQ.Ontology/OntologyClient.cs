@@ -267,8 +267,9 @@ public class OntologyClient
         CancellationToken cancellationToken = default)
     {
         if (ontology is null) throw new ArgumentNullException(nameof(ontology));
-        ValidateRequiredParameter(ontology.Id!, nameof(ontology.Id));
-        return DeleteOntologyAsync(workspaceId, ontology.Id!, cancellationToken);
+        string ontologyId = ontology.Id ?? throw new ArgumentNullException(nameof(ontology.Id));
+        ValidateRequiredParameter(ontologyId, nameof(ontology.Id));
+        return DeleteOntologyAsync(workspaceId, ontologyId, cancellationToken);
     }
 
     /// <summary>
@@ -285,8 +286,9 @@ public class OntologyClient
         CancellationToken cancellationToken = default)
     {
         if (ontologyReference is null) throw new ArgumentNullException(nameof(ontologyReference));
-        ValidateRequiredParameter(ontologyReference.Id!, nameof(ontologyReference.Id));
-        return DeleteOntologyAsync(workspaceId, ontologyReference.Id!, cancellationToken);
+        string ontologyId = ontologyReference.Id ?? throw new ArgumentNullException(nameof(ontologyReference.Id));
+        ValidateRequiredParameter(ontologyId, nameof(ontologyReference.Id));
+        return DeleteOntologyAsync(workspaceId, ontologyId, cancellationToken);
     }
 
     /// <summary>
@@ -303,8 +305,9 @@ public class OntologyClient
         CancellationToken cancellationToken = default)
     {
         if (ontology is null) throw new ArgumentNullException(nameof(ontology));
-        ValidateRequiredParameter(ontology.Id!, nameof(ontology.Id));
-        return DeleteOntology(workspaceId, ontology.Id!, cancellationToken);
+        string ontologyId = ontology.Id ?? throw new ArgumentNullException(nameof(ontology.Id));
+        ValidateRequiredParameter(ontologyId, nameof(ontology.Id));
+        return DeleteOntology(workspaceId, ontologyId, cancellationToken);
     }
 
     /// <summary>
@@ -321,8 +324,9 @@ public class OntologyClient
         CancellationToken cancellationToken = default)
     {
         if (ontologyReference is null) throw new ArgumentNullException(nameof(ontologyReference));
-        ValidateRequiredParameter(ontologyReference.Id!, nameof(ontologyReference.Id));
-        return DeleteOntology(workspaceId, ontologyReference.Id!, cancellationToken);
+        string ontologyId = ontologyReference.Id ?? throw new ArgumentNullException(nameof(ontologyReference.Id));
+        ValidateRequiredParameter(ontologyId, nameof(ontologyReference.Id));
+        return DeleteOntology(workspaceId, ontologyId, cancellationToken);
     }
 
     /// <summary>
