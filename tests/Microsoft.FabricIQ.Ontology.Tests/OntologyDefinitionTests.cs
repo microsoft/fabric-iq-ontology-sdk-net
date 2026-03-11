@@ -173,12 +173,56 @@ public class OntologyTests
     public void EntityType_SetEntityKey_Sets_EntityIdParts()
     {
         var entityType = new EntityType { Id = 100, Name = "Pump" };
+        entityType.AddProperty(new EntityTypeProperty { Id = 1001, Name = "PumpId" });
+        entityType.AddProperty(new EntityTypeProperty { Id = 1002, Name = "PlantId" });
 
         entityType.SetEntityKey(1001, 1002);
 
         Assert.That(entityType.EntityIdParts, Has.Count.EqualTo(2));
         Assert.That(entityType.EntityIdParts[0], Is.EqualTo(1001));
         Assert.That(entityType.EntityIdParts[1], Is.EqualTo(1002));
+    }
+
+    [Test]
+    public void EntityType_SetEntityKey_From_Properties_Sets_EntityIdParts()
+    {
+        var entityType = new EntityType { Id = 100, Name = "Pump" };
+        var property1 = new EntityTypeProperty { Id = 1001, Name = "PumpId" };
+        var property2 = new EntityTypeProperty { Id = 1002, Name = "PlantId" };
+
+        entityType.AddProperty(property1);
+        entityType.AddTimeSeriesProperty(property2);
+
+        entityType.SetEntityKey(new[] { property1, property2 });
+
+        Assert.That(entityType.EntityIdParts, Has.Count.EqualTo(2));
+        Assert.That(entityType.EntityIdParts[0], Is.EqualTo(1001));
+        Assert.That(entityType.EntityIdParts[1], Is.EqualTo(1002));
+    }
+
+    [Test]
+    public void EntityType_SetEntityKey_Throws_When_PropertyId_Does_Not_Exist()
+    {
+        var entityType = new EntityType { Id = 100, Name = "Pump" };
+        entityType.AddProperty(new EntityTypeProperty { Id = 1001, Name = "PumpId" });
+
+        var exception = Assert.Throws<ArgumentException>(() => entityType.SetEntityKey(1001, 9999));
+
+        Assert.That(exception!.ParamName, Is.EqualTo("propertyIds"));
+    }
+
+    [Test]
+    public void EntityType_SetEntityKey_From_Properties_Throws_When_PropertyId_Does_Not_Exist()
+    {
+        var entityType = new EntityType { Id = 100, Name = "Pump" };
+        var property1 = new EntityTypeProperty { Id = 1001, Name = "PumpId" };
+        var missingProperty = new EntityTypeProperty { Id = 9999, Name = "Missing" };
+
+        entityType.AddProperty(property1);
+
+        var exception = Assert.Throws<ArgumentException>(() => entityType.SetEntityKey(new[] { property1, missingProperty }));
+
+        Assert.That(exception!.ParamName, Is.EqualTo("propertyIds"));
     }
 
     [Test]
