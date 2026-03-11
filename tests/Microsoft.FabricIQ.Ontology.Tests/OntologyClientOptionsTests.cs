@@ -11,15 +11,15 @@ public class OntologyClientOptionsTests
     {
         var options = new OntologyClientOptions();
 
-        Assert.That(options.Version, Is.EqualTo(OntologyClientOptions.ServiceVersion.V2025_01));
+        Assert.That(options.Version, Is.EqualTo(OntologyClientOptions.ServiceVersion.V1));
     }
 
     [Test]
     public void Can_Specify_Version()
     {
-        var options = new OntologyClientOptions(OntologyClientOptions.ServiceVersion.V2025_01);
+        var options = new OntologyClientOptions(OntologyClientOptions.ServiceVersion.V1);
 
-        Assert.That(options.Version, Is.EqualTo(OntologyClientOptions.ServiceVersion.V2025_01));
+        Assert.That(options.Version, Is.EqualTo(OntologyClientOptions.ServiceVersion.V1));
     }
 
     [Test]

@@ -10,7 +10,7 @@ namespace Microsoft.FabricIQ.Ontology;
 /// </summary>
 public class OntologyClientOptions : ClientOptions
 {
-    private const ServiceVersion LatestVersion = ServiceVersion.V2025_01;
+    private const ServiceVersion LatestVersion = ServiceVersion.V1;
 
     /// <summary>
     /// Initializes a new instance of the <see cref="OntologyClientOptions"/> class.
@@ -38,8 +38,8 @@ public class OntologyClientOptions : ClientOptions
     public enum ServiceVersion
     {
         /// <summary>
-        /// The 2025-01 version of the Fabric Ontology service.
+        /// Service version "v1" of the Fabric Ontology service.
         /// </summary>
-        V2025_01 = 1,
+        V1 = 1,
     }
 }
