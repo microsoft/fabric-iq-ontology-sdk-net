@@ -22,7 +22,7 @@ public static class OntologyModelFactory
         long? id = null,
         string? name = null,
         PropertyValueType? valueType = null,
-        string? redefines = null,
+        long? redefines = null,
         string? baseTypeNamespaceType = null)
     {
         var entityTypeProperty = new EntityTypeProperty

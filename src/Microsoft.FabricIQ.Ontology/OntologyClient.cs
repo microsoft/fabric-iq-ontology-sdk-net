@@ -691,7 +691,11 @@ public class OntologyClient
         }
 
         if (e.TryGetProperty("redefines", out JsonElement redEl) && redEl.ValueKind != JsonValueKind.Null)
-            prop.Redefines = redEl.GetString();
+        {
+            long? redefinesId = ParseBigIntId(redEl);
+            if (redefinesId.HasValue)
+                prop.Redefines = redefinesId.Value;
+        }
 
         if (e.TryGetProperty("baseTypeNamespaceType", out JsonElement btnstEl) && btnstEl.ValueKind != JsonValueKind.Null)
             prop.BaseTypeNamespaceType = btnstEl.GetString();
@@ -946,7 +950,7 @@ public class OntologyClient
         {
             id = prop.Id.ToString(),
             name = prop.Name,
-            redefines = prop.Redefines,
+            redefines = prop.Redefines?.ToString(),
             baseTypeNamespaceType = prop.BaseTypeNamespaceType,
             valueType = prop.ValueType?.ToString()
         };

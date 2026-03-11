@@ -125,13 +125,13 @@ public class OntologyModelFactoryTests
             id: 5001,
             name: "Pressure",
             valueType: PropertyValueType.Double,
-            redefines: "BasePressure",
+            redefines: 4001,
             baseTypeNamespaceType: "system");
 
         Assert.That(result.Id, Is.EqualTo(5001));
         Assert.That(result.Name, Is.EqualTo("Pressure"));
         Assert.That(result.ValueType, Is.EqualTo(PropertyValueType.Double));
-        Assert.That(result.Redefines, Is.EqualTo("BasePressure"));
+        Assert.That(result.Redefines, Is.EqualTo(4001));
         Assert.That(result.BaseTypeNamespaceType, Is.EqualTo("system"));
     }
 
