@@ -18,6 +18,11 @@ public class EventhouseTableProperties : DataSourceProperties
     }
 
     /// <summary>
+    /// Gets or sets the name of the source table.
+    /// </summary>
+    public virtual string? SourceTableName { get; set; }
+
+    /// <summary>
     /// Gets or sets the URL to the Kusto cluster.
     /// </summary>
     public virtual string? ClusterUri { get; set; }

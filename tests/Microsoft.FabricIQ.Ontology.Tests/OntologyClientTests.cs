@@ -388,7 +388,8 @@ public class OntologyClientTests
         Assert.That(db.PropertyBindings, Has.Count.EqualTo(1));
         Assert.That(db.PropertyBindings[0].SourceColumnName, Is.EqualTo("temp_c"));
         Assert.That(db.SourceTableProperties, Is.InstanceOf<LakehouseTableProperties>());
-        Assert.That(db.SourceTableProperties!.SourceTableName, Is.EqualTo("sensordata"));
+        var lh = (LakehouseTableProperties)db.SourceTableProperties!;
+        Assert.That(lh.SourceTableName, Is.EqualTo("sensordata"));
     }
 
     [Test]
