@@ -1,0 +1,141 @@
+{
+  "Entries": [
+    {
+      "RequestUri": "https://Sanitized.fabric.microsoft.com/v1/workspaces/b0c89142-8950-4f74-8ed5-ff2df2e32f47/ontologies",
+      "RequestMethod": "POST",
+      "RequestHeaders": {
+        "Accept": "application/json",
+        "Authorization": "Sanitized",
+        "Content-Length": "108",
+        "Content-Type": "application/json",
+        "User-Agent": "azsdk-net-Microsoft.Fabric.Api/2.0.0 (.NET 8.0.24; Microsoft Windows 10.0.26200)",
+        "x-ms-client-request-id": "Sanitized",
+        "x-ms-return-client-request-id": "true"
+      },
+      "RequestBody": {
+        "displayName": "E2E_NoDef_E2E_NoDef_803325787",
+        "description": "E2E create without public definition payload"
+      },
+      "StatusCode": 429,
+      "ResponseHeaders": {
+        "Content-Length": "189",
+        "Content-Type": "application/json; charset=utf-8",
+        "Date": "Tue, 10 Mar 2026 20:51:32 GMT",
+        "home-cluster-uri": "https://df-msit-scus-redirect.analysis.windows.net/",
+        "request-redirected": "true",
+        "RequestId": "284ca859-1112-45f4-865c-8c10140dccee",
+        "Retry-After": "120",
+        "x-ms-public-api-error-code": "RequestBlocked"
+      },
+      "ResponseBody": {
+        "requestId": "284ca859-1112-45f4-865c-8c10140dccee",
+        "errorCode": "RequestBlocked",
+        "message": "Request is blocked by the upstream service until: 3/10/2026 8:53:33 PM (UTC)",
+        "isRetriable": true
+      }
+    },
+    {
+      "RequestUri": "https://Sanitized.fabric.microsoft.com/v1/workspaces/b0c89142-8950-4f74-8ed5-ff2df2e32f47/ontologies",
+      "RequestMethod": "POST",
+      "RequestHeaders": {
+        "Accept": "application/json",
+        "Authorization": "Sanitized",
+        "Content-Length": "108",
+        "Content-Type": "application/json",
+        "User-Agent": "azsdk-net-Microsoft.Fabric.Api/2.0.0 (.NET 8.0.24; Microsoft Windows 10.0.26200)",
+        "x-ms-client-request-id": "Sanitized",
+        "x-ms-return-client-request-id": "true"
+      },
+      "RequestBody": {
+        "displayName": "E2E_NoDef_E2E_NoDef_803325787",
+        "description": "E2E create without public definition payload"
+      },
+      "StatusCode": 429,
+      "ResponseHeaders": {
+        "Content-Length": "189",
+        "Content-Type": "application/json; charset=utf-8",
+        "Date": "Tue, 10 Mar 2026 20:53:34 GMT",
+        "home-cluster-uri": "https://df-msit-scus-redirect.analysis.windows.net/",
+        "request-redirected": "true",
+        "RequestId": "317dcff3-1d58-42a5-864f-2a38d0dd0481",
+        "Retry-After": "120",
+        "x-ms-public-api-error-code": "RequestBlocked"
+      },
+      "ResponseBody": {
+        "requestId": "317dcff3-1d58-42a5-864f-2a38d0dd0481",
+        "errorCode": "RequestBlocked",
+        "message": "Request is blocked by the upstream service until: 3/10/2026 8:55:34 PM (UTC)",
+        "isRetriable": true
+      }
+    },
+    {
+      "RequestUri": "https://Sanitized.fabric.microsoft.com/v1/workspaces/b0c89142-8950-4f74-8ed5-ff2df2e32f47/ontologies",
+      "RequestMethod": "POST",
+      "RequestHeaders": {
+        "Accept": "application/json",
+        "Authorization": "Sanitized",
+        "Content-Length": "108",
+        "Content-Type": "application/json",
+        "User-Agent": "azsdk-net-Microsoft.Fabric.Api/2.0.0 (.NET 8.0.24; Microsoft Windows 10.0.26200)",
+        "x-ms-client-request-id": "Sanitized",
+        "x-ms-return-client-request-id": "true"
+      },
+      "RequestBody": {
+        "displayName": "E2E_NoDef_E2E_NoDef_803325787",
+        "description": "E2E create without public definition payload"
+      },
+      "StatusCode": 429,
+      "ResponseHeaders": {
+        "Content-Length": "189",
+        "Content-Type": "application/json; charset=utf-8",
+        "Date": "Tue, 10 Mar 2026 20:55:35 GMT",
+        "home-cluster-uri": "https://df-msit-scus-redirect.analysis.windows.net/",
+        "request-redirected": "true",
+        "RequestId": "19343759-0803-43c9-944c-33e442786000",
+        "Retry-After": "120",
+        "x-ms-public-api-error-code": "RequestBlocked"
+      },
+      "ResponseBody": {
+        "requestId": "19343759-0803-43c9-944c-33e442786000",
+        "errorCode": "RequestBlocked",
+        "message": "Request is blocked by the upstream service until: 3/10/2026 8:57:36 PM (UTC)",
+        "isRetriable": true
+      }
+    },
+    {
+      "RequestUri": "https://Sanitized.fabric.microsoft.com/v1/workspaces/b0c89142-8950-4f74-8ed5-ff2df2e32f47/ontologies",
+      "RequestMethod": "POST",
+      "RequestHeaders": {
+        "Accept": "application/json",
+        "Authorization": "Sanitized",
+        "Content-Length": "108",
+        "Content-Type": "application/json",
+        "User-Agent": "azsdk-net-Microsoft.Fabric.Api/2.0.0 (.NET 8.0.24; Microsoft Windows 10.0.26200)",
+        "x-ms-client-request-id": "Sanitized",
+        "x-ms-return-client-request-id": "true"
+      },
+      "RequestBody": {
+        "displayName": "E2E_NoDef_E2E_NoDef_803325787",
+        "description": "E2E create without public definition payload"
+      },
+      "StatusCode": 429,
+      "ResponseHeaders": {
+        "Content-Length": "189",
+        "Content-Type": "application/json; charset=utf-8",
+        "Date": "Tue, 10 Mar 2026 20:57:38 GMT",
+        "home-cluster-uri": "https://df-msit-scus-redirect.analysis.windows.net/",
+        "request-redirected": "true",
+        "RequestId": "5b9c5a6f-051b-4535-95d9-90b44bb3b050",
+        "Retry-After": "120",
+        "x-ms-public-api-error-code": "RequestBlocked"
+      },
+      "ResponseBody": {
+        "requestId": "5b9c5a6f-051b-4535-95d9-90b44bb3b050",
+        "errorCode": "RequestBlocked",
+        "message": "Request is blocked by the upstream service until: 3/10/2026 8:59:38 PM (UTC)",
+        "isRetriable": true
+      }
+    }
+  ],
+  "Variables": {}
+}

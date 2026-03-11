@@ -1,0 +1,239 @@
+{
+  "Entries": [
+    {
+      "RequestUri": "https://Sanitized.fabric.microsoft.com/v1/workspaces/b0c89142-8950-4f74-8ed5-ff2df2e32f47/ontologies",
+      "RequestMethod": "GET",
+      "RequestHeaders": {
+        "Accept": "application/json",
+        "Authorization": "Sanitized",
+        "User-Agent": "azsdk-net-Microsoft.Fabric.Api/2.0.0 (.NET 8.0.24; Microsoft Windows 10.0.26200)",
+        "x-ms-client-request-id": "Sanitized",
+        "x-ms-return-client-request-id": "true"
+      },
+      "RequestBody": null,
+      "StatusCode": 200,
+      "ResponseHeaders": {
+        "Access-Control-Expose-Headers": "RequestId",
+        "Cache-Control": "no-store, must-revalidate, no-cache",
+        "Content-Type": "application/json; charset=utf-8",
+        "Date": "Tue, 10 Mar 2026 20:09:29 GMT",
+        "home-cluster-uri": "https://df-msit-scus-redirect.analysis.windows.net/",
+        "Pragma": "no-cache",
+        "request-redirected": "true",
+        "RequestId": "895e7548-a247-4fab-aa80-4ff30743bd45",
+        "Strict-Transport-Security": "max-age=31536000; includeSubDomains",
+        "Transfer-Encoding": "chunked",
+        "X-Content-Type-Options": "nosniff",
+        "X-Frame-Options": "deny"
+      },
+      "ResponseBody": {
+        "value": [
+          {
+            "id": "Sanitized",
+            "type": "Ontology",
+            "displayName": "sasamitest10152025",
+            "description": "",
+            "workspaceId": "b0c89142-8950-4f74-8ed5-ff2df2e32f47",
+            "sensitivityLabel": {
+              "sensitivityLabelId": "9fbde396-1a24-4c79-8edf-9254a0f35055"
+            }
+          },
+          {
+            "id": "Sanitized",
+            "type": "Ontology",
+            "displayName": "sg1016directlake",
+            "description": "",
+            "workspaceId": "b0c89142-8950-4f74-8ed5-ff2df2e32f47",
+            "sensitivityLabel": {
+              "sensitivityLabelId": "9fbde396-1a24-4c79-8edf-9254a0f35055"
+            }
+          },
+          {
+            "id": "Sanitized",
+            "type": "Ontology",
+            "displayName": "abghaiOntology",
+            "description": "",
+            "workspaceId": "b0c89142-8950-4f74-8ed5-ff2df2e32f47",
+            "sensitivityLabel": {
+              "sensitivityLabelId": "9fbde396-1a24-4c79-8edf-9254a0f35055"
+            }
+          },
+          {
+            "id": "Sanitized",
+            "type": "Ontology",
+            "displayName": "sg1022",
+            "description": "",
+            "workspaceId": "b0c89142-8950-4f74-8ed5-ff2df2e32f47",
+            "sensitivityLabel": {
+              "sensitivityLabelId": "9fbde396-1a24-4c79-8edf-9254a0f35055"
+            }
+          },
+          {
+            "id": "Sanitized",
+            "type": "Ontology",
+            "displayName": "smImport2SmokeTest1027",
+            "description": "",
+            "workspaceId": "b0c89142-8950-4f74-8ed5-ff2df2e32f47",
+            "sensitivityLabel": {
+              "sensitivityLabelId": "9fbde396-1a24-4c79-8edf-9254a0f35055"
+            }
+          },
+          {
+            "id": "Sanitized",
+            "type": "Ontology",
+            "displayName": "sg1028directlake",
+            "description": "",
+            "workspaceId": "b0c89142-8950-4f74-8ed5-ff2df2e32f47",
+            "sensitivityLabel": {
+              "sensitivityLabelId": "9fbde396-1a24-4c79-8edf-9254a0f35055"
+            }
+          },
+          {
+            "id": "Sanitized",
+            "type": "Ontology",
+            "displayName": "sg1103directlake",
+            "description": "",
+            "workspaceId": "b0c89142-8950-4f74-8ed5-ff2df2e32f47",
+            "sensitivityLabel": {
+              "sensitivityLabelId": "9fbde396-1a24-4c79-8edf-9254a0f35055"
+            }
+          },
+          {
+            "id": "Sanitized",
+            "type": "Ontology",
+            "displayName": "akontologysemi2_11_10",
+            "description": "",
+            "workspaceId": "b0c89142-8950-4f74-8ed5-ff2df2e32f47",
+            "sensitivityLabel": {
+              "sensitivityLabelId": "9fbde396-1a24-4c79-8edf-9254a0f35055"
+            }
+          },
+          {
+            "id": "Sanitized",
+            "type": "Ontology",
+            "displayName": "MsOntology20251117",
+            "description": "",
+            "workspaceId": "b0c89142-8950-4f74-8ed5-ff2df2e32f47",
+            "sensitivityLabel": {
+              "sensitivityLabelId": "9fbde396-1a24-4c79-8edf-9254a0f35055"
+            }
+          },
+          {
+            "id": "Sanitized",
+            "type": "Ontology",
+            "displayName": "sasamitest1125121sm",
+            "description": "",
+            "workspaceId": "b0c89142-8950-4f74-8ed5-ff2df2e32f47",
+            "sensitivityLabel": {
+              "sensitivityLabelId": "9fbde396-1a24-4c79-8edf-9254a0f35055"
+            }
+          },
+          {
+            "id": "Sanitized",
+            "type": "Ontology",
+            "displayName": "sasamiRetailSales",
+            "description": "",
+            "workspaceId": "b0c89142-8950-4f74-8ed5-ff2df2e32f47",
+            "sensitivityLabel": {
+              "sensitivityLabelId": "9fbde396-1a24-4c79-8edf-9254a0f35055"
+            }
+          },
+          {
+            "id": "Sanitized",
+            "type": "Ontology",
+            "displayName": "jgallaR2d1201",
+            "description": "",
+            "workspaceId": "b0c89142-8950-4f74-8ed5-ff2df2e32f47",
+            "sensitivityLabel": {
+              "sensitivityLabelId": "f42aa342-8706-4288-bd11-ebb85995028c"
+            }
+          },
+          {
+            "id": "Sanitized",
+            "type": "Ontology",
+            "displayName": "WindFarmLH_augmented_Ontology_mvp",
+            "description": "",
+            "workspaceId": "b0c89142-8950-4f74-8ed5-ff2df2e32f47",
+            "sensitivityLabel": {
+              "sensitivityLabelId": "9fbde396-1a24-4c79-8edf-9254a0f35055"
+            }
+          },
+          {
+            "id": "Sanitized",
+            "type": "Ontology",
+            "displayName": "mssemidl20251205_01",
+            "description": "",
+            "workspaceId": "b0c89142-8950-4f74-8ed5-ff2df2e32f47",
+            "sensitivityLabel": {
+              "sensitivityLabelId": "9fbde396-1a24-4c79-8edf-9254a0f35055"
+            }
+          },
+          {
+            "id": "Sanitized",
+            "type": "Ontology",
+            "displayName": "jgallar2d",
+            "description": "",
+            "workspaceId": "b0c89142-8950-4f74-8ed5-ff2df2e32f47",
+            "folderId": "74d6043b-1f17-4a06-b2f0-8c96fbc25200",
+            "sensitivityLabel": {
+              "sensitivityLabelId": "9fbde396-1a24-4c79-8edf-9254a0f35055"
+            }
+          },
+          {
+            "id": "Sanitized",
+            "type": "Ontology",
+            "displayName": "AskToolWind",
+            "description": "",
+            "workspaceId": "b0c89142-8950-4f74-8ed5-ff2df2e32f47",
+            "sensitivityLabel": {
+              "sensitivityLabelId": "9fbde396-1a24-4c79-8edf-9254a0f35055"
+            }
+          },
+          {
+            "id": "Sanitized",
+            "type": "Ontology",
+            "displayName": "testont",
+            "description": "",
+            "workspaceId": "b0c89142-8950-4f74-8ed5-ff2df2e32f47",
+            "folderId": "74d6043b-1f17-4a06-b2f0-8c96fbc25200",
+            "sensitivityLabel": {
+              "sensitivityLabelId": "9fbde396-1a24-4c79-8edf-9254a0f35055"
+            }
+          },
+          {
+            "id": "Sanitized",
+            "type": "Ontology",
+            "displayName": "qfetest1",
+            "description": "",
+            "workspaceId": "b0c89142-8950-4f74-8ed5-ff2df2e32f47",
+            "folderId": "0201c279-b44e-49c7-8e95-f58cf8802024",
+            "sensitivityLabel": {
+              "sensitivityLabelId": "9fbde396-1a24-4c79-8edf-9254a0f35055"
+            }
+          },
+          {
+            "id": "Sanitized",
+            "type": "Ontology",
+            "displayName": "pasanchOnt1214",
+            "description": "",
+            "workspaceId": "b0c89142-8950-4f74-8ed5-ff2df2e32f47",
+            "sensitivityLabel": {
+              "sensitivityLabelId": "9fbde396-1a24-4c79-8edf-9254a0f35055"
+            }
+          },
+          {
+            "id": "Sanitized",
+            "type": "Ontology",
+            "displayName": "MsImportMode20260112_02",
+            "description": "",
+            "workspaceId": "b0c89142-8950-4f74-8ed5-ff2df2e32f47",
+            "sensitivityLabel": {
+              "sensitivityLabelId": "9fbde396-1a24-4c79-8edf-9254a0f35055"
+            }
+          }
+        ]
+      }
+    }
+  ],
+  "Variables": {}
+}

@@ -32,6 +32,22 @@ Or via the Package Manager Console:
 Install-Package Microsoft.FabricIQ.Ontology -Pre
 ```
 
+### E2E Tests
+
+Real-service E2E test suite project:
+
+- `tests/Microsoft.FabricIQ.Ontology.E2E.Tests`
+
+Runsettings-first workflow (NUnit native):
+
+1. Copy `tests/Microsoft.FabricIQ.Ontology.E2E.Tests/e2e.runsettings` to `tests/Microsoft.FabricIQ.Ontology.E2E.Tests/e2e.local.runsettings`
+2. Set `WorkspaceId` and any optional auth values in `TestRunParameters`
+3. Run E2E tests:
+
+```powershell
+dotnet test .\tests\Microsoft.FabricIQ.Ontology.E2E.Tests\Microsoft.FabricIQ.Ontology.E2E.Tests.csproj --filter "Category=E2E" --settings .\tests\Microsoft.FabricIQ.Ontology.E2E.Tests\e2e.local.runsettings
+```
+
 ### Usage Example
 
 ```csharp

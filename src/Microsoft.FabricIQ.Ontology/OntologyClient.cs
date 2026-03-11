@@ -76,7 +76,7 @@ public class OntologyClient
         _credential = credential ?? throw new ArgumentNullException(nameof(credential));
         _options = options ?? new OntologyClientOptions();
 
-        _fabricClient = new FabricItemsClient(credential, endpoint);
+        _fabricClient = new FabricItemsClient(credential, endpoint, CreateFabricClientOptions(_options));
     }
 
     /// <summary>
@@ -88,6 +88,13 @@ public class OntologyClient
         _credential = null!;
         _options = null!;
         _fabricClient = null!;
+    }
+
+    private static Microsoft.Fabric.Api.Ontology.OntologyClientOptions CreateFabricClientOptions(OntologyClientOptions options)
+    {
+        var fabricOptions = new Microsoft.Fabric.Api.Ontology.OntologyClientOptions();
+        fabricOptions.Transport = options.Transport;
+        return fabricOptions;
     }
 
     /// <summary>

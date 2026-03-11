@@ -21,6 +21,33 @@ dotnet build
 dotnet test
 ```
 
+## E2E Test Workflow
+
+The repository includes a real-service E2E test suite in:
+
+- `tests/Microsoft.FabricIQ.Ontology.E2E.Tests`
+
+Use the runsettings template to configure workspace, endpoint, and auth values:
+
+1. Copy `tests/Microsoft.FabricIQ.Ontology.E2E.Tests/e2e.runsettings` to `tests/Microsoft.FabricIQ.Ontology.E2E.Tests/e2e.local.runsettings`.
+2. Fill required values in `TestRunParameters` (comment optional nodes in/out as needed).
+3. Run the E2E tests:
+
+```bash
+dotnet test tests/Microsoft.FabricIQ.Ontology.E2E.Tests/Microsoft.FabricIQ.Ontology.E2E.Tests.csproj --settings tests/Microsoft.FabricIQ.Ontology.E2E.Tests/e2e.local.runsettings
+```
+
+### Versioning During Iteration
+
+This repository currently uses manual package versioning in `src/Microsoft.FabricIQ.Ontology/Microsoft.FabricIQ.Ontology.csproj` (`PackageVersion`).
+
+- Bump `PackageVersion` when you want consumers to pick up a new local package deterministically.
+- If reusing the same version for local testing, clear NuGet global packages cache:
+
+```powershell
+dotnet nuget locals global-packages --clear
+```
+
 ## Project Structure
 
 ```
@@ -29,6 +56,7 @@ dotnet test
 │       └── Models/                          # Ontology model types
 ├── tests/
 │   └── Microsoft.FabricIQ.Ontology.Tests/  # Unit tests
+│   └── Microsoft.FabricIQ.Ontology.E2E.Tests/ # Real-service E2E tests
 ├── samples/                                 # Usage samples
 └── Microsoft.FabricIQ.Ontology.sln         # Solution file
 ```
