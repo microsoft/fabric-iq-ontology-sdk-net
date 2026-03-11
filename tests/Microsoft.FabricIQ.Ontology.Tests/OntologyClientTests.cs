@@ -94,6 +94,50 @@ public class OntologyClientTests
     }
 
     [Test]
+    public async Task UpdateOntologyAsync_With_Ontology_Infers_ItemId()
+    {
+        var ontology = new OntologyModel { Id = "item1", DisplayName = "Updated" };
+        var mockResponse = new Mock<Response>();
+        mockResponse.SetupGet(r => r.Status).Returns(200);
+
+        var mockClient = new Mock<OntologyClient> { CallBase = true };
+        mockClient
+            .Setup(c => c.UpdateOntologyAsync(
+                It.IsAny<string>(),
+                It.IsAny<string>(),
+                It.IsAny<OntologyModel>(),
+                It.IsAny<CancellationToken>()))
+            .ReturnsAsync(mockResponse.Object);
+
+        Response response = await mockClient.Object.UpdateOntologyAsync("ws1", ontology);
+
+        Assert.That(response.Status, Is.EqualTo(200));
+        mockClient.Verify(c => c.UpdateOntologyAsync("ws1", "item1", ontology, default), Times.Once);
+    }
+
+    [Test]
+    public void UpdateOntology_With_Ontology_Infers_ItemId()
+    {
+        var ontology = new OntologyModel { Id = "item1", DisplayName = "Updated" };
+        var mockResponse = new Mock<Response>();
+        mockResponse.SetupGet(r => r.Status).Returns(200);
+
+        var mockClient = new Mock<OntologyClient> { CallBase = true };
+        mockClient
+            .Setup(c => c.UpdateOntology(
+                It.IsAny<string>(),
+                It.IsAny<string>(),
+                It.IsAny<OntologyModel>(),
+                It.IsAny<CancellationToken>()))
+            .Returns(mockResponse.Object);
+
+        Response response = mockClient.Object.UpdateOntology("ws1", ontology);
+
+        Assert.That(response.Status, Is.EqualTo(200));
+        mockClient.Verify(c => c.UpdateOntology("ws1", "item1", ontology, default), Times.Once);
+    }
+
+    [Test]
     public async Task CreateOntologyAsync_Is_Virtual_And_Mockable()
     {
         var created = OntologyModelFactory.OntologyReference(id: "ont1", displayName: "New Ontology");
@@ -178,6 +222,34 @@ public class OntologyClientTests
     {
         var client = new OntologyClient(new Uri("https://api.fabric.microsoft.com"), new Mock<TokenCredential>().Object);
         Assert.ThrowsAsync<ArgumentNullException>(async () => await client.UpdateOntologyAsync("ws1", "item1", null!));
+    }
+
+    [Test]
+    public void UpdateOntologyAsync_With_Ontology_Throws_On_Null_Ontology()
+    {
+        var client = new OntologyClient(new Uri("https://api.fabric.microsoft.com"), new Mock<TokenCredential>().Object);
+        Assert.ThrowsAsync<ArgumentNullException>(async () => await client.UpdateOntologyAsync("ws1", (OntologyModel)null!));
+    }
+
+    [Test]
+    public void UpdateOntologyAsync_With_Ontology_Throws_On_Missing_OntologyId()
+    {
+        var client = new OntologyClient(new Uri("https://api.fabric.microsoft.com"), new Mock<TokenCredential>().Object);
+        Assert.ThrowsAsync<ArgumentNullException>(async () => await client.UpdateOntologyAsync("ws1", new OntologyModel()));
+    }
+
+    [Test]
+    public void UpdateOntology_With_Ontology_Throws_On_Null_Ontology()
+    {
+        var client = new OntologyClient(new Uri("https://api.fabric.microsoft.com"), new Mock<TokenCredential>().Object);
+        Assert.Throws<ArgumentNullException>(() => client.UpdateOntology("ws1", (OntologyModel)null!));
+    }
+
+    [Test]
+    public void UpdateOntology_With_Ontology_Throws_On_Missing_OntologyId()
+    {
+        var client = new OntologyClient(new Uri("https://api.fabric.microsoft.com"), new Mock<TokenCredential>().Object);
+        Assert.Throws<ArgumentNullException>(() => client.UpdateOntology("ws1", new OntologyModel()));
     }
 
     [Test]
