@@ -319,6 +319,28 @@ public class OntologyClientTests
         Assert.ThrowsAsync<ArgumentNullException>(async () => await client.DeleteOntologyAsync("ws1", (OntologyReference)null!));
     }
 
+    [Test]
+    public void DeleteOntologyAsync_Throws_On_Missing_OntologyId()
+    {
+        var client = new OntologyClient(new Uri("https://api.fabric.microsoft.com"), new Mock<TokenCredential>().Object);
+        var ontology = new OntologyModel { Id = null };
+
+        var ex = Assert.ThrowsAsync<ArgumentNullException>(async () => await client.DeleteOntologyAsync("ws1", ontology));
+
+        Assert.That(ex!.ParamName, Is.EqualTo("Id"));
+    }
+
+    [Test]
+    public void DeleteOntologyAsync_Throws_On_Missing_OntologyReferenceId()
+    {
+        var client = new OntologyClient(new Uri("https://api.fabric.microsoft.com"), new Mock<TokenCredential>().Object);
+        var ontologyReference = new OntologyReference { Id = null };
+
+        var ex = Assert.ThrowsAsync<ArgumentNullException>(async () => await client.DeleteOntologyAsync("ws1", ontologyReference));
+
+        Assert.That(ex!.ParamName, Is.EqualTo("Id"));
+    }
+
     // ─── Serialization round-trip tests ─────────────────────────────────
 
     [Test]
