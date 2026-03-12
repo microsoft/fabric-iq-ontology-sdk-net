@@ -1,0 +1,35 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <TargetFramework>netstandard2.0</TargetFramework>
+    <RootNamespace>Microsoft.FabricIQ.Ontology</RootNamespace>
+    <AssemblyName>Microsoft.FabricIQ.Ontology</AssemblyName>
+    <Description>Client library for managing ontology definitions in Microsoft Fabric. Provides strongly-typed C# objects for entity types, relationship types, and bindings with a mutable in-memory editing model.</Description>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="Microsoft.FabricIQ.Ontology.Tests" />
+  </ItemGroup>
+
+  <PropertyGroup Label="NuGet">
+    <PackageId>Microsoft.FabricIQ.Ontology</PackageId>
+    <PackageVersion>1.0.0-beta.1</PackageVersion>
+    <PackageTags>Microsoft;Fabric;FabricIQ;Ontology;SDK;REST;API</PackageTags>
+    <PackageLicenseExpression>MIT</PackageLicenseExpression>
+    <PackageProjectUrl>https://github.com/microsoft/fabric-iq-ontology-sdk-net</PackageProjectUrl>
+    <RepositoryUrl>https://github.com/microsoft/fabric-iq-ontology-sdk-net</RepositoryUrl>
+    <RepositoryType>git</RepositoryType>
+    <PackageReadmeFile>README.md</PackageReadmeFile>
+    <PackageRequireLicenseAcceptance>true</PackageRequireLicenseAcceptance>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <None Include="..\..\README.md" Pack="true" PackagePath="\"/>
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Azure.Core" Version="1.44.1" />
+    <PackageReference Include="Microsoft.Fabric.Api" Version="2.0.0" />
+  </ItemGroup>
+
+</Project>

@@ -1,0 +1,22 @@
+// Copyright (c) Microsoft Corporation. All rights reserved.
+// Licensed under the MIT License.
+
+namespace Microsoft.FabricIQ.Ontology.Models;
+
+/// <summary>
+/// Maps a column in a data source table to a property on an entity type.
+/// Used within <see cref="DataBinding"/> and <see cref="RelationshipDataBinding"/>.
+/// </summary>
+public class PropertyBinding
+{
+    /// <summary>
+    /// Gets or sets the name of the source column in the data table.
+    /// </summary>
+    public virtual string? SourceColumnName { get; set; }
+
+    /// <summary>
+    /// Gets or sets the target property ID in the entity type.
+    /// This is a string representation of the BigInt property ID.
+    /// </summary>
+    public virtual string? TargetPropertyId { get; set; }
+}
