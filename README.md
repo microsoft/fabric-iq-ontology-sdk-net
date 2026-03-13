@@ -38,6 +38,11 @@ Real-service E2E test suite project:
 
 - `tests/Microsoft.FabricIQ.Ontology.E2E.Tests`
 
+Recorded playback prerequisites:
+
+1. Restore local tools from repo root: `dotnet tool restore`
+2. Follow `tests/Microsoft.FabricIQ.Ontology.E2E.Tests/RECORDING.md` for record/playback workflow
+
 Runsettings-first workflow (NUnit native):
 
 1. Copy `tests/Microsoft.FabricIQ.Ontology.E2E.Tests/e2e.runsettings` to `tests/Microsoft.FabricIQ.Ontology.E2E.Tests/e2e.local.runsettings`

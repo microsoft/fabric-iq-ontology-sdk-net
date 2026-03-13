@@ -14,7 +14,28 @@ Reference patterns in Azure SDK for .NET:
 
 ## 1) Start test-proxy
 
-Run this in a separate terminal from repository root:
+First restore local tools from repository root:
+
+```powershell
+dotnet tool restore
+```
+
+Then start test-proxy in the background from repository root:
+
+```powershell
+$proxy = Start-Process dotnet -ArgumentList 'tool run test-proxy start -u --storage-location="C:/git/fabric-iq-ontology-sdk-net" -- --urls "https://localhost:5001"' -WorkingDirectory (Get-Location) -PassThru
+$proxy.Id
+```
+
+Alternative: let the test fixture auto-start test-proxy by setting `AutoStartTestProxy=true` in runsettings.
+
+If you started test-proxy manually, stop it when done:
+
+```powershell
+Stop-Process -Id $proxy.Id
+```
+
+Foreground option (separate terminal):
 
 ```powershell
 dotnet tool run test-proxy start -u --storage-location="C:/git/fabric-iq-ontology-sdk-net" -- --urls "https://localhost:5001"

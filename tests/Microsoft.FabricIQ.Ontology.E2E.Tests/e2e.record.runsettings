@@ -3,7 +3,7 @@
     <Parameter name="WorkspaceId" value="b0c89142-8950-4f74-8ed5-ff2df2e32f47" />
     <Parameter name="TestMode" value="Record" />
     <Parameter name="TestProxyUrl" value="https://localhost:5001" />
-    <Parameter name="AutoStartTestProxy" value="false" />
+    <Parameter name="AutoStartTestProxy" value="true" />
 
     <!-- REST diagnostics logging -->
     <Parameter name="EnableRestApiLogging" value="true" />
