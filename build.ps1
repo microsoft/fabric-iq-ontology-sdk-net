@@ -15,6 +15,7 @@ param(
 
 $ErrorActionPreference = "Stop"
 $testResultsDirectory = "artifacts/test-results"
+$testProxyFeed = "https://pkgs.dev.azure.com/azure-sdk/public/_packaging/azure-sdk-for-net/nuget/v3/index.json"
 
 function Invoke-DotNetStep {
 	param(
@@ -42,7 +43,7 @@ if (-not $NoRestore) {
 
 if ($RunE2EPlayback) {
 	Invoke-DotNetStep -Title "Restoring local tools" `
-		-Command "dotnet tool restore" `
+	-Command "dotnet tool restore --add-source $testProxyFeed --ignore-failed-sources" `
 		-ErrorMessage "Local tool restore failed."
 }
 
