@@ -1,21 +1,105 @@
 #!/usr/bin/env pwsh
-# Build and test script for Microsoft FabricIQ Ontology SDK
+# Build/test/pack entrypoint for local and CI usage.
+
+[CmdletBinding()]
+param(
+	[ValidateSet("Debug", "Release")]
+	[string]$Configuration = "Release",
+
+	[switch]$NoRestore,
+	[switch]$SkipBuild,
+	[switch]$SkipTests,
+	[switch]$RunE2EPlayback,
+	[switch]$SkipPack
+)
 
 $ErrorActionPreference = "Stop"
+$testResultsDirectory = "artifacts/test-results"
 
-Write-Host "=== Building solution ===" -ForegroundColor Cyan
-dotnet build Microsoft.FabricIQ.Ontology.sln --configuration Release
-if ($LASTEXITCODE -ne 0) { throw "Build failed!" }
+function Invoke-DotNetStep {
+	param(
+		[Parameter(Mandatory = $true)]
+		[string]$Title,
+		[Parameter(Mandatory = $true)]
+		[string]$Command,
+		[Parameter(Mandatory = $true)]
+		[string]$ErrorMessage
+	)
+
+	Write-Host ""
+	Write-Host "=== $Title ===" -ForegroundColor Cyan
+	Invoke-Expression $Command
+	if ($LASTEXITCODE -ne 0) {
+		throw $ErrorMessage
+	}
+}
+
+if (-not $NoRestore) {
+	Invoke-DotNetStep -Title "Restoring solution" `
+		-Command "dotnet restore Microsoft.FabricIQ.Ontology.sln" `
+		-ErrorMessage "Restore failed."
+}
+
+if ($RunE2EPlayback) {
+	Invoke-DotNetStep -Title "Restoring local tools" `
+		-Command "dotnet tool restore" `
+		-ErrorMessage "Local tool restore failed."
+}
+
+if (-not $SkipBuild) {
+	$buildCommand = "dotnet build Microsoft.FabricIQ.Ontology.sln --configuration $Configuration"
+	if (-not $NoRestore) {
+		$buildCommand += " --no-restore"
+	}
+
+	Invoke-DotNetStep -Title "Building solution" `
+		-Command $buildCommand `
+		-ErrorMessage "Build failed."
+}
+
+if (-not $SkipTests) {
+	New-Item -ItemType Directory -Path $testResultsDirectory -Force | Out-Null
+
+	$unitCommand = "dotnet test tests/Microsoft.FabricIQ.Ontology.Tests/Microsoft.FabricIQ.Ontology.Tests.csproj --configuration $Configuration --results-directory $testResultsDirectory --logger ""trx;LogFileName=unit-test-results.trx"""
+	if (-not $SkipBuild) {
+		$unitCommand += " --no-build"
+	}
+	if (-not $NoRestore) {
+		$unitCommand += " --no-restore"
+	}
+
+	Invoke-DotNetStep -Title "Running unit tests" `
+		-Command $unitCommand `
+		-ErrorMessage "Unit tests failed."
+
+	if ($RunE2EPlayback) {
+		$e2eCommand = "dotnet test tests/Microsoft.FabricIQ.Ontology.E2E.Tests/Microsoft.FabricIQ.Ontology.E2E.Tests.csproj --configuration $Configuration --settings tests/Microsoft.FabricIQ.Ontology.E2E.Tests/e2e.playback.runsettings --results-directory $testResultsDirectory --logger ""trx;LogFileName=e2e-playback-test-results.trx"""
+		if (-not $SkipBuild) {
+			$e2eCommand += " --no-build"
+		}
+		if (-not $NoRestore) {
+			$e2eCommand += " --no-restore"
+		}
+
+		Invoke-DotNetStep -Title "Running E2E playback tests" `
+			-Command $e2eCommand `
+			-ErrorMessage "E2E playback tests failed."
+	}
+}
+
+if (-not $SkipPack) {
+	$packCommand = "dotnet pack src/Microsoft.FabricIQ.Ontology/Microsoft.FabricIQ.Ontology.csproj --configuration $Configuration --output artifacts"
+	if (-not $SkipBuild) {
+		$packCommand += " --no-build"
+	}
+	if (-not $NoRestore) {
+		$packCommand += " --no-restore"
+	}
+
+	Invoke-DotNetStep -Title "Packing NuGet package" `
+		-Command $packCommand `
+		-ErrorMessage "Pack failed."
+}
 
 Write-Host ""
-Write-Host "=== Running tests ===" -ForegroundColor Cyan
-dotnet test Microsoft.FabricIQ.Ontology.sln --configuration Release --no-build
-if ($LASTEXITCODE -ne 0) { throw "Tests failed!" }
-
-Write-Host ""
-Write-Host "=== Packing NuGet package ===" -ForegroundColor Cyan
-dotnet pack src/Microsoft.FabricIQ.Ontology/Microsoft.FabricIQ.Ontology.csproj --configuration Release --no-build --output artifacts
-if ($LASTEXITCODE -ne 0) { throw "Pack failed!" }
-
-Write-Host ""
-Write-Host "=== Build, test, and pack completed successfully ===" -ForegroundColor Green
+Write-Host "=== Completed successfully ===" -ForegroundColor Green

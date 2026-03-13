@@ -12,13 +12,19 @@ Thank you for your interest in contributing to the FabricIQ Ontology SDK!
 From the repository root:
 
 ```bash
-dotnet build
+./build.ps1 -Configuration Release
 ```
 
 ## Running Tests
 
 ```bash
-dotnet test
+./build.ps1 -Configuration Release -SkipPack
+```
+
+To include recorded E2E playback tests in the same command:
+
+```bash
+./build.ps1 -Configuration Release -RunE2EPlayback -SkipPack
 ```
 
 ## E2E Test Workflow
@@ -29,13 +35,25 @@ The repository includes a real-service E2E test suite in:
 
 Use the runsettings template to configure workspace, endpoint, and auth values:
 
-1. Copy `tests/Microsoft.FabricIQ.Ontology.E2E.Tests/e2e.runsettings` to `tests/Microsoft.FabricIQ.Ontology.E2E.Tests/e2e.local.runsettings`.
-2. Fill required values in `TestRunParameters` (comment optional nodes in/out as needed).
-3. Run the E2E tests:
+1. Restore local tools from repo root:
 
 ```bash
-dotnet test tests/Microsoft.FabricIQ.Ontology.E2E.Tests/Microsoft.FabricIQ.Ontology.E2E.Tests.csproj --settings tests/Microsoft.FabricIQ.Ontology.E2E.Tests/e2e.local.runsettings
+dotnet tool restore
 ```
+
+2. Run playback E2E tests (default project behavior):
+
+```bash
+dotnet test tests/Microsoft.FabricIQ.Ontology.E2E.Tests/Microsoft.FabricIQ.Ontology.E2E.Tests.csproj
+```
+
+3. Record mode is opt-in when you need to regenerate session recordings:
+
+```bash
+dotnet test tests/Microsoft.FabricIQ.Ontology.E2E.Tests/Microsoft.FabricIQ.Ontology.E2E.Tests.csproj --settings tests/Microsoft.FabricIQ.Ontology.E2E.Tests/e2e.record.runsettings
+```
+
+See `tests/Microsoft.FabricIQ.Ontology.E2E.Tests/RECORDING.md` for targeted record/playback commands and test-proxy details.
 
 ### Versioning During Iteration
 

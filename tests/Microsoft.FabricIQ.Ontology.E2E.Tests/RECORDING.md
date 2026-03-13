@@ -43,11 +43,21 @@ dotnet tool run test-proxy start -u --storage-location="C:/git/fabric-iq-ontolog
 
 ## 2) Run a record pass
 
+Record mode is opt-in and should be used only when you need to regenerate session files.
+
 ```powershell
 dotnet test tests/Microsoft.FabricIQ.Ontology.E2E.Tests/Microsoft.FabricIQ.Ontology.E2E.Tests.csproj --settings tests/Microsoft.FabricIQ.Ontology.E2E.Tests/e2e.record.runsettings --filter FullyQualifiedName~CreateAndDeleteOntology_WithoutDefinition_WorksEndToEnd
 ```
 
 ## 3) Run a playback pass
+
+Playback is the default mode for this project. Running the E2E project without `--settings` uses `e2e.playback.runsettings`.
+
+```powershell
+dotnet test tests/Microsoft.FabricIQ.Ontology.E2E.Tests/Microsoft.FabricIQ.Ontology.E2E.Tests.csproj --filter FullyQualifiedName~CreateAndDeleteOntology_WithoutDefinition_WorksEndToEnd
+```
+
+Equivalent explicit command:
 
 ```powershell
 dotnet test tests/Microsoft.FabricIQ.Ontology.E2E.Tests/Microsoft.FabricIQ.Ontology.E2E.Tests.csproj --settings tests/Microsoft.FabricIQ.Ontology.E2E.Tests/e2e.playback.runsettings --filter FullyQualifiedName~CreateAndDeleteOntology_WithoutDefinition_WorksEndToEnd
