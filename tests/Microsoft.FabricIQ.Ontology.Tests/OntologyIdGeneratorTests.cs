@@ -16,7 +16,7 @@ public class OntologyIdGeneratorTests
         {
             long id = OntologyIdGenerator.NextEntityTypeId();
 
-            Assert.That(id, Is.GreaterThan(0));
+            Assert.That(id, Is.GreaterThan(10000));
             Assert.That((ulong)id, Is.LessThanOrEqualTo(0xFFFFFFFFFFFF));
         }
     }
@@ -27,7 +27,7 @@ public class OntologyIdGeneratorTests
         for (var i = 0; i < 20; i++)
         {
             long id = OntologyIdGenerator.NextRelationshipTypeId();
-            Assert.That(id, Is.GreaterThan(0));
+            Assert.That(id, Is.GreaterThan(100000));
         }
     }
 

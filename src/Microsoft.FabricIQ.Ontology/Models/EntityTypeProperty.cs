@@ -28,10 +28,10 @@ public class EntityTypeProperty
     public virtual PropertyValueType? ValueType { get; set; }
 
     /// <summary>
-    /// Gets or sets a pointer to an inherited property that this property redefines.
+    /// Gets or sets the ID of an inherited property that this property redefines.
     /// Only applicable when the owning entity type extends a base entity type.
     /// </summary>
-    public virtual string? Redefines { get; set; }
+    public virtual long? Redefines { get; set; }
 
     /// <summary>
     /// Gets or sets the namespace of the base entity type whose property is being redefined.

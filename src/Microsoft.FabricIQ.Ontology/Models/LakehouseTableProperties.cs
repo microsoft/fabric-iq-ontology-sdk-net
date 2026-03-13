@@ -17,6 +17,11 @@ public class LakehouseTableProperties : DataSourceProperties
     }
 
     /// <summary>
+    /// Gets or sets the name of the source table.
+    /// </summary>
+    public virtual string? SourceTableName { get; set; }
+
+    /// <summary>
     /// Gets or sets the schema of the data table (e.g., "dbo").
     /// </summary>
     public virtual string? SourceSchema { get; set; }

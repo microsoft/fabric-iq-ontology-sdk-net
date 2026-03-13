@@ -22,9 +22,4 @@ public abstract class DataSourceProperties
     /// Gets or sets the artifact ID of the data source item (lakehouse or eventhouse).
     /// </summary>
     public virtual Guid? ItemId { get; set; }
-
-    /// <summary>
-    /// Gets or sets the name of the source table.
-    /// </summary>
-    public virtual string? SourceTableName { get; set; }
 }

@@ -5,8 +5,9 @@ namespace Microsoft.FabricIQ.Ontology.Models;
 
 internal static class OntologyIdGenerator
 {
-    private const ulong DefaultEntityTypeMinLimit = 0;
-    private const long DefaultRelationshipTypeMinLimit = 0;
+    // IDs less than or equal to these thresholds are reserved for system-defined types.
+    private const ulong DefaultEntityTypeMinLimit = 10000;
+    private const long DefaultRelationshipTypeMinLimit = 100000;
     private static readonly object s_randomLock = new();
     private static readonly Random s_random = new();
 
@@ -61,6 +62,7 @@ internal static class OntologyIdGenerator
     {
         lock (s_randomLock)
         {
+            // Equivalent to Random.Shared.NextInt64(0, 0x100000000) for netstandard2.0.
             return ((long)s_random.Next(0, 1 << 16) << 16) | (uint)s_random.Next(0, 1 << 16);
         }
     }

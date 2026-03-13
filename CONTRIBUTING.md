@@ -72,7 +72,7 @@ This project follows:
 ### Key Conventions
 
 - **Naming**: PascalCase for public members, `_camelCase` for private fields
-- **Async**: Provide both sync and async variants of service methods
+- **Async**: Implement async methods as the primary code path (using `ConfigureAwait(false)` on internal awaits) and provide synchronous variants that call underlying synchronous APIs when available, rather than blocking on async methods.
 - **Mocking**: All service methods and properties must be `virtual`; provide protected parameterless constructors
 - **Validation**: Do not validate service parameters client-side; validate only client parameters (e.g., null checks)
 - **Errors**: Surface service errors as `RequestFailedException`; do not introduce new exception types without justification

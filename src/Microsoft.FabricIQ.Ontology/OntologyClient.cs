@@ -25,7 +25,7 @@ namespace Microsoft.FabricIQ.Ontology;
 /// The <see cref="OntologyClient"/> provides methods to list, create, delete, load, and update ontologies.
 /// The SDK uses a mutable
 /// in-memory model: load an ontology, mutate it via normal C# operations, then call
-/// <see cref="UpdateOntologyAsync"/> to persist the updated definition.
+/// <see cref="UpdateOntologyAsync(string,string,Models.Ontology,System.Threading.CancellationToken)"/> to persist the updated definition.
 /// </para>
 /// <para>
 /// All persistence operations use upsert semantics — the entire ontology definition is
@@ -436,6 +436,25 @@ public class OntologyClient
     /// Persists the ontology definition to the service, replacing the current definition.
     /// </summary>
     /// <param name="workspaceId">The workspace identifier.</param>
+    /// <param name="ontology">The ontology to update.</param>
+    /// <param name="cancellationToken">A cancellation token to cancel the operation.</param>
+    /// <returns>A <see cref="Response"/> indicating the result of the operation.</returns>
+    /// <exception cref="ArgumentNullException"><paramref name="workspaceId"/> or <paramref name="ontology"/> is <c>null</c> or empty.</exception>
+    public virtual Task<Response> UpdateOntologyAsync(
+        string workspaceId,
+        Models.Ontology ontology,
+        CancellationToken cancellationToken = default)
+    {
+        if (ontology is null) throw new ArgumentNullException(nameof(ontology));
+        string ontologyId = ontology.Id ?? throw new ArgumentNullException(nameof(ontology.Id));
+        ValidateRequiredParameter(ontologyId, nameof(ontology.Id));
+        return UpdateOntologyAsync(workspaceId, ontologyId, ontology, cancellationToken);
+    }
+
+    /// <summary>
+    /// Persists the ontology definition to the service, replacing the current definition.
+    /// </summary>
+    /// <param name="workspaceId">The workspace identifier.</param>
     /// <param name="itemId">The ontology item identifier.</param>
     /// <param name="ontology">The ontology to update.</param>
     /// <param name="cancellationToken">A cancellation token to cancel the operation.</param>
@@ -467,6 +486,25 @@ public class OntologyClient
             cancellationToken: cancellationToken);
 
         return response;
+    }
+
+    /// <summary>
+    /// Persists the ontology definition to the service, replacing the current definition.
+    /// </summary>
+    /// <param name="workspaceId">The workspace identifier.</param>
+    /// <param name="ontology">The ontology to update.</param>
+    /// <param name="cancellationToken">A cancellation token to cancel the operation.</param>
+    /// <returns>A <see cref="Response"/> indicating the result of the operation.</returns>
+    /// <exception cref="ArgumentNullException"><paramref name="workspaceId"/> or <paramref name="ontology"/> is <c>null</c> or empty.</exception>
+    public virtual Response UpdateOntology(
+        string workspaceId,
+        Models.Ontology ontology,
+        CancellationToken cancellationToken = default)
+    {
+        if (ontology is null) throw new ArgumentNullException(nameof(ontology));
+        string ontologyId = ontology.Id ?? throw new ArgumentNullException(nameof(ontology.Id));
+        ValidateRequiredParameter(ontologyId, nameof(ontology.Id));
+        return UpdateOntology(workspaceId, ontologyId, ontology, cancellationToken);
     }
 
     // ─── Fabric SDK integration ──────────────────────────────────────────────
@@ -698,7 +736,11 @@ public class OntologyClient
         }
 
         if (e.TryGetProperty("redefines", out JsonElement redEl) && redEl.ValueKind != JsonValueKind.Null)
-            prop.Redefines = redEl.GetString();
+        {
+            long? redefinesId = ParseBigIntId(redEl);
+            if (redefinesId.HasValue)
+                prop.Redefines = redefinesId.Value;
+        }
 
         if (e.TryGetProperty("baseTypeNamespaceType", out JsonElement btnstEl) && btnstEl.ValueKind != JsonValueKind.Null)
             prop.BaseTypeNamespaceType = btnstEl.GetString();
@@ -953,7 +995,7 @@ public class OntologyClient
         {
             id = prop.Id.ToString(),
             name = prop.Name,
-            redefines = prop.Redefines,
+            redefines = prop.Redefines?.ToString(),
             baseTypeNamespaceType = prop.BaseTypeNamespaceType,
             valueType = prop.ValueType?.ToString()
         };

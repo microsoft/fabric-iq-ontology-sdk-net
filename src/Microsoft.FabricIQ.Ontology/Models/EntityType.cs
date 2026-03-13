@@ -115,10 +115,58 @@ public class EntityType
     /// <param name="propertyIds">One or more property IDs that together uniquely identify an entity instance.</param>
     public void SetEntityKey(params long[] propertyIds)
     {
+        if (propertyIds is null) throw new ArgumentNullException(nameof(propertyIds));
+        ValidateEntityKeyPropertyIds(propertyIds);
+
         EntityIdParts.Clear();
         foreach (long id in propertyIds)
         {
             EntityIdParts.Add(id);
+        }
+    }
+
+    /// <summary>
+    /// Sets the entity type key from the specified property definitions.
+    /// </summary>
+    /// <param name="properties">One or more properties that together uniquely identify an entity instance.</param>
+    public void SetEntityKey(IEnumerable<EntityTypeProperty> properties)
+    {
+        if (properties is null) throw new ArgumentNullException(nameof(properties));
+
+        var propertyIds = new List<long>();
+        foreach (EntityTypeProperty property in properties)
+        {
+            if (property is null)
+            {
+                throw new ArgumentException("The properties collection cannot contain null values.", nameof(properties));
+            }
+
+            propertyIds.Add(property.Id);
+        }
+
+        SetEntityKey(propertyIds.ToArray());
+    }
+
+    private void ValidateEntityKeyPropertyIds(IEnumerable<long> propertyIds)
+    {
+        var availablePropertyIds = new HashSet<long>();
+
+        foreach (EntityTypeProperty property in Properties)
+        {
+            availablePropertyIds.Add(property.Id);
+        }
+
+        foreach (EntityTypeProperty property in TimeSeriesProperties)
+        {
+            availablePropertyIds.Add(property.Id);
+        }
+
+        foreach (long propertyId in propertyIds)
+        {
+            if (!availablePropertyIds.Contains(propertyId))
+            {
+                throw new ArgumentException($"Property ID '{propertyId}' does not exist on this entity type.", nameof(propertyIds));
+            }
         }
     }
 }
