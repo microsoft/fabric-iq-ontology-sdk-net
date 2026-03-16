@@ -1,7 +1,7 @@
 {
   "Entries": [
     {
-      "RequestUri": "https://Sanitized.fabric.microsoft.com/v1/workspaces/b0c89142-8950-4f74-8ed5-ff2df2e32f47/ontologies",
+      "RequestUri": "https://Sanitized.fabric.microsoft.com/v1/workspaces/00000000-0000-0000-0000-000000000000/ontologies",
       "RequestMethod": "POST",
       "RequestHeaders": {
         "Accept": "application/json",
@@ -142,7 +142,7 @@
       }
     },
     {
-      "RequestUri": "https://Sanitized.fabric.microsoft.com/v1/workspaces/b0c89142-8950-4f74-8ed5-ff2df2e32f47/ontologies/00000001-0000-0040-8000-000000000000/getDefinition",
+      "RequestUri": "https://Sanitized.fabric.microsoft.com/v1/workspaces/00000000-0000-0000-0000-000000000000/ontologies/00000001-0000-0040-8000-000000000000/getDefinition",
       "RequestMethod": "POST",
       "RequestHeaders": {
         "Accept": "application/json",
@@ -253,7 +253,7 @@
       }
     },
     {
-      "RequestUri": "https://Sanitized.fabric.microsoft.com/v1/workspaces/b0c89142-8950-4f74-8ed5-ff2df2e32f47/ontologies/00000001-0000-0040-8000-000000000000",
+      "RequestUri": "https://Sanitized.fabric.microsoft.com/v1/workspaces/00000000-0000-0000-0000-000000000000/ontologies/00000001-0000-0040-8000-000000000000",
       "RequestMethod": "DELETE",
       "RequestHeaders": {
         "Accept": "application/json",
