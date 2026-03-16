@@ -1,4 +1,3 @@
-using Azure;
 using Microsoft.FabricIQ.Ontology.Models;
 
 namespace Microsoft.FabricIQ.Ontology.E2E.Tests;
