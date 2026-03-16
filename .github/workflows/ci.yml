@@ -10,6 +10,7 @@ on:
 
 permissions:
   contents: read
+  checks: write
 
 jobs:
   build-and-test:
@@ -28,6 +29,15 @@ jobs:
       - name: Build and test via script
         shell: pwsh
         run: ./build.ps1 -Configuration Release -RunE2EPlayback -SkipPack
+
+      - name: Publish TRX to PR Checks
+        if: always()
+        uses: dorny/test-reporter@v2
+        with:
+          name: .NET Test Results
+          path: artifacts/test-results/**/*.trx
+          reporter: dotnet-trx
+          fail-on-error: true
 
       - name: Upload test results
         uses: actions/upload-artifact@v6
