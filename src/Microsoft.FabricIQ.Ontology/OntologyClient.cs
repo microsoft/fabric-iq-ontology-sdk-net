@@ -96,7 +96,6 @@ public class OntologyClient
 
         // Forward standard Azure.Core.ClientOptions settings so configuration behaves consistently.
         fabricOptions.Transport = options.Transport;
-        fabricOptions.ApplicationId = options.ApplicationId;
 
         // Copy retry options
         if (options.Retry != null && fabricOptions.Retry != null)
