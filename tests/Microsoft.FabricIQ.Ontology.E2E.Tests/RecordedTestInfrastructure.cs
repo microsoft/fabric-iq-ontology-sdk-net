@@ -293,7 +293,8 @@ internal sealed class RecordedTestSession : IAsyncDisposable
 
         if (Mode == RecordedTestMode.Record)
         {
-            request.Content = JsonContent.Create(_variables, options: s_jsonOptions);
+            var variablesJson = JsonSerializer.Serialize(_variables, s_jsonOptions);
+            request.Content = new StringContent(variablesJson, Encoding.UTF8, "application/json");
         }
 
         using var response = await client.SendAsync(request).ConfigureAwait(false);
