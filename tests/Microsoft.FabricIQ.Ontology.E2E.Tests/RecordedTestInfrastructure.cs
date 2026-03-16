@@ -1,6 +1,5 @@
 using System.Diagnostics;
 using System.Net.Http.Headers;
-using System.Net.Http.Json;
 using System.Security.Cryptography;
 using System.Text.RegularExpressions;
 using System.Text;
@@ -381,7 +380,12 @@ internal sealed class RecordedTestSession : IAsyncDisposable
                         && !string.IsNullOrWhiteSpace(requestUri))
                     {
                         var rewrittenUri = RewriteOntologyUriIds(requestUri, ontologyUriIdReplacements);
-                        entry["RequestUri"] = ApplyIdReplacementsToUri(rewrittenUri, idReplacements);
+                        // Sanitize workspace IDs in the request URI to avoid environment-specific identifiers in recordings.
+                        var sanitizedWorkspaceUri = Regex.Replace(
+                            rewrittenUri,
+                            @"(?<=/workspaces/)[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}",
+                            "00000000-0000-0000-0000-000000000000");
+                        entry["RequestUri"] = ApplyIdReplacementsToUri(sanitizedWorkspaceUri, idReplacements);
                     }
 
                     var displayNameCounter = 0;
@@ -710,8 +714,8 @@ internal static class TestProxyProcessManager
                 Arguments = arguments,
                 WorkingDirectory = workingDirectory,
                 UseShellExecute = false,
-                RedirectStandardOutput = true,
-                RedirectStandardError = true,
+                RedirectStandardOutput = false,
+                RedirectStandardError = false,
                 CreateNoWindow = true
             }
         };
@@ -736,8 +740,8 @@ internal static class TestProxyProcessManager
                     Arguments = "tool restore",
                     WorkingDirectory = repoRoot,
                     UseShellExecute = false,
-                    RedirectStandardOutput = true,
-                    RedirectStandardError = true,
+                    RedirectStandardOutput = false,
+                    RedirectStandardError = false,
                     CreateNoWindow = true
                 }
             };

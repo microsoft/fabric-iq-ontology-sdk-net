@@ -27,7 +27,7 @@ jobs:
 
       - name: Build and test via script
         shell: pwsh
-        run: ./build.ps1 -Configuration Release -RunE2EPlayback
+        run: ./build.ps1 -Configuration Release -RunE2EPlayback -SkipPack
 
       - name: Upload test results
         uses: actions/upload-artifact@v6
