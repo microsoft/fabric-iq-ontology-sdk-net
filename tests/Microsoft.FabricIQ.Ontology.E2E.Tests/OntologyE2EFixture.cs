@@ -210,8 +210,7 @@ internal sealed class OntologyE2EFixture : IDisposable
 
     public string GenerateDisplayName(string prefix)
     {
-        var suffix = _recording.GenerateId(prefix);
-        return $"{prefix}_{suffix}";
+        return _recording.GenerateId(prefix);
     }
 
     public async Task<string> CreateTemporaryOntologyAsync(string prefix, CancellationToken cancellationToken = default)
