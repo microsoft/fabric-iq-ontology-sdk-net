@@ -129,32 +129,4 @@ public sealed class OntologyEndToEndTests
             await _fixture.DeleteIfOwnedAsync(target);
         }
     }
-
-    private static Microsoft.FabricIQ.Ontology.Models.Ontology BuildMinimalOntology(string displayName)
-    {
-        var ontology = new Microsoft.FabricIQ.Ontology.Models.Ontology
-        {
-            DisplayName = displayName,
-            Description = "Minimal ontology used by E2E diagnostics"
-        };
-
-        var entity = new EntityType
-        {
-            Name = "DiagPump"
-        };
-
-        var key = new EntityTypeProperty
-        {
-            Name = "SerialNumber",
-            ValueType = PropertyValueType.String
-        };
-
-        entity.AddProperty(key);
-        entity.SetEntityKey(key.Id);
-        entity.DisplayNamePropertyId = key.Id;
-        ontology.AddEntityType(entity);
-
-        return ontology;
-    }
-
 }
