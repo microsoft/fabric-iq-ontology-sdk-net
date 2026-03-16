@@ -35,8 +35,10 @@ Install-Package Microsoft.FabricIQ.Ontology -Pre
 ### Usage Example
 
 ```csharp
+using Azure;
 using Azure.Identity;
 using Microsoft.FabricIQ.Ontology;
+using Microsoft.FabricIQ.Ontology.Models;
 
 // Create the client
 var credential = new DefaultAzureCredential();
@@ -49,7 +51,8 @@ var ontologies = await client.ListOntologiesAsync(workspaceId);
 var created = await client.CreateOntologyAsync(workspaceId, "Ontology_1");
 
 // Load the full ontology model
-var ontology = await client.GetOntologyAsync(workspaceId, created.Value.Id!);
+Response<Ontology> ontologyResponse = await client.GetOntologyAsync(workspaceId, created.Value.Id!);
+Ontology ontology = ontologyResponse.Value;
 
 // Modify entity types
 ontology.AddEntityType(new EntityType
@@ -59,10 +62,10 @@ ontology.AddEntityType(new EntityType
 });
 
 // Persist changes (full definition update)
-await client.UpdateOntologyAsync(workspaceId, itemId, ontology);
+await client.UpdateOntologyAsync(workspaceId, ontology);
 
 // Delete when no longer needed
-await client.DeleteOntologyAsync(workspaceId, itemId);
+await client.DeleteOntologyAsync(workspaceId, created.Value.Id!);
 ```
 
 ## Key Design Principles
