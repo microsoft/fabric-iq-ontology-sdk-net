@@ -23,7 +23,7 @@ dotnet tool restore
 Then start test-proxy in the background from repository root:
 
 ```powershell
-$proxy = Start-Process dotnet -ArgumentList 'tool run test-proxy start -u --storage-location="C:/git/fabric-iq-ontology-sdk-net" -- --urls "https://localhost:5001"' -WorkingDirectory (Get-Location) -PassThru
+$proxy = Start-Process dotnet -ArgumentList 'tool run test-proxy start -u --storage-location="<repository-root>" -- --urls "https://localhost:5001"' -WorkingDirectory (Get-Location) -PassThru
 $proxy.Id
 ```
 
@@ -38,7 +38,7 @@ Stop-Process -Id $proxy.Id
 Foreground option (separate terminal):
 
 ```powershell
-dotnet tool run test-proxy start -u --storage-location="C:/git/fabric-iq-ontology-sdk-net" -- --urls "https://localhost:5001"
+dotnet tool run test-proxy start -u --storage-location="<repository-root>" -- --urls "https://localhost:5001"
 ```
 
 ## 2) Run a record pass
