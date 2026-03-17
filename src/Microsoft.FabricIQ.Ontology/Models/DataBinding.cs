@@ -28,19 +28,19 @@ public class DataBinding
 
     /// <summary>
     /// Gets or sets the name of the timestamp column from the data table.
-    /// Only required when <see cref="DataBindingType"/> is <see cref="Models.DataBindingType.TimeSeries"/>.
+    /// Only required when <see cref="DataBindingType"/> is <see cref="DataBindingType.TimeSeries"/>.
     /// </summary>
     public virtual string? TimestampColumnName { get; set; }
 
     /// <summary>
     /// Gets the collection of property bindings that map source columns to entity type properties.
     /// </summary>
-    public virtual IList<PropertyBinding> PropertyBindings { get; } = new List<PropertyBinding>();
+    public virtual IList<PropertyBinding> PropertyBindings { get; } = [];
 
     /// <summary>
     /// Gets or sets the data source table properties for this binding.
     /// Can be a <see cref="LakehouseTableProperties"/> or <see cref="EventhouseTableProperties"/>.
-    /// Eventhouse sources can only be used with <see cref="Models.DataBindingType.TimeSeries"/> bindings.
+    /// Eventhouse sources can only be used with <see cref="DataBindingType.TimeSeries"/> bindings.
     /// </summary>
     public virtual DataSourceProperties? SourceTableProperties { get; set; }
 }

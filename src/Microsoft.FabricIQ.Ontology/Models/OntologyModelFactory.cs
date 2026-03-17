@@ -1,8 +1,6 @@
 // Copyright (c) Microsoft Corporation. All rights reserved.
 // Licensed under the MIT License.
 
-using System.ComponentModel;
-
 namespace Microsoft.FabricIQ.Ontology.Models;
 
 /// <summary>
@@ -34,7 +32,9 @@ public static class OntologyModelFactory
         };
 
         if (id.HasValue)
+        {
             entityTypeProperty.Id = id.Value;
+        }
 
         return entityTypeProperty;
     }
@@ -178,14 +178,24 @@ public static class OntologyModelFactory
         };
 
         if (id.HasValue)
+        {
             entityType.Id = id.Value;
+        }
 
         if (@namespace != null)
+        {
             entityType.Namespace = @namespace;
+        }
+
         if (namespaceType != null)
+        {
             entityType.NamespaceType = namespaceType;
+        }
+
         if (visibility != null)
+        {
             entityType.Visibility = visibility;
+        }
 
         if (entityIdParts != null)
         {
@@ -242,12 +252,19 @@ public static class OntologyModelFactory
         };
 
         if (id.HasValue)
+        {
             relationshipType.Id = id.Value;
+        }
 
         if (@namespace != null)
+        {
             relationshipType.Namespace = @namespace;
+        }
+
         if (namespaceType != null)
+        {
             relationshipType.NamespaceType = namespaceType;
+        }
 
         if (dataBindings != null)
         {

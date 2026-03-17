@@ -20,20 +20,20 @@ public class OntologyClientTests
     [Test]
     public void Constructor_Throws_On_Null_Endpoint()
     {
-        var credential = new Mock<TokenCredential>().Object;
-        Assert.Throws<ArgumentNullException>(() => new OntologyClient(null!, credential));
+        TokenCredential credential = new Mock<TokenCredential>().Object;
+        _ = Assert.Throws<ArgumentNullException>(() => new OntologyClient(null!, credential));
     }
 
     [Test]
     public void Constructor_Throws_On_Null_Credential()
     {
-        Assert.Throws<ArgumentNullException>(() => new OntologyClient(new Uri("https://api.fabric.microsoft.com"), null!));
+        _ = Assert.Throws<ArgumentNullException>(() => new OntologyClient(new Uri("https://api.fabric.microsoft.com"), null!));
     }
 
     [Test]
     public void Constructor_Accepts_Defaults()
     {
-        var credential = new Mock<TokenCredential>().Object;
+        TokenCredential credential = new Mock<TokenCredential>().Object;
         var client = new OntologyClient(new Uri("https://api.fabric.microsoft.com"), credential);
         Assert.That(client.Endpoint, Is.EqualTo(new Uri("https://api.fabric.microsoft.com")));
     }
@@ -43,7 +43,7 @@ public class OntologyClientTests
     {
         var expectedUri = new Uri("https://mock.fabric.microsoft.com");
         var mockClient = new Mock<OntologyClient>();
-        mockClient.SetupGet(c => c.Endpoint).Returns(expectedUri);
+        _ = mockClient.SetupGet(c => c.Endpoint).Returns(expectedUri);
         Assert.That(mockClient.Object.Endpoint, Is.EqualTo(expectedUri));
     }
 
@@ -52,20 +52,20 @@ public class OntologyClientTests
     [Test]
     public async Task GetOntologyAsync_Is_Virtual_And_Mockable()
     {
-        var ontology = OntologyModelFactory.Ontology(
+        OntologyModel ontology = OntologyModelFactory.Ontology(
             id: "ont1",
             displayName: "Test Ontology");
 
         var mockResponse = new Mock<Response>();
         var mockClient = new Mock<OntologyClient>();
-        mockClient
+        _ = mockClient
             .Setup(c => c.GetOntologyAsync(
                 It.IsAny<string>(),
                 It.IsAny<string>(),
                 It.IsAny<CancellationToken>()))
             .ReturnsAsync(Response.FromValue(ontology, mockResponse.Object));
 
-        Response<Microsoft.FabricIQ.Ontology.Models.Ontology> result = await mockClient.Object.GetOntologyAsync("ws1", "item1");
+        Response<OntologyModel> result = await mockClient.Object.GetOntologyAsync("ws1", "item1");
 
         Assert.That(result.Value.Id, Is.EqualTo("ont1"));
         Assert.That(result.Value.DisplayName, Is.EqualTo("Test Ontology"));
@@ -75,14 +75,14 @@ public class OntologyClientTests
     public async Task UpdateOntologyAsync_Is_Virtual_And_Mockable()
     {
         var mockResponse = new Mock<Response>();
-        mockResponse.SetupGet(r => r.Status).Returns(200);
+        _ = mockResponse.SetupGet(r => r.Status).Returns(200);
 
         var mockClient = new Mock<OntologyClient>();
-        mockClient
+        _ = mockClient
             .Setup(c => c.UpdateOntologyAsync(
                 It.IsAny<string>(),
                 It.IsAny<string>(),
-                It.IsAny<Microsoft.FabricIQ.Ontology.Models.Ontology>(),
+                It.IsAny<OntologyModel>(),
                 It.IsAny<CancellationToken>()))
             .ReturnsAsync(mockResponse.Object);
 
@@ -98,10 +98,10 @@ public class OntologyClientTests
     {
         var ontology = new OntologyModel { Id = "item1", DisplayName = "Updated" };
         var mockResponse = new Mock<Response>();
-        mockResponse.SetupGet(r => r.Status).Returns(200);
+        _ = mockResponse.SetupGet(r => r.Status).Returns(200);
 
         var mockClient = new Mock<OntologyClient> { CallBase = true };
-        mockClient
+        _ = mockClient
             .Setup(c => c.UpdateOntologyAsync(
                 It.IsAny<string>(),
                 It.IsAny<string>(),
@@ -120,10 +120,10 @@ public class OntologyClientTests
     {
         var ontology = new OntologyModel { Id = "item1", DisplayName = "Updated" };
         var mockResponse = new Mock<Response>();
-        mockResponse.SetupGet(r => r.Status).Returns(200);
+        _ = mockResponse.SetupGet(r => r.Status).Returns(200);
 
         var mockClient = new Mock<OntologyClient> { CallBase = true };
-        mockClient
+        _ = mockClient
             .Setup(c => c.UpdateOntology(
                 It.IsAny<string>(),
                 It.IsAny<string>(),
@@ -140,11 +140,11 @@ public class OntologyClientTests
     [Test]
     public async Task CreateOntologyAsync_Is_Virtual_And_Mockable()
     {
-        var created = OntologyModelFactory.OntologyReference(id: "ont1", displayName: "New Ontology");
+        OntologyReference created = OntologyModelFactory.OntologyReference(id: "ont1", displayName: "New Ontology");
         var mockResponse = new Mock<Response>();
 
         var mockClient = new Mock<OntologyClient>();
-        mockClient
+        _ = mockClient
             .Setup(c => c.CreateOntologyAsync(
                 It.IsAny<string>(),
                 It.IsAny<string>(),
@@ -165,10 +165,10 @@ public class OntologyClientTests
     public async Task DeleteOntologyAsync_Is_Virtual_And_Mockable()
     {
         var mockResponse = new Mock<Response>();
-        mockResponse.SetupGet(r => r.Status).Returns(204);
+        _ = mockResponse.SetupGet(r => r.Status).Returns(204);
 
         var mockClient = new Mock<OntologyClient>();
-        mockClient
+        _ = mockClient
             .Setup(c => c.DeleteOntologyAsync(
                 It.IsAny<string>(),
                 It.IsAny<string>(),
@@ -183,14 +183,14 @@ public class OntologyClientTests
     [Test]
     public async Task ListOntologiesAsync_Is_Virtual_And_Mockable()
     {
-        IReadOnlyList<OntologyReference> listed = new List<OntologyReference>
-        {
+        IReadOnlyList<OntologyReference> listed =
+        [
             OntologyModelFactory.OntologyReference(id: "ont1", displayName: "Ontology 1"),
             OntologyModelFactory.OntologyReference(id: "ont2", displayName: "Ontology 2")
-        };
+        ];
 
         var mockClient = new Mock<OntologyClient>();
-        mockClient
+        _ = mockClient
             .Setup(c => c.ListOntologiesAsync(
                 It.IsAny<string>(),
                 It.IsAny<CancellationToken>()))
@@ -207,70 +207,70 @@ public class OntologyClientTests
     public void GetOntologyAsync_Throws_On_Null_WorkspaceId()
     {
         var client = new OntologyClient(new Uri("https://api.fabric.microsoft.com"), new Mock<TokenCredential>().Object);
-        Assert.ThrowsAsync<ArgumentNullException>(async () => await client.GetOntologyAsync(null!, "item1"));
+        _ = Assert.ThrowsAsync<ArgumentNullException>(async () => await client.GetOntologyAsync(null!, "item1"));
     }
 
     [Test]
     public void GetOntologyAsync_Throws_On_Null_ItemId()
     {
         var client = new OntologyClient(new Uri("https://api.fabric.microsoft.com"), new Mock<TokenCredential>().Object);
-        Assert.ThrowsAsync<ArgumentNullException>(async () => await client.GetOntologyAsync("ws1", null!));
+        _ = Assert.ThrowsAsync<ArgumentNullException>(async () => await client.GetOntologyAsync("ws1", null!));
     }
 
     [Test]
     public void UpdateOntologyAsync_Throws_On_Null_Ontology()
     {
         var client = new OntologyClient(new Uri("https://api.fabric.microsoft.com"), new Mock<TokenCredential>().Object);
-        Assert.ThrowsAsync<ArgumentNullException>(async () => await client.UpdateOntologyAsync("ws1", "item1", null!));
+        _ = Assert.ThrowsAsync<ArgumentNullException>(async () => await client.UpdateOntologyAsync("ws1", "item1", null!));
     }
 
     [Test]
     public void UpdateOntologyAsync_With_Ontology_Throws_On_Null_Ontology()
     {
         var client = new OntologyClient(new Uri("https://api.fabric.microsoft.com"), new Mock<TokenCredential>().Object);
-        Assert.ThrowsAsync<ArgumentNullException>(async () => await client.UpdateOntologyAsync("ws1", (OntologyModel)null!));
+        _ = Assert.ThrowsAsync<ArgumentNullException>(async () => await client.UpdateOntologyAsync("ws1", null!));
     }
 
     [Test]
     public void UpdateOntologyAsync_With_Ontology_Throws_On_Missing_OntologyId()
     {
         var client = new OntologyClient(new Uri("https://api.fabric.microsoft.com"), new Mock<TokenCredential>().Object);
-        Assert.ThrowsAsync<ArgumentNullException>(async () => await client.UpdateOntologyAsync("ws1", new OntologyModel()));
+        _ = Assert.ThrowsAsync<ArgumentException>(async () => await client.UpdateOntologyAsync("ws1", new OntologyModel()));
     }
 
     [Test]
     public void UpdateOntology_With_Ontology_Throws_On_Null_Ontology()
     {
         var client = new OntologyClient(new Uri("https://api.fabric.microsoft.com"), new Mock<TokenCredential>().Object);
-        Assert.Throws<ArgumentNullException>(() => client.UpdateOntology("ws1", (OntologyModel)null!));
+        _ = Assert.Throws<ArgumentNullException>(() => client.UpdateOntology("ws1", null!));
     }
 
     [Test]
     public void UpdateOntology_With_Ontology_Throws_On_Missing_OntologyId()
     {
         var client = new OntologyClient(new Uri("https://api.fabric.microsoft.com"), new Mock<TokenCredential>().Object);
-        Assert.Throws<ArgumentNullException>(() => client.UpdateOntology("ws1", new OntologyModel()));
+        _ = Assert.Throws<ArgumentException>(() => client.UpdateOntology("ws1", new OntologyModel()));
     }
 
     [Test]
     public void ListOntologiesAsync_Throws_On_Null_WorkspaceId()
     {
         var client = new OntologyClient(new Uri("https://api.fabric.microsoft.com"), new Mock<TokenCredential>().Object);
-        Assert.ThrowsAsync<ArgumentNullException>(async () => await client.ListOntologiesAsync(null!));
+        _ = Assert.ThrowsAsync<ArgumentNullException>(async () => await client.ListOntologiesAsync(null!));
     }
 
     [Test]
     public void CreateOntologyAsync_Throws_On_Null_DisplayName()
     {
         var client = new OntologyClient(new Uri("https://api.fabric.microsoft.com"), new Mock<TokenCredential>().Object);
-        Assert.ThrowsAsync<ArgumentNullException>(async () => await client.CreateOntologyAsync("ws1", null!));
+        _ = Assert.ThrowsAsync<ArgumentNullException>(async () => await client.CreateOntologyAsync("ws1", null!));
     }
 
     [Test]
     public void DeleteOntologyAsync_Throws_On_Null_ItemId()
     {
         var client = new OntologyClient(new Uri("https://api.fabric.microsoft.com"), new Mock<TokenCredential>().Object);
-        Assert.ThrowsAsync<ArgumentNullException>(async () => await client.DeleteOntologyAsync("ws1", (string)null!));
+        _ = Assert.ThrowsAsync<ArgumentNullException>(async () => await client.DeleteOntologyAsync("ws1", (string)null!));
     }
 
     [Test]
@@ -285,7 +285,7 @@ public class OntologyClientTests
             Definition = definition
         };
 
-        var request = OntologyClient.BuildCreateRequest("Ontology_1", options);
+        Fabric.Api.Ontology.Models.CreateOntologyRequest request = OntologyClient.BuildCreateRequest("Ontology_1", options);
 
         Assert.That(request.DisplayName, Is.EqualTo("Ontology_1"));
         Assert.That(request.Description, Is.EqualTo("desc"));
@@ -296,7 +296,7 @@ public class OntologyClientTests
     [Test]
     public void BuildCreateRequest_Without_Definition_Keeps_Definition_Null()
     {
-        var request = OntologyClient.BuildCreateRequest(
+        Fabric.Api.Ontology.Models.CreateOntologyRequest request = OntologyClient.BuildCreateRequest(
             "Ontology_1",
             new CreateOntologyOptions { Description = "desc" });
 
@@ -309,14 +309,14 @@ public class OntologyClientTests
     public void DeleteOntologyAsync_Throws_On_Null_Ontology_Object()
     {
         var client = new OntologyClient(new Uri("https://api.fabric.microsoft.com"), new Mock<TokenCredential>().Object);
-        Assert.ThrowsAsync<ArgumentNullException>(async () => await client.DeleteOntologyAsync("ws1", (OntologyModel)null!));
+        _ = Assert.ThrowsAsync<ArgumentNullException>(async () => await client.DeleteOntologyAsync("ws1", (OntologyModel)null!));
     }
 
     [Test]
     public void DeleteOntologyAsync_Throws_On_Null_Ontology_Reference()
     {
         var client = new OntologyClient(new Uri("https://api.fabric.microsoft.com"), new Mock<TokenCredential>().Object);
-        Assert.ThrowsAsync<ArgumentNullException>(async () => await client.DeleteOntologyAsync("ws1", (OntologyReference)null!));
+        _ = Assert.ThrowsAsync<ArgumentNullException>(async () => await client.DeleteOntologyAsync("ws1", (OntologyReference)null!));
     }
 
     [Test]
@@ -325,9 +325,9 @@ public class OntologyClientTests
         var client = new OntologyClient(new Uri("https://api.fabric.microsoft.com"), new Mock<TokenCredential>().Object);
         var ontology = new OntologyModel { Id = null };
 
-        var ex = Assert.ThrowsAsync<ArgumentNullException>(async () => await client.DeleteOntologyAsync("ws1", ontology));
+        ArgumentException? ex = Assert.ThrowsAsync<ArgumentException>(async () => await client.DeleteOntologyAsync("ws1", ontology));
 
-        Assert.That(ex!.ParamName, Is.EqualTo("Id"));
+        Assert.That(ex!.ParamName, Is.EqualTo("ontology"));
     }
 
     [Test]
@@ -336,9 +336,9 @@ public class OntologyClientTests
         var client = new OntologyClient(new Uri("https://api.fabric.microsoft.com"), new Mock<TokenCredential>().Object);
         var ontologyReference = new OntologyReference { Id = null };
 
-        var ex = Assert.ThrowsAsync<ArgumentNullException>(async () => await client.DeleteOntologyAsync("ws1", ontologyReference));
+        ArgumentException? ex = Assert.ThrowsAsync<ArgumentException>(async () => await client.DeleteOntologyAsync("ws1", ontologyReference));
 
-        Assert.That(ex!.ParamName, Is.EqualTo("Id"));
+        Assert.That(ex!.ParamName, Is.EqualTo("ontologyReference"));
     }
 
     // ─── Serialization round-trip tests ─────────────────────────────────
@@ -348,14 +348,14 @@ public class OntologyClientTests
     {
         var definition = new OntologyModel { DisplayName = "My Ontology" };
 
-        var request = OntologyClient.BuildUpdateRequest(definition);
-        var parts = request.Definition.Parts;
+        Fabric.Api.Ontology.Models.UpdateOntologyDefinitionRequest request = OntologyClient.BuildUpdateRequest(definition);
+        IList<FabricOntologyDefinitionPart> parts = request.Definition.Parts;
 
         // Should have .platform and definition.json
         Assert.That(parts.Count, Is.GreaterThanOrEqualTo(2));
 
         // Decode .platform part
-        var platformPart = parts[0];
+        FabricOntologyDefinitionPart platformPart = parts[0];
         Assert.That(platformPart.Path, Is.EqualTo(".platform"));
         Assert.That(platformPart.PayloadType, Is.EqualTo(PayloadType.InlineBase64));
         string platformPayload = Encoding.UTF8.GetString(Convert.FromBase64String(platformPart.Payload));
@@ -382,16 +382,21 @@ public class OntologyClientTests
         });
         definition.EntityTypes.Add(et);
 
-        var request = OntologyClient.BuildUpdateRequest(definition);
-        var parts = request.Definition.Parts;
+        Fabric.Api.Ontology.Models.UpdateOntologyDefinitionRequest request = OntologyClient.BuildUpdateRequest(definition);
+        IList<FabricOntologyDefinitionPart> parts = request.Definition.Parts;
 
         bool foundEtDef = false, foundDbDef = false;
-        foreach (var part in parts)
+        foreach (FabricOntologyDefinitionPart? part in parts)
         {
             if (part.Path == "EntityTypes/100/definition.json")
+            {
                 foundEtDef = true;
+            }
+
             if (part.Path == "EntityTypes/100/DataBindings/aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa.json")
+            {
                 foundDbDef = true;
+            }
         }
 
         Assert.That(foundEtDef, Is.True, "Expected EntityTypes/100/definition.json part");
@@ -415,16 +420,21 @@ public class OntologyClientTests
         });
         definition.RelationshipTypes.Add(rt);
 
-        var request = OntologyClient.BuildUpdateRequest(definition);
-        var parts = request.Definition.Parts;
+        Fabric.Api.Ontology.Models.UpdateOntologyDefinitionRequest request = OntologyClient.BuildUpdateRequest(definition);
+        IList<FabricOntologyDefinitionPart> parts = request.Definition.Parts;
 
         bool foundRtDef = false, foundCtx = false;
-        foreach (var part in parts)
+        foreach (FabricOntologyDefinitionPart? part in parts)
         {
             if (part.Path == "RelationshipTypes/200/definition.json")
+            {
                 foundRtDef = true;
+            }
+
             if (part.Path == "RelationshipTypes/200/Contextualizations/bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb.json")
+            {
                 foundCtx = true;
+            }
         }
 
         Assert.That(foundRtDef, Is.True, "Expected RelationshipTypes/200/definition.json part");
@@ -434,11 +444,11 @@ public class OntologyClientTests
     [Test]
     public void DeserializeFromFabricParts_Parses_EntityType_With_Properties()
     {
-        var parts = BuildFabricParts(new[]
-        {
-            (".platform", """{"metadata":{"type":"Ontology","displayName":"Test"}}"""),
-            ("EntityTypes/100/definition.json", """{"id":"100","name":"Sensor","namespace":"usertypes","namespaceType":"Custom","entityIdParts":["1001"],"displayNamePropertyId":"1001","properties":[{"id":"1001","name":"Temperature","valueType":"Double"}],"timeseriesProperties":[{"id":"2001","name":"Pressure","valueType":"Double"}]}""")
-        });
+        IList<FabricOntologyDefinitionPart> parts = BuildFabricParts(
+        [
+            (".platform", /*lang=json,strict*/ """{"metadata":{"type":"Ontology","displayName":"Test"}}"""),
+            ("EntityTypes/100/definition.json", /*lang=json,strict*/ """{"id":"100","name":"Sensor","namespace":"usertypes","namespaceType":"Custom","entityIdParts":["1001"],"displayNamePropertyId":"1001","properties":[{"id":"1001","name":"Temperature","valueType":"Double"}],"timeseriesProperties":[{"id":"2001","name":"Pressure","valueType":"Double"}]}""")
+        ]);
 
         OntologyModel result = OntologyClient.DeserializeFromFabricParts(parts);
 
@@ -466,11 +476,11 @@ public class OntologyClientTests
 
         string dbPayload = "{\"id\":\"" + dbId.ToString("D") + "\",\"dataBindingConfiguration\":{\"dataBindingType\":\"TimeSeries\",\"timestampColumnName\":\"ts\",\"propertyBindings\":[{\"sourceColumnName\":\"temp_c\",\"targetPropertyId\":\"1001\"}],\"sourceTableProperties\":{\"sourceType\":\"LakehouseTable\",\"workspaceId\":\"" + wsId.ToString("D") + "\",\"itemId\":\"" + itemId.ToString("D") + "\",\"sourceTableName\":\"sensordata\"}}}";
 
-        var parts = BuildFabricParts(new[]
-        {
-            ("EntityTypes/100/definition.json", """{"id":"100","name":"Sensor"}"""),
+        IList<FabricOntologyDefinitionPart> parts = BuildFabricParts(
+        [
+            ("EntityTypes/100/definition.json", /*lang=json,strict*/ """{"id":"100","name":"Sensor"}"""),
             ($"EntityTypes/100/DataBindings/{dbId:D}.json", dbPayload)
-        });
+        ]);
 
         OntologyModel result = OntologyClient.DeserializeFromFabricParts(parts);
 
@@ -495,11 +505,11 @@ public class OntologyClientTests
 
         string dbPayload = "{\"id\":\"" + dbId.ToString("D") + "\",\"dataBindingConfiguration\":{\"dataBindingType\":\"NonTimeSeries\",\"propertyBindings\":[],\"sourceTableProperties\":{\"sourceType\":\"KustoTable\",\"workspaceId\":\"" + ehWsId.ToString("D") + "\",\"itemId\":\"" + ehItemId.ToString("D") + "\",\"sourceTableName\":\"events\",\"clusterUri\":\"https://cluster.kusto.windows.net\",\"databaseName\":\"sensordb\"}}}";
 
-        var parts = BuildFabricParts(new[]
-        {
-            ("EntityTypes/100/definition.json", """{"id":"100","name":"Sensor"}"""),
+        IList<FabricOntologyDefinitionPart> parts = BuildFabricParts(
+        [
+            ("EntityTypes/100/definition.json", /*lang=json,strict*/ """{"id":"100","name":"Sensor"}"""),
             ($"EntityTypes/100/DataBindings/{dbId:D}.json", dbPayload)
-        });
+        ]);
 
         OntologyModel result = OntologyClient.DeserializeFromFabricParts(parts);
 
@@ -520,11 +530,11 @@ public class OntologyClientTests
 
         string ctxPayload = "{\"id\":\"" + ctxId.ToString("D") + "\",\"dataBindingTable\":{\"workspaceId\":\"" + ctxWsId.ToString("D") + "\",\"itemId\":\"" + ctxItemId.ToString("D") + "\",\"sourceTableName\":\"rels\"},\"sourceKeyRefBindings\":[{\"sourceColumnName\":\"ParentId\",\"targetPropertyId\":\"1001\"}],\"targetKeyRefBindings\":[{\"sourceColumnName\":\"ChildId\",\"targetPropertyId\":\"2001\"}]}";
 
-        var parts = BuildFabricParts(new[]
-        {
-            ("RelationshipTypes/200/definition.json", """{"id":"200","name":"ConnectedTo","namespace":"usertypes","namespaceType":"Custom","source":{"entityTypeId":"100"},"target":{"entityTypeId":"101"}}"""),
+        IList<FabricOntologyDefinitionPart> parts = BuildFabricParts(
+        [
+            ("RelationshipTypes/200/definition.json", /*lang=json,strict*/ """{"id":"200","name":"ConnectedTo","namespace":"usertypes","namespaceType":"Custom","source":{"entityTypeId":"100"},"target":{"entityTypeId":"101"}}"""),
             ($"RelationshipTypes/200/Contextualizations/{ctxId:D}.json", ctxPayload)
-        });
+        ]);
 
         OntologyModel result = OntologyClient.DeserializeFromFabricParts(parts);
 
@@ -583,7 +593,7 @@ public class OntologyClientTests
         definition.EntityTypes.Add(et);
 
         // Serialize via BuildUpdateRequest, then deserialize via DeserializeFromFabricParts
-        var request = OntologyClient.BuildUpdateRequest(definition);
+        Fabric.Api.Ontology.Models.UpdateOntologyDefinitionRequest request = OntologyClient.BuildUpdateRequest(definition);
         OntologyModel result = OntologyClient.DeserializeFromFabricParts(request.Definition.Parts);
 
         Assert.That(result.DisplayName, Is.EqualTo("RoundTrip"));
@@ -628,7 +638,7 @@ public class OntologyClientTests
         rt.DataBindings[0].TargetKeyBindings.Add(new PropertyBinding { SourceColumnName = "tgt_id", TargetPropertyId = "2001" });
         definition.RelationshipTypes.Add(rt);
 
-        var request = OntologyClient.BuildUpdateRequest(definition);
+        Fabric.Api.Ontology.Models.UpdateOntologyDefinitionRequest request = OntologyClient.BuildUpdateRequest(definition);
         OntologyModel result = OntologyClient.DeserializeFromFabricParts(request.Definition.Parts);
 
         Assert.That(result.RelationshipTypes, Has.Count.EqualTo(1));
@@ -661,10 +671,10 @@ public class OntologyClientTests
         });
         definition.EntityTypes.Add(et);
 
-        var request = OntologyClient.BuildUpdateRequest(definition);
+        Fabric.Api.Ontology.Models.UpdateOntologyDefinitionRequest request = OntologyClient.BuildUpdateRequest(definition);
         OntologyModel result = OntologyClient.DeserializeFromFabricParts(request.Definition.Parts);
 
-        var stp = result.EntityTypes[0].DataBindings[0].SourceTableProperties;
+        DataSourceProperties? stp = result.EntityTypes[0].DataBindings[0].SourceTableProperties;
         Assert.That(stp, Is.InstanceOf<EventhouseTableProperties>());
         var eh = (EventhouseTableProperties)stp!;
         Assert.That(eh.ClusterUri, Is.EqualTo("https://cluster.kusto.windows.net"));
@@ -673,10 +683,10 @@ public class OntologyClientTests
 
     // ─── Helper to build Fabric SDK definition parts ────────────────────
 
-    private static IList<FabricOntologyDefinitionPart> BuildFabricParts(IEnumerable<(string path, string payload)> parts)
+    private static List<FabricOntologyDefinitionPart> BuildFabricParts(IEnumerable<(string path, string payload)> parts)
     {
         var fabricParts = new List<FabricOntologyDefinitionPart>();
-        foreach (var (path, payload) in parts)
+        foreach ((string path, string payload) in parts)
         {
             string base64 = Convert.ToBase64String(Encoding.UTF8.GetBytes(payload));
             fabricParts.Add(new FabricOntologyDefinitionPart(path, base64, PayloadType.InlineBase64));

@@ -49,7 +49,7 @@ public class RelationshipType
     /// Each data binding (called a "contextualization" in the backend API) specifies a source table
     /// with columns that identify instances of the source and target entity types.
     /// </summary>
-    public virtual IList<RelationshipDataBinding> DataBindings { get; } = new List<RelationshipDataBinding>();
+    public virtual IList<RelationshipDataBinding> DataBindings { get; } = [];
 
     /// <summary>
     /// Adds a data binding to this relationship type.
@@ -58,7 +58,11 @@ public class RelationshipType
     /// <exception cref="ArgumentNullException"><paramref name="dataBinding"/> is <c>null</c>.</exception>
     public void AddDataBinding(RelationshipDataBinding dataBinding)
     {
-        if (dataBinding is null) throw new ArgumentNullException(nameof(dataBinding));
+        if (dataBinding is null)
+        {
+            throw new ArgumentNullException(nameof(dataBinding));
+        }
+
         DataBindings.Add(dataBinding);
     }
 }

@@ -21,6 +21,15 @@ dotnet build
 dotnet test
 ```
 
+## Linting and Code Analysis
+
+```bash
+dotnet format Microsoft.FabricIQ.Ontology.sln --verify-no-changes --severity warn
+dotnet build Microsoft.FabricIQ.Ontology.sln -c Release
+```
+
+The build enforces Roslyn analyzers and C# style rules from the repository `.editorconfig`.
+
 ## Project Structure
 
 ```
@@ -39,6 +48,8 @@ This project follows:
 
 - [.NET Framework Design Guidelines](https://aka.ms/fxdg3)
 - [Azure SDK for .NET Design Guidelines](https://azure.github.io/azure-sdk/dotnet_introduction.html)
+- [Common C# code conventions (Microsoft)](https://learn.microsoft.com/en-us/dotnet/csharp/fundamentals/coding-style/coding-conventions)
+- [.NET code analysis overview (Microsoft)](https://learn.microsoft.com/en-us/dotnet/fundamentals/code-analysis/overview)
 - The `.editorconfig` in the repository root enforces coding style
 
 ### Key Conventions

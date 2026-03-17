@@ -50,7 +50,7 @@ public class EntityType
     /// Gets the list of property IDs that together uniquely identify an entity instance (the entity type key).
     /// This maps to the "entity type key" concept in the UX.
     /// </summary>
-    public virtual IList<long> EntityIdParts { get; } = new List<long>();
+    public virtual IList<long> EntityIdParts { get; } = [];
 
     /// <summary>
     /// Gets or sets the ID of the property used as the display name for entity instances.
@@ -62,19 +62,19 @@ public class EntityType
     /// Gets the collection of static property definitions for this entity type.
     /// These are descriptive attributes bound to non-time-series data sources.
     /// </summary>
-    public virtual IList<EntityTypeProperty> Properties { get; } = new List<EntityTypeProperty>();
+    public virtual IList<EntityTypeProperty> Properties { get; } = [];
 
     /// <summary>
     /// Gets the collection of time-series property definitions for this entity type.
     /// These are streaming or historical data properties (e.g., sensor readings).
     /// </summary>
-    public virtual IList<EntityTypeProperty> TimeSeriesProperties { get; } = new List<EntityTypeProperty>();
+    public virtual IList<EntityTypeProperty> TimeSeriesProperties { get; } = [];
 
     /// <summary>
     /// Gets the collection of data bindings for this entity type.
     /// Each data binding connects the entity type's properties to a data source table.
     /// </summary>
-    public virtual IList<DataBinding> DataBindings { get; } = new List<DataBinding>();
+    public virtual IList<DataBinding> DataBindings { get; } = [];
 
     /// <summary>
     /// Adds a static property to this entity type.
@@ -83,7 +83,11 @@ public class EntityType
     /// <exception cref="ArgumentNullException"><paramref name="property"/> is <c>null</c>.</exception>
     public void AddProperty(EntityTypeProperty property)
     {
-        if (property is null) throw new ArgumentNullException(nameof(property));
+        if (property is null)
+        {
+            throw new ArgumentNullException(nameof(property));
+        }
+
         Properties.Add(property);
     }
 
@@ -94,7 +98,11 @@ public class EntityType
     /// <exception cref="ArgumentNullException"><paramref name="property"/> is <c>null</c>.</exception>
     public void AddTimeSeriesProperty(EntityTypeProperty property)
     {
-        if (property is null) throw new ArgumentNullException(nameof(property));
+        if (property is null)
+        {
+            throw new ArgumentNullException(nameof(property));
+        }
+
         TimeSeriesProperties.Add(property);
     }
 
@@ -105,7 +113,11 @@ public class EntityType
     /// <exception cref="ArgumentNullException"><paramref name="dataBinding"/> is <c>null</c>.</exception>
     public void AddDataBinding(DataBinding dataBinding)
     {
-        if (dataBinding is null) throw new ArgumentNullException(nameof(dataBinding));
+        if (dataBinding is null)
+        {
+            throw new ArgumentNullException(nameof(dataBinding));
+        }
+
         DataBindings.Add(dataBinding);
     }
 
@@ -115,7 +127,11 @@ public class EntityType
     /// <param name="propertyIds">One or more property IDs that together uniquely identify an entity instance.</param>
     public void SetEntityKey(params long[] propertyIds)
     {
-        if (propertyIds is null) throw new ArgumentNullException(nameof(propertyIds));
+        if (propertyIds is null)
+        {
+            throw new ArgumentNullException(nameof(propertyIds));
+        }
+
         ValidateEntityKeyPropertyIds(propertyIds);
 
         EntityIdParts.Clear();
@@ -131,7 +147,10 @@ public class EntityType
     /// <param name="properties">One or more properties that together uniquely identify an entity instance.</param>
     public void SetEntityKey(IEnumerable<EntityTypeProperty> properties)
     {
-        if (properties is null) throw new ArgumentNullException(nameof(properties));
+        if (properties is null)
+        {
+            throw new ArgumentNullException(nameof(properties));
+        }
 
         var propertyIds = new List<long>();
         foreach (EntityTypeProperty property in properties)
@@ -153,12 +172,12 @@ public class EntityType
 
         foreach (EntityTypeProperty property in Properties)
         {
-            availablePropertyIds.Add(property.Id);
+            _ = availablePropertyIds.Add(property.Id);
         }
 
         foreach (EntityTypeProperty property in TimeSeriesProperties)
         {
-            availablePropertyIds.Add(property.Id);
+            _ = availablePropertyIds.Add(property.Id);
         }
 
         foreach (long propertyId in propertyIds)

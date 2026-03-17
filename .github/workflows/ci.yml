@@ -28,6 +28,9 @@ jobs:
       - name: Restore
         run: dotnet restore Microsoft.FabricIQ.Ontology.sln
 
+      - name: Lint (format and analyzers)
+        run: dotnet format Microsoft.FabricIQ.Ontology.sln --verify-no-changes --severity warn --no-restore
+
       - name: Build
         run: dotnet build Microsoft.FabricIQ.Ontology.sln --no-restore --configuration Release
 

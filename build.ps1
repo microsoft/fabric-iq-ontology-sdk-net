@@ -8,6 +8,11 @@ dotnet build Microsoft.FabricIQ.Ontology.sln --configuration Release
 if ($LASTEXITCODE -ne 0) { throw "Build failed!" }
 
 Write-Host ""
+Write-Host "=== Verifying format and analyzers ===" -ForegroundColor Cyan
+dotnet format Microsoft.FabricIQ.Ontology.sln --verify-no-changes --severity warn
+if ($LASTEXITCODE -ne 0) { throw "Format/analyzer verification failed!" }
+
+Write-Host ""
 Write-Host "=== Running tests ===" -ForegroundColor Cyan
 dotnet test Microsoft.FabricIQ.Ontology.sln --configuration Release --no-build
 if ($LASTEXITCODE -ne 0) { throw "Tests failed!" }

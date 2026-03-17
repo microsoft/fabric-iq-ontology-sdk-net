@@ -29,11 +29,11 @@ public class RelationshipDataBinding
     /// Gets the column bindings that identify the source-side entity type instances.
     /// These map columns in the data table to key properties on the source entity type.
     /// </summary>
-    public virtual IList<PropertyBinding> SourceKeyBindings { get; } = new List<PropertyBinding>();
+    public virtual IList<PropertyBinding> SourceKeyBindings { get; } = [];
 
     /// <summary>
     /// Gets the column bindings that identify the target-side entity type instances.
     /// These map columns in the data table to key properties on the target entity type.
     /// </summary>
-    public virtual IList<PropertyBinding> TargetKeyBindings { get; } = new List<PropertyBinding>();
+    public virtual IList<PropertyBinding> TargetKeyBindings { get; } = [];
 }

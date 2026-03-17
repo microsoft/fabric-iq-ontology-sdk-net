@@ -9,6 +9,14 @@ if %ERRORLEVEL% neq 0 (
 )
 
 echo.
+echo === Verifying format and analyzers ===
+dotnet format Microsoft.FabricIQ.Ontology.sln --verify-no-changes --severity warn
+if %ERRORLEVEL% neq 0 (
+    echo Format/analyzer verification failed!
+    exit /b %ERRORLEVEL%
+)
+
+echo.
 echo === Running tests ===
 dotnet test Microsoft.FabricIQ.Ontology.sln --configuration Release --no-build
 if %ERRORLEVEL% neq 0 (

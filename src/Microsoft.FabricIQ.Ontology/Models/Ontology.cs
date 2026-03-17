@@ -41,14 +41,14 @@ public class Ontology
     /// This collection is mutable; add or remove entity types directly,
     /// or use <see cref="AddEntityType"/> for convenience.
     /// </summary>
-    public virtual IList<EntityType> EntityTypes { get; } = new List<EntityType>();
+    public virtual IList<EntityType> EntityTypes { get; } = [];
 
     /// <summary>
     /// Gets the collection of relationship types in this ontology.
     /// This collection is mutable; add or remove relationship types directly,
     /// or use <see cref="AddRelationshipType"/> for convenience.
     /// </summary>
-    public virtual IList<RelationshipType> RelationshipTypes { get; } = new List<RelationshipType>();
+    public virtual IList<RelationshipType> RelationshipTypes { get; } = [];
 
     /// <summary>
     /// Adds an entity type to the ontology.
@@ -58,7 +58,11 @@ public class Ontology
     /// <exception cref="ArgumentNullException"><paramref name="entityType"/> is <c>null</c>.</exception>
     public void AddEntityType(EntityType entityType)
     {
-        if (entityType is null) throw new ArgumentNullException(nameof(entityType));
+        if (entityType is null)
+        {
+            throw new ArgumentNullException(nameof(entityType));
+        }
+
         EntityTypes.Add(entityType);
     }
 
@@ -70,7 +74,11 @@ public class Ontology
     /// <exception cref="ArgumentNullException"><paramref name="relationshipType"/> is <c>null</c>.</exception>
     public void AddRelationshipType(RelationshipType relationshipType)
     {
-        if (relationshipType is null) throw new ArgumentNullException(nameof(relationshipType));
+        if (relationshipType is null)
+        {
+            throw new ArgumentNullException(nameof(relationshipType));
+        }
+
         RelationshipTypes.Add(relationshipType);
     }
 }
