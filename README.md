@@ -44,6 +44,9 @@ using Microsoft.FabricIQ.Ontology.Models;
 var credential = new DefaultAzureCredential();
 var client = new OntologyClient(new Uri("https://api.fabric.microsoft.com"), credential);
 
+// Replace with your Fabric workspace ID
+string workspaceId = "<your-workspace-id>";
+
 // List existing ontologies (lightweight references)
 var ontologies = await client.ListOntologiesAsync(workspaceId);
 
