@@ -1,0 +1,6 @@
+# Enforce Windows-style line endings for .NET code files to match .editorconfig.
+*.cs text eol=crlf
+*.csproj text eol=crlf
+*.props text eol=crlf
+*.targets text eol=crlf
+*.sln text eol=crlf
