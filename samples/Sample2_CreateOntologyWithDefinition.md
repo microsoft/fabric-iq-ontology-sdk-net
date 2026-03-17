@@ -60,7 +60,7 @@ var equipment = new EntityType
 equipment.AddProperty(equipmentId);
 equipment.AddProperty(equipmentName);
 equipment.AddTimeSeriesProperty(temperature);
-equipment.SetEntityKey(equipmentId);
+equipment.SetEntityKey(equipmentId.Id);
 
 equipment.AddDataBinding(new DataBinding
 {
@@ -134,7 +134,7 @@ var site = new EntityType
 
 site.AddProperty(siteId);
 site.AddProperty(siteName);
-site.SetEntityKey(siteId);
+site.SetEntityKey(siteId.Id);
 
 var installedAt = new RelationshipType
 {

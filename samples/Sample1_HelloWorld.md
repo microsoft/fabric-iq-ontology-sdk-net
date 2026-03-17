@@ -64,7 +64,7 @@ var equipment = new EntityType
 
 equipment.AddProperty(equipmentId);
 equipment.AddProperty(equipmentName);
-equipment.SetEntityKey(equipmentId);
+equipment.SetEntityKey(equipmentId.Id);
 
 ontology.AddEntityType(equipment);
 

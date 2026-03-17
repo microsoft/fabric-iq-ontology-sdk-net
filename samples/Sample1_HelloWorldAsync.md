@@ -49,7 +49,7 @@ var sensor = new EntityType
 
 sensor.AddProperty(sensorId);
 sensor.AddProperty(sensorName);
-sensor.SetEntityKey(sensorId);
+sensor.SetEntityKey(sensorId.Id);
 
 ontology.AddEntityType(sensor);
 
