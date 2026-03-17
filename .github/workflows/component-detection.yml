@@ -8,14 +8,15 @@ on:
     - cron: '0 7 * * 1'
   workflow_dispatch:
 
-permissions:
-  contents: write
+permissions: {}
 
 jobs:
   dependency-submission:
     name: Submit Dependency Snapshot
     runs-on: ubuntu-latest
     timeout-minutes: 20
+    permissions:
+      contents: write
 
     steps:
       - name: Checkout
