@@ -386,7 +386,7 @@ public class OntologyClientTests
         IList<FabricOntologyDefinitionPart> parts = request.Definition.Parts;
 
         bool foundEtDef = false, foundDbDef = false;
-        foreach (FabricOntologyDefinitionPart? part in parts)
+        foreach (FabricOntologyDefinitionPart part in parts)
         {
             if (part.Path == "EntityTypes/100/definition.json")
             {
@@ -426,6 +426,11 @@ public class OntologyClientTests
         bool foundRtDef = false, foundCtx = false;
         foreach (FabricOntologyDefinitionPart? part in parts)
         {
+            if (part == null)
+            {
+                continue;
+            }
+
             if (part.Path == "RelationshipTypes/200/definition.json")
             {
                 foundRtDef = true;

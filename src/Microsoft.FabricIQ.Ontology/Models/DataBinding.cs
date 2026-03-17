@@ -1,6 +1,8 @@
 // Copyright (c) Microsoft Corporation. All rights reserved.
 // Licensed under the MIT License.
 
+using System.Collections.Generic;
+
 namespace Microsoft.FabricIQ.Ontology.Models;
 
 /// <summary>
@@ -35,7 +37,7 @@ public class DataBinding
     /// <summary>
     /// Gets the collection of property bindings that map source columns to entity type properties.
     /// </summary>
-    public virtual IList<PropertyBinding> PropertyBindings { get; } = [];
+    public virtual IList<PropertyBinding> PropertyBindings { get; } = new List<PropertyBinding>();
 
     /// <summary>
     /// Gets or sets the data source table properties for this binding.

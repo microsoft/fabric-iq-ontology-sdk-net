@@ -1,6 +1,8 @@
 // Copyright (c) Microsoft Corporation. All rights reserved.
 // Licensed under the MIT License.
 
+using System.Collections.Generic;
+
 namespace Microsoft.FabricIQ.Ontology.Models;
 
 /// <summary>
@@ -50,7 +52,7 @@ public class EntityType
     /// Gets the list of property IDs that together uniquely identify an entity instance (the entity type key).
     /// This maps to the "entity type key" concept in the UX.
     /// </summary>
-    public virtual IList<long> EntityIdParts { get; } = [];
+    public virtual IList<long> EntityIdParts { get; } = new List<long>();
 
     /// <summary>
     /// Gets or sets the ID of the property used as the display name for entity instances.
@@ -62,19 +64,19 @@ public class EntityType
     /// Gets the collection of static property definitions for this entity type.
     /// These are descriptive attributes bound to non-time-series data sources.
     /// </summary>
-    public virtual IList<EntityTypeProperty> Properties { get; } = [];
+    public virtual IList<EntityTypeProperty> Properties { get; } = new List<EntityTypeProperty>();
 
     /// <summary>
     /// Gets the collection of time-series property definitions for this entity type.
     /// These are streaming or historical data properties (e.g., sensor readings).
     /// </summary>
-    public virtual IList<EntityTypeProperty> TimeSeriesProperties { get; } = [];
+    public virtual IList<EntityTypeProperty> TimeSeriesProperties { get; } = new List<EntityTypeProperty>();
 
     /// <summary>
     /// Gets the collection of data bindings for this entity type.
     /// Each data binding connects the entity type's properties to a data source table.
     /// </summary>
-    public virtual IList<DataBinding> DataBindings { get; } = [];
+    public virtual IList<DataBinding> DataBindings { get; } = new List<DataBinding>();
 
     /// <summary>
     /// Adds a static property to this entity type.

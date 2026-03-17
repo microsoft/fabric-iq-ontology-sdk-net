@@ -49,7 +49,7 @@ public class RelationshipType
     /// Each data binding (called a "contextualization" in the backend API) specifies a source table
     /// with columns that identify instances of the source and target entity types.
     /// </summary>
-    public virtual IList<RelationshipDataBinding> DataBindings { get; } = [];
+    public virtual IList<RelationshipDataBinding> DataBindings { get; } = new List<RelationshipDataBinding>();
 
     /// <summary>
     /// Adds a data binding to this relationship type.

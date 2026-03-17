@@ -41,14 +41,14 @@ public class Ontology
     /// This collection is mutable; add or remove entity types directly,
     /// or use <see cref="AddEntityType"/> for convenience.
     /// </summary>
-    public virtual IList<EntityType> EntityTypes { get; } = [];
+    public virtual IList<EntityType> EntityTypes { get; } = new List<EntityType>();
 
     /// <summary>
     /// Gets the collection of relationship types in this ontology.
     /// This collection is mutable; add or remove relationship types directly,
     /// or use <see cref="AddRelationshipType"/> for convenience.
     /// </summary>
-    public virtual IList<RelationshipType> RelationshipTypes { get; } = [];
+    public virtual IList<RelationshipType> RelationshipTypes { get; } = new List<RelationshipType>();
 
     /// <summary>
     /// Adds an entity type to the ontology.
