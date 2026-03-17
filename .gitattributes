@@ -1,6 +1,6 @@
-# Enforce Windows-style line endings for .NET code files to match .editorconfig.
-*.cs text eol=crlf
-*.csproj text eol=crlf
-*.props text eol=crlf
-*.targets text eol=crlf
-*.sln text eol=crlf
+# Cross-platform baseline: store text files as LF in the repo.
+* text=auto eol=lf
+
+# Keep classic Windows command scripts with CRLF for best cmd.exe compatibility.
+*.cmd text eol=crlf
+*.bat text eol=crlf
