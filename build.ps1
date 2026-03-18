@@ -49,7 +49,7 @@ if ($RunE2EPlayback) {
 
 if (-not $SkipBuild) {
     $buildCommand = "dotnet build Microsoft.FabricIQ.Ontology.sln --configuration $Configuration"
-    if (-not $NoRestore) {
+    if ($NoRestore) {
         $buildCommand += " --no-restore"
     }
 
@@ -65,7 +65,7 @@ if (-not $SkipTests) {
     if (-not $SkipBuild) {
         $unitCommand += " --no-build"
     }
-    if (-not $NoRestore) {
+    if ($NoRestore) {
         $unitCommand += " --no-restore"
     }
 
@@ -78,7 +78,7 @@ if (-not $SkipTests) {
         if (-not $SkipBuild) {
             $e2eCommand += " --no-build"
         }
-        if (-not $NoRestore) {
+        if ($NoRestore) {
             $e2eCommand += " --no-restore"
         }
 
@@ -93,7 +93,7 @@ if (-not $SkipPack) {
     if (-not $SkipBuild) {
         $packCommand += " --no-build"
     }
-    if (-not $NoRestore) {
+    if ($NoRestore) {
         $packCommand += " --no-restore"
     }
 
