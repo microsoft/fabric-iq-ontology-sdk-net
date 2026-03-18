@@ -1,0 +1,27 @@
+<RunSettings>
+  <TestRunParameters>
+    <Parameter name="WorkspaceId" value="00000000-0000-0000-0000-000000000000" />
+    <Parameter name="TestMode" value="Record" />
+
+    <!-- REST diagnostics logging -->
+    <Parameter name="EnableRestApiLogging" value="true" />
+
+    <!-- Optional endpoint/scope overrides -->
+    <!-- <Parameter name="Endpoint" value="https://api.fabric.microsoft.com/v1" /> -->
+    <!-- <Parameter name="Scope" value="https://api.fabric.microsoft.com/.default" /> -->
+
+    <!-- Optional: target an existing ontology for update-only tests -->
+    <!-- <Parameter name="ExistingOntologyId" value="00000000-0000-0000-0000-000000000000" /> -->
+
+    <Parameter name="IncludeDefinitionOnCreate" value="false" />
+
+    <!-- Auth option A: direct bearer token -->
+    <!-- <Parameter name="BearerToken" value="" /> -->
+
+    <!-- Auth option B: service principal -->
+    <!-- <Parameter name="TenantId" value="" /> -->
+    <!-- <Parameter name="ClientId" value="" /> -->
+    <!-- <Parameter name="ClientSecret" value="" /> -->
+
+  </TestRunParameters>
+</RunSettings>

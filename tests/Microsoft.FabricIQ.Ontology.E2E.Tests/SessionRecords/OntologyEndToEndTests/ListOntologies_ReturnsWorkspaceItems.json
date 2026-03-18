@@ -1,0 +1,241 @@
+{
+  "Entries": [
+    {
+      "RequestUri": "https://Sanitized.fabric.microsoft.com/v1/workspaces/00000000-0000-0000-0000-000000000000/ontologies",
+      "RequestMethod": "GET",
+      "RequestHeaders": {
+        "Accept": "application/json",
+        "Authorization": "Sanitized",
+        "User-Agent": "azsdk-net-Microsoft.Fabric.Api/2.0.0 (.NET 8.0.25; Microsoft Windows 10.0.26200)",
+        "x-ms-client-request-id": "Sanitized",
+        "x-ms-return-client-request-id": "true"
+      },
+      "RequestBody": null,
+      "StatusCode": 200,
+      "ResponseHeaders": {
+        "Access-Control-Expose-Headers": "RequestId",
+        "Cache-Control": "no-store, must-revalidate, no-cache",
+        "Content-Type": "application/json; charset=utf-8",
+        "Date": "Mon, 01 Jan 2001 00:00:00 GMT",
+        "home-cluster-uri": "https://Sanitized.fabric.microsoft.com/",
+        "Pragma": "no-cache",
+        "request-redirected": "true",
+        "RequestId": "00000000-0000-0000-0000-000000000000",
+        "Strict-Transport-Security": "max-age=31536000; includeSubDomains",
+        "Transfer-Encoding": "chunked",
+        "X-Content-Type-Options": "nosniff",
+        "X-Frame-Options": "deny"
+      },
+      "ResponseBody": {
+        "value": [
+          {
+            "id": "00000001-0000-0040-8000-000000000000",
+            "type": "Ontology",
+            "displayName": "SanitizedOntology001",
+            "description": "",
+            "workspaceId": "00000000-0000-0000-0000-000000000000",
+            "sensitivityLabel": {
+              "sensitivityLabelId": "00000000-0000-0000-0000-000000000000"
+            }
+          },
+          {
+            "id": "00000002-0000-0040-8000-000000000000",
+            "type": "Ontology",
+            "displayName": "SanitizedOntology002",
+            "description": "",
+            "workspaceId": "00000000-0000-0000-0000-000000000000",
+            "sensitivityLabel": {
+              "sensitivityLabelId": "00000000-0000-0000-0000-000000000000"
+            }
+          },
+          {
+            "id": "00000003-0000-0040-8000-000000000000",
+            "type": "Ontology",
+            "displayName": "SanitizedOntology003",
+            "description": "",
+            "workspaceId": "00000000-0000-0000-0000-000000000000",
+            "sensitivityLabel": {
+              "sensitivityLabelId": "00000000-0000-0000-0000-000000000000"
+            }
+          },
+          {
+            "id": "00000004-0000-0040-8000-000000000000",
+            "type": "Ontology",
+            "displayName": "SanitizedOntology004",
+            "description": "",
+            "workspaceId": "00000000-0000-0000-0000-000000000000",
+            "sensitivityLabel": {
+              "sensitivityLabelId": "00000000-0000-0000-0000-000000000000"
+            }
+          },
+          {
+            "id": "00000005-0000-0040-8000-000000000000",
+            "type": "Ontology",
+            "displayName": "SanitizedOntology005",
+            "description": "",
+            "workspaceId": "00000000-0000-0000-0000-000000000000",
+            "sensitivityLabel": {
+              "sensitivityLabelId": "00000000-0000-0000-0000-000000000000"
+            }
+          },
+          {
+            "id": "00000006-0000-0040-8000-000000000000",
+            "type": "Ontology",
+            "displayName": "SanitizedOntology006",
+            "description": "",
+            "workspaceId": "00000000-0000-0000-0000-000000000000",
+            "sensitivityLabel": {
+              "sensitivityLabelId": "00000000-0000-0000-0000-000000000000"
+            }
+          },
+          {
+            "id": "00000007-0000-0040-8000-000000000000",
+            "type": "Ontology",
+            "displayName": "SanitizedOntology007",
+            "description": "",
+            "workspaceId": "00000000-0000-0000-0000-000000000000",
+            "sensitivityLabel": {
+              "sensitivityLabelId": "00000000-0000-0000-0000-000000000000"
+            }
+          },
+          {
+            "id": "00000008-0000-0040-8000-000000000000",
+            "type": "Ontology",
+            "displayName": "SanitizedOntology008",
+            "description": "",
+            "workspaceId": "00000000-0000-0000-0000-000000000000",
+            "sensitivityLabel": {
+              "sensitivityLabelId": "00000000-0000-0000-0000-000000000000"
+            }
+          },
+          {
+            "id": "00000009-0000-0040-8000-000000000000",
+            "type": "Ontology",
+            "displayName": "SanitizedOntology009",
+            "description": "",
+            "workspaceId": "00000000-0000-0000-0000-000000000000",
+            "sensitivityLabel": {
+              "sensitivityLabelId": "00000000-0000-0000-0000-000000000000"
+            }
+          },
+          {
+            "id": "0000000a-0000-0040-8000-000000000000",
+            "type": "Ontology",
+            "displayName": "SanitizedOntology010",
+            "description": "",
+            "workspaceId": "00000000-0000-0000-0000-000000000000",
+            "sensitivityLabel": {
+              "sensitivityLabelId": "00000000-0000-0000-0000-000000000000"
+            }
+          },
+          {
+            "id": "0000000b-0000-0040-8000-000000000000",
+            "type": "Ontology",
+            "displayName": "SanitizedOntology011",
+            "description": "",
+            "workspaceId": "00000000-0000-0000-0000-000000000000",
+            "sensitivityLabel": {
+              "sensitivityLabelId": "00000000-0000-0000-0000-000000000000"
+            }
+          },
+          {
+            "id": "0000000c-0000-0040-8000-000000000000",
+            "type": "Ontology",
+            "displayName": "SanitizedOntology012",
+            "description": "",
+            "workspaceId": "00000000-0000-0000-0000-000000000000",
+            "sensitivityLabel": {
+              "sensitivityLabelId": "00000000-0000-0000-0000-000000000000"
+            }
+          },
+          {
+            "id": "0000000d-0000-0040-8000-000000000000",
+            "type": "Ontology",
+            "displayName": "SanitizedOntology013",
+            "description": "",
+            "workspaceId": "00000000-0000-0000-0000-000000000000",
+            "sensitivityLabel": {
+              "sensitivityLabelId": "00000000-0000-0000-0000-000000000000"
+            }
+          },
+          {
+            "id": "0000000e-0000-0040-8000-000000000000",
+            "type": "Ontology",
+            "displayName": "SanitizedOntology014",
+            "description": "",
+            "workspaceId": "00000000-0000-0000-0000-000000000000",
+            "sensitivityLabel": {
+              "sensitivityLabelId": "00000000-0000-0000-0000-000000000000"
+            }
+          },
+          {
+            "id": "0000000f-0000-0040-8000-000000000000",
+            "type": "Ontology",
+            "displayName": "SanitizedOntology015",
+            "description": "",
+            "workspaceId": "00000000-0000-0000-0000-000000000000",
+            "folderId": "00000000-0000-0000-0000-000000000000",
+            "sensitivityLabel": {
+              "sensitivityLabelId": "00000000-0000-0000-0000-000000000000"
+            }
+          },
+          {
+            "id": "00000010-0000-0040-8000-000000000000",
+            "type": "Ontology",
+            "displayName": "SanitizedOntology016",
+            "description": "",
+            "workspaceId": "00000000-0000-0000-0000-000000000000",
+            "sensitivityLabel": {
+              "sensitivityLabelId": "00000000-0000-0000-0000-000000000000"
+            }
+          },
+          {
+            "id": "00000011-0000-0040-8000-000000000000",
+            "type": "Ontology",
+            "displayName": "SanitizedOntology017",
+            "description": "",
+            "workspaceId": "00000000-0000-0000-0000-000000000000",
+            "folderId": "00000000-0000-0000-0000-000000000000",
+            "sensitivityLabel": {
+              "sensitivityLabelId": "00000000-0000-0000-0000-000000000000"
+            }
+          },
+          {
+            "id": "00000012-0000-0040-8000-000000000000",
+            "type": "Ontology",
+            "displayName": "SanitizedOntology018",
+            "description": "",
+            "workspaceId": "00000000-0000-0000-0000-000000000000",
+            "folderId": "00000000-0000-0000-0000-000000000000",
+            "sensitivityLabel": {
+              "sensitivityLabelId": "00000000-0000-0000-0000-000000000000"
+            }
+          },
+          {
+            "id": "00000013-0000-0040-8000-000000000000",
+            "type": "Ontology",
+            "displayName": "SanitizedOntology019",
+            "description": "",
+            "workspaceId": "00000000-0000-0000-0000-000000000000",
+            "sensitivityLabel": {
+              "sensitivityLabelId": "00000000-0000-0000-0000-000000000000"
+            }
+          },
+          {
+            "id": "00000014-0000-0040-8000-000000000000",
+            "type": "Ontology",
+            "displayName": "SanitizedOntology020",
+            "description": "",
+            "workspaceId": "00000000-0000-0000-0000-000000000000",
+            "sensitivityLabel": {
+              "sensitivityLabelId": "00000000-0000-0000-0000-000000000000"
+            }
+          }
+        ]
+      }
+    }
+  ],
+  "Variables": {
+    "WorkspaceId": "00000000-0000-0000-0000-000000000000"
+  }
+}

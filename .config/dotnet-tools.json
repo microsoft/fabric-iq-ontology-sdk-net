@@ -1,0 +1,13 @@
+{
+  "version": 1,
+  "isRoot": true,
+  "tools": {
+    "azure.sdk.tools.testproxy": {
+      "version": "1.0.0-dev.20260227.2",
+      "commands": [
+        "test-proxy"
+      ],
+      "rollForward": false
+    }
+  }
+}

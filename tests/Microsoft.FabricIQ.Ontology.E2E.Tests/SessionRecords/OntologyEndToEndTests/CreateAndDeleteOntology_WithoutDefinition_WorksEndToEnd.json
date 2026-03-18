@@ -1,0 +1,287 @@
+{
+  "Entries": [
+    {
+      "RequestUri": "https://Sanitized.fabric.microsoft.com/v1/workspaces/00000000-0000-0000-0000-000000000000/ontologies",
+      "RequestMethod": "POST",
+      "RequestHeaders": {
+        "Accept": "application/json",
+        "Authorization": "Sanitized",
+        "Content-Length": "99",
+        "Content-Type": "application/json",
+        "User-Agent": "azsdk-net-Microsoft.Fabric.Api/2.0.0 (.NET 8.0.25; Microsoft Windows 10.0.26200)",
+        "x-ms-client-request-id": "Sanitized",
+        "x-ms-return-client-request-id": "true"
+      },
+      "RequestBody": {
+        "displayName": "E2E_NoDef_3909557547",
+        "description": "E2E create without public definition payload"
+      },
+      "StatusCode": 202,
+      "ResponseHeaders": {
+        "Access-Control-Expose-Headers": "RequestId,Location,Retry-After,ETag,x-ms-operation-id",
+        "Cache-Control": "no-store, must-revalidate, no-cache",
+        "Connection": "close",
+        "Content-Type": "application/json; charset=utf-8",
+        "Date": "Mon, 01 Jan 2001 00:00:00 GMT",
+        "ETag": "\u0022\u0022",
+        "home-cluster-uri": "https://Sanitized.fabric.microsoft.com/",
+        "Location": "https://api.fabric.microsoft.com/v1/operations/327dc124-55ea-4fb6-b8e9-2083f8d39eeb",
+        "Pragma": "no-cache",
+        "request-redirected": "true",
+        "RequestId": "00000000-0000-0000-0000-000000000000",
+        "Retry-After": "20",
+        "Strict-Transport-Security": "max-age=31536000; includeSubDomains",
+        "Transfer-Encoding": "chunked",
+        "X-Content-Type-Options": "nosniff",
+        "X-Frame-Options": "deny",
+        "x-ms-operation-id": "327dc124-55ea-4fb6-b8e9-2083f8d39eeb"
+      },
+      "ResponseBody": "null"
+    },
+    {
+      "RequestUri": "https://Sanitized.fabric.microsoft.com/v1/operations/327dc124-55ea-4fb6-b8e9-2083f8d39eeb",
+      "RequestMethod": "GET",
+      "RequestHeaders": {
+        "Authorization": "Sanitized",
+        "User-Agent": "azsdk-net-Microsoft.Fabric.Api/2.0.0 (.NET 8.0.25; Microsoft Windows 10.0.26200)",
+        "x-ms-client-request-id": "Sanitized",
+        "x-ms-return-client-request-id": "true"
+      },
+      "RequestBody": null,
+      "StatusCode": 200,
+      "ResponseHeaders": {
+        "Access-Control-Expose-Headers": "RequestId,Location,Retry-After,x-ms-operation-id",
+        "Cache-Control": "no-store, must-revalidate, no-cache",
+        "Content-Type": "application/json; charset=utf-8",
+        "Date": "Mon, 01 Jan 2001 00:00:00 GMT",
+        "home-cluster-uri": "https://Sanitized.fabric.microsoft.com/",
+        "Location": "https://api.fabric.microsoft.com/v1/operations/327dc124-55ea-4fb6-b8e9-2083f8d39eeb",
+        "Pragma": "no-cache",
+        "request-redirected": "true",
+        "RequestId": "00000000-0000-0000-0000-000000000000",
+        "Retry-After": "20",
+        "Strict-Transport-Security": "max-age=31536000; includeSubDomains",
+        "Transfer-Encoding": "chunked",
+        "X-Content-Type-Options": "nosniff",
+        "X-Frame-Options": "deny",
+        "x-ms-operation-id": "327dc124-55ea-4fb6-b8e9-2083f8d39eeb"
+      },
+      "ResponseBody": {
+        "status": "Running",
+        "createdTimeUtc": "2026-03-18T19:10:22.1809929",
+        "lastUpdatedTimeUtc": "2026-03-18T19:10:22.1809929",
+        "percentComplete": null,
+        "error": null
+      }
+    },
+    {
+      "RequestUri": "https://Sanitized.fabric.microsoft.com/v1/operations/327dc124-55ea-4fb6-b8e9-2083f8d39eeb",
+      "RequestMethod": "GET",
+      "RequestHeaders": {
+        "Authorization": "Sanitized",
+        "User-Agent": "azsdk-net-Microsoft.Fabric.Api/2.0.0 (.NET 8.0.25; Microsoft Windows 10.0.26200) azsdk-net-Microsoft.Fabric.Api/2.0.0 (.NET 8.0.25; Microsoft Windows 10.0.26200)",
+        "x-ms-client-request-id": "Sanitized",
+        "x-ms-return-client-request-id": "true"
+      },
+      "RequestBody": null,
+      "StatusCode": 200,
+      "ResponseHeaders": {
+        "Access-Control-Expose-Headers": "RequestId,Location,x-ms-operation-id",
+        "Cache-Control": "no-store, must-revalidate, no-cache",
+        "Content-Type": "application/json; charset=utf-8",
+        "Date": "Mon, 01 Jan 2001 00:00:00 GMT",
+        "home-cluster-uri": "https://Sanitized.fabric.microsoft.com/",
+        "Location": "https://api.fabric.microsoft.com/v1/operations/327dc124-55ea-4fb6-b8e9-2083f8d39eeb",
+        "Pragma": "no-cache",
+        "request-redirected": "true",
+        "RequestId": "00000000-0000-0000-0000-000000000000",
+        "Strict-Transport-Security": "max-age=31536000; includeSubDomains",
+        "Transfer-Encoding": "chunked",
+        "X-Content-Type-Options": "nosniff",
+        "X-Frame-Options": "deny",
+        "x-ms-operation-id": "327dc124-55ea-4fb6-b8e9-2083f8d39eeb"
+      },
+      "ResponseBody": {
+        "status": "Succeeded",
+        "createdTimeUtc": "2026-03-18T19:10:22.1809929",
+        "lastUpdatedTimeUtc": "2026-03-18T19:10:50.3055161",
+        "percentComplete": 100,
+        "error": null
+      }
+    },
+    {
+      "RequestUri": "https://Sanitized.fabric.microsoft.com/v1/operations/327dc124-55ea-4fb6-b8e9-2083f8d39eeb/result",
+      "RequestMethod": "GET",
+      "RequestHeaders": {
+        "Authorization": "Sanitized",
+        "User-Agent": "azsdk-net-Microsoft.Fabric.Api/2.0.0 (.NET 8.0.25; Microsoft Windows 10.0.26200)",
+        "x-ms-client-request-id": "Sanitized",
+        "x-ms-return-client-request-id": "true"
+      },
+      "RequestBody": null,
+      "StatusCode": 200,
+      "ResponseHeaders": {
+        "Access-Control-Expose-Headers": "RequestId",
+        "Cache-Control": "no-store, must-revalidate, no-cache",
+        "Content-Type": "application/json",
+        "Date": "Mon, 01 Jan 2001 00:00:00 GMT",
+        "home-cluster-uri": "https://Sanitized.fabric.microsoft.com/",
+        "Pragma": "no-cache",
+        "request-redirected": "true",
+        "RequestId": "00000000-0000-0000-0000-000000000000",
+        "Strict-Transport-Security": "max-age=31536000; includeSubDomains",
+        "Transfer-Encoding": "chunked",
+        "X-Content-Type-Options": "nosniff",
+        "X-Frame-Options": "deny"
+      },
+      "ResponseBody": {
+        "id": "00000001-0000-0040-8000-000000000000",
+        "type": "Ontology",
+        "displayName": "SanitizedOntology001",
+        "description": "E2E create without public definition payload",
+        "workspaceId": "00000000-0000-0000-0000-000000000000"
+      }
+    },
+    {
+      "RequestUri": "https://Sanitized.fabric.microsoft.com/v1/workspaces/00000000-0000-0000-0000-000000000000/ontologies/00000001-0000-0040-8000-000000000000/getDefinition",
+      "RequestMethod": "POST",
+      "RequestHeaders": {
+        "Accept": "application/json",
+        "Authorization": "Sanitized",
+        "Content-Length": "0",
+        "User-Agent": "azsdk-net-Microsoft.Fabric.Api/2.0.0 (.NET 8.0.25; Microsoft Windows 10.0.26200)",
+        "x-ms-client-request-id": "Sanitized",
+        "x-ms-return-client-request-id": "true"
+      },
+      "RequestBody": null,
+      "StatusCode": 202,
+      "ResponseHeaders": {
+        "Access-Control-Expose-Headers": "RequestId,Location,Retry-After,x-ms-operation-id",
+        "Cache-Control": "no-store, must-revalidate, no-cache",
+        "Content-Type": "application/json; charset=utf-8",
+        "Date": "Mon, 01 Jan 2001 00:00:00 GMT",
+        "home-cluster-uri": "https://Sanitized.fabric.microsoft.com/",
+        "Location": "https://api.fabric.microsoft.com/v1/operations/339784f9-ab94-45ad-a467-28e69807ff4b",
+        "Pragma": "no-cache",
+        "request-redirected": "true",
+        "RequestId": "00000000-0000-0000-0000-000000000000",
+        "Retry-After": "20",
+        "Strict-Transport-Security": "max-age=31536000; includeSubDomains",
+        "Transfer-Encoding": "chunked",
+        "X-Content-Type-Options": "nosniff",
+        "X-Frame-Options": "deny",
+        "x-ms-operation-id": "339784f9-ab94-45ad-a467-28e69807ff4b"
+      },
+      "ResponseBody": "null"
+    },
+    {
+      "RequestUri": "https://Sanitized.fabric.microsoft.com/v1/operations/339784f9-ab94-45ad-a467-28e69807ff4b",
+      "RequestMethod": "GET",
+      "RequestHeaders": {
+        "Authorization": "Sanitized",
+        "User-Agent": "azsdk-net-Microsoft.Fabric.Api/2.0.0 (.NET 8.0.25; Microsoft Windows 10.0.26200)",
+        "x-ms-client-request-id": "Sanitized",
+        "x-ms-return-client-request-id": "true"
+      },
+      "RequestBody": null,
+      "StatusCode": 200,
+      "ResponseHeaders": {
+        "Access-Control-Expose-Headers": "RequestId,Location,x-ms-operation-id",
+        "Cache-Control": "no-store, must-revalidate, no-cache",
+        "Content-Type": "application/json; charset=utf-8",
+        "Date": "Mon, 01 Jan 2001 00:00:00 GMT",
+        "home-cluster-uri": "https://Sanitized.fabric.microsoft.com/",
+        "Location": "https://api.fabric.microsoft.com/v1/operations/339784f9-ab94-45ad-a467-28e69807ff4b",
+        "Pragma": "no-cache",
+        "request-redirected": "true",
+        "RequestId": "00000000-0000-0000-0000-000000000000",
+        "Strict-Transport-Security": "max-age=31536000; includeSubDomains",
+        "Transfer-Encoding": "chunked",
+        "X-Content-Type-Options": "nosniff",
+        "X-Frame-Options": "deny",
+        "x-ms-operation-id": "339784f9-ab94-45ad-a467-28e69807ff4b"
+      },
+      "ResponseBody": {
+        "status": "Succeeded",
+        "createdTimeUtc": "2026-03-18T19:11:08.4372477",
+        "lastUpdatedTimeUtc": "2026-03-18T19:11:08.9840331",
+        "percentComplete": 100,
+        "error": null
+      }
+    },
+    {
+      "RequestUri": "https://Sanitized.fabric.microsoft.com/v1/operations/339784f9-ab94-45ad-a467-28e69807ff4b/result",
+      "RequestMethod": "GET",
+      "RequestHeaders": {
+        "Authorization": "Sanitized",
+        "User-Agent": "azsdk-net-Microsoft.Fabric.Api/2.0.0 (.NET 8.0.25; Microsoft Windows 10.0.26200)",
+        "x-ms-client-request-id": "Sanitized",
+        "x-ms-return-client-request-id": "true"
+      },
+      "RequestBody": null,
+      "StatusCode": 200,
+      "ResponseHeaders": {
+        "Access-Control-Expose-Headers": "RequestId",
+        "Cache-Control": "no-store, must-revalidate, no-cache",
+        "Content-Type": "application/json",
+        "Date": "Mon, 01 Jan 2001 00:00:00 GMT",
+        "home-cluster-uri": "https://Sanitized.fabric.microsoft.com/",
+        "Pragma": "no-cache",
+        "request-redirected": "true",
+        "RequestId": "00000000-0000-0000-0000-000000000000",
+        "Strict-Transport-Security": "max-age=31536000; includeSubDomains",
+        "Transfer-Encoding": "chunked",
+        "X-Content-Type-Options": "nosniff",
+        "X-Frame-Options": "deny"
+      },
+      "ResponseBody": {
+        "definition": {
+          "parts": [
+            {
+              "path": "definition.json",
+              "payload": "e30=",
+              "payloadType": "InlineBase64"
+            },
+            {
+              "path": ".platform",
+              "payload": "ewogICIkc2NoZW1hIjogImh0dHBzOi8vZGV2ZWxvcGVyLm1pY3Jvc29mdC5jb20vanNvbi1zY2hlbWFzL2ZhYnJpYy9naXRJbnRlZ3JhdGlvbi9wbGF0Zm9ybVByb3BlcnRpZXMvMi4wLjAvc2NoZW1hLmpzb24iLAogICJtZXRhZGF0YSI6IHsKICAgICJ0eXBlIjogIk9udG9sb2d5IiwKICAgICJkaXNwbGF5TmFtZSI6ICJFMkVfTm9EZWZfMzkwOTU1NzU0NyIsCiAgICAiZGVzY3JpcHRpb24iOiAiRTJFIGNyZWF0ZSB3aXRob3V0IHB1YmxpYyBkZWZpbml0aW9uIHBheWxvYWQiCiAgfSwKICAiY29uZmlnIjogewogICAgInZlcnNpb24iOiAiMi4wIiwKICAgICJsb2dpY2FsSWQiOiAiMDAwMDAwMDAtMDAwMC0wMDAwLTAwMDAtMDAwMDAwMDAwMDAwIgogIH0KfQ==",
+              "payloadType": "InlineBase64"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "RequestUri": "https://Sanitized.fabric.microsoft.com/v1/workspaces/00000000-0000-0000-0000-000000000000/ontologies/00000001-0000-0040-8000-000000000000",
+      "RequestMethod": "DELETE",
+      "RequestHeaders": {
+        "Accept": "application/json",
+        "Authorization": "Sanitized",
+        "User-Agent": "azsdk-net-Microsoft.Fabric.Api/2.0.0 (.NET 8.0.25; Microsoft Windows 10.0.26200)",
+        "x-ms-client-request-id": "Sanitized",
+        "x-ms-return-client-request-id": "true"
+      },
+      "RequestBody": null,
+      "StatusCode": 200,
+      "ResponseHeaders": {
+        "Access-Control-Expose-Headers": "RequestId",
+        "Cache-Control": "no-store, must-revalidate, no-cache",
+        "Content-Type": "application/octet-stream",
+        "Date": "Mon, 01 Jan 2001 00:00:00 GMT",
+        "home-cluster-uri": "https://Sanitized.fabric.microsoft.com/",
+        "Pragma": "no-cache",
+        "request-redirected": "true",
+        "RequestId": "00000000-0000-0000-0000-000000000000",
+        "Strict-Transport-Security": "max-age=31536000; includeSubDomains",
+        "Transfer-Encoding": "chunked",
+        "X-Content-Type-Options": "nosniff",
+        "X-Frame-Options": "deny"
+      },
+      "ResponseBody": null
+    }
+  ],
+  "Variables": {
+    "id:E2E_NoDef": "E2E_NoDef_3909557547",
+    "WorkspaceId": "00000000-0000-0000-0000-000000000000"
+  }
+}
