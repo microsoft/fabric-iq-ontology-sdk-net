@@ -2,8 +2,6 @@
   <TestRunParameters>
     <Parameter name="WorkspaceId" value="00000000-0000-0000-0000-000000000000" />
     <Parameter name="TestMode" value="Record" />
-    <Parameter name="TestProxyUrl" value="https://localhost:5001" />
-    <Parameter name="AutoStartTestProxy" value="true" />
 
     <!-- REST diagnostics logging -->
     <Parameter name="EnableRestApiLogging" value="true" />
@@ -25,7 +23,5 @@
     <!-- <Parameter name="ClientId" value="" /> -->
     <!-- <Parameter name="ClientSecret" value="" /> -->
 
-    <!-- Optional: explicit proxy executable or dll path -->
-    <!-- <Parameter name="TestProxyPath" value="C:/tools/test-proxy/test-proxy.exe" /> -->
   </TestRunParameters>
 </RunSettings>

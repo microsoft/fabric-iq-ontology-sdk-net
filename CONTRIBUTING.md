@@ -41,6 +41,8 @@ Use the runsettings template to configure workspace, endpoint, and auth values:
 dotnet tool restore
 ```
 
+The E2E fixture also attempts a best-effort `dotnet tool restore` before starting test-proxy, but this explicit step is recommended for first-time setup.
+
 2. Run playback E2E tests (default project behavior):
 
 ```bash

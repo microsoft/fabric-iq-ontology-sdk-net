@@ -1,5 +1,7 @@
 using System.Diagnostics;
+using System.Net;
 using System.Net.Http.Headers;
+using System.Net.Sockets;
 using System.Security.Cryptography;
 using System.Text.RegularExpressions;
 using System.Text;
@@ -53,28 +55,8 @@ internal sealed class RecordedTestSession : IAsyncDisposable
     public static async Task<RecordedTestSession> StartAsync()
     {
         var mode = RecordedTestModeResolver.Resolve();
-        var proxyUri = ResolveProxyUri();
-
         var repoRoot = FindRepositoryRoot() ?? Directory.GetCurrentDirectory();
-        var autoStart = ReadBooleanParameter("AutoStartTestProxy", defaultValue: false);
-        var available = await TestProxyProcessManager.IsAvailableAsync(proxyUri).ConfigureAwait(false);
-
-        if (!available && autoStart)
-        {
-            await TestProxyProcessManager.EnsureStartedAsync(proxyUri, repoRoot).ConfigureAwait(false);
-            available = await TestProxyProcessManager.IsAvailableAsync(proxyUri).ConfigureAwait(false);
-        }
-
-        if (!available)
-        {
-            var startCommand =
-                $"dotnet tool run test-proxy -- start -u --storage-location=\"{repoRoot.Replace("\\", "/")}\" -- --urls \"{proxyUri.GetLeftPart(UriPartial.Authority)}\"";
-
-            throw new InvalidOperationException(
-                "Recorded mode requires a running test-proxy instance. " +
-                "Start it manually with: " + startCommand + " " +
-                "Or set TestRunParameters AutoStartTestProxy=true.");
-        }
+        var proxyUri = await TestProxyProcessManager.EnsureStartedAsync(repoRoot).ConfigureAwait(false);
 
         using var client = CreateProxyHttpClient(proxyUri);
 
@@ -509,17 +491,6 @@ internal sealed class RecordedTestSession : IAsyncDisposable
         return new Guid(bytes);
     }
 
-    private static Uri ResolveProxyUri()
-    {
-        var raw = TestContext.Parameters.Get("TestProxyUrl", default(string));
-        if (!string.IsNullOrWhiteSpace(raw) && Uri.TryCreate(raw, UriKind.Absolute, out var parsed))
-        {
-            return parsed;
-        }
-
-        return new Uri("https://localhost:5001");
-    }
-
     private static HttpPipelineTransport CreateDefaultTransport(Uri proxyUri)
     {
         if (string.Equals(proxyUri.Scheme, Uri.UriSchemeHttps, StringComparison.OrdinalIgnoreCase)
@@ -591,39 +562,36 @@ internal sealed class RecordedTestSession : IAsyncDisposable
         return new HttpClient { BaseAddress = proxyUri };
     }
 
-    private static bool ReadBooleanParameter(string name, bool defaultValue)
-    {
-        var raw = TestContext.Parameters.Get(name, default(string));
-        if (string.IsNullOrWhiteSpace(raw))
-        {
-            return defaultValue;
-        }
-
-        return bool.TryParse(raw, out var parsed) ? parsed : defaultValue;
-    }
-
 }
 
 internal static class TestProxyProcessManager
 {
     private static readonly SemaphoreSlim s_lock = new(1, 1);
     private static Process? s_process;
+    private static Uri? s_proxyUri;
 
-    public static async Task EnsureStartedAsync(Uri proxyUri, string repoRoot)
+    public static async Task<Uri> EnsureStartedAsync(string repoRoot)
     {
-        if (await IsAvailableAsync(proxyUri).ConfigureAwait(false))
+        if (s_process is not null
+            && s_proxyUri is not null
+            && !s_process.HasExited
+            && await IsAvailableAsync(s_proxyUri).ConfigureAwait(false))
         {
-            return;
+            return s_proxyUri;
         }
 
         await s_lock.WaitAsync().ConfigureAwait(false);
         try
         {
-            if (await IsAvailableAsync(proxyUri).ConfigureAwait(false))
+            if (s_process is not null
+                && s_proxyUri is not null
+                && !s_process.HasExited
+                && await IsAvailableAsync(s_proxyUri).ConfigureAwait(false))
             {
-                return;
+                return s_proxyUri;
             }
 
+            var proxyUri = BuildDedicatedProxyUri();
             var process = StartProxyProcess(proxyUri, repoRoot);
 
             for (var i = 0; i < 30; i++)
@@ -631,12 +599,15 @@ internal static class TestProxyProcessManager
                 if (await IsAvailableAsync(proxyUri).ConfigureAwait(false))
                 {
                     s_process = process;
-                    return;
+                    s_proxyUri = proxyUri;
+                    return proxyUri;
                 }
 
                 await Task.Delay(250).ConfigureAwait(false);
             }
 
+            process.Kill(entireProcessTree: true);
+            process.Dispose();
             throw new InvalidOperationException("test-proxy did not become available at " + proxyUri);
         }
         finally
@@ -645,27 +616,29 @@ internal static class TestProxyProcessManager
         }
     }
 
+    private static Uri BuildDedicatedProxyUri()
+    {
+        var port = GetAvailableLoopbackPort();
+        return new Uri($"https://localhost:{port}");
+    }
+
+    private static int GetAvailableLoopbackPort()
+    {
+        var listener = new TcpListener(IPAddress.Loopback, 0);
+        try
+        {
+            listener.Start();
+            return ((IPEndPoint)listener.LocalEndpoint).Port;
+        }
+        finally
+        {
+            listener.Stop();
+        }
+    }
+
     private static Process StartProxyProcess(Uri proxyUri, string repoRoot)
     {
         var urlsArgument = $" -- --urls \"{proxyUri.GetLeftPart(UriPartial.Authority)}\"";
-
-        // Allow explicit path to proxy executable or DLL via NUnit runsettings.
-        var explicitProxyPath = TestContext.Parameters.Get("TestProxyPath", default(string));
-        if (!string.IsNullOrWhiteSpace(explicitProxyPath))
-        {
-            if (explicitProxyPath.EndsWith(".dll", StringComparison.OrdinalIgnoreCase))
-            {
-                return StartProcess(
-                    "dotnet",
-                    $"\"{explicitProxyPath}\" start -u --storage-location=\"{repoRoot}\"{urlsArgument}",
-                    repoRoot);
-            }
-
-            return StartProcess(
-                explicitProxyPath,
-                $"start -u --storage-location=\"{repoRoot}\"{urlsArgument}",
-                repoRoot);
-        }
 
         // Preferred local-dev pattern: use local tool manifest when available.
         TryRunDotnetToolRestore(repoRoot);
@@ -764,10 +737,11 @@ internal static class TestProxyProcessManager
         {
             s_process.Dispose();
             s_process = null;
+            s_proxyUri = null;
         }
     }
 
-    public static async Task<bool> IsAvailableAsync(Uri proxyUri)
+    private static async Task<bool> IsAvailableAsync(Uri proxyUri)
     {
         try
         {

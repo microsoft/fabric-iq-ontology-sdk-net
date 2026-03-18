@@ -44,8 +44,10 @@ Repository build/test entrypoint:
 
 Recorded playback prerequisites:
 
-1. Restore local tools from repo root: `dotnet tool restore`
+1. Recommended first-time setup: restore local tools from repo root: `dotnet tool restore`
 2. Follow `tests/Microsoft.FabricIQ.Ontology.E2E.Tests/RECORDING.md` for record/playback workflow
+
+Note: the E2E fixture also attempts a best-effort `dotnet tool restore` before starting test-proxy, but running the command above once keeps setup deterministic.
 
 Default workflow (playback):
 
