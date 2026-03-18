@@ -1,3 +1,4 @@
+using Azure;
 using Microsoft.FabricIQ.Ontology.Models;
 
 namespace Microsoft.FabricIQ.Ontology.E2E.Tests;
@@ -42,6 +43,8 @@ public sealed class OntologyEndToEndTests
         Assert.That(loaded.Value.DisplayName, Is.Not.Null.And.Not.Empty);
 
         await _fixture.Client.DeleteOntologyAsync(_fixture.Configuration.WorkspaceId, itemId);
+
+        await AssertOntologyEventuallyNotFoundAsync(itemId);
     }
 
     [Test]
@@ -128,5 +131,29 @@ public sealed class OntologyEndToEndTests
         {
             await _fixture.DeleteIfOwnedAsync(target);
         }
+    }
+
+    private async Task AssertOntologyEventuallyNotFoundAsync(string itemId)
+    {
+        const int maxAttempts = 6;
+
+        for (var attempt = 1; attempt <= maxAttempts; attempt++)
+        {
+            try
+            {
+                await _fixture.Client.GetOntologyAsync(_fixture.Configuration.WorkspaceId, itemId);
+            }
+            catch (RequestFailedException ex) when (ex.Status == 404)
+            {
+                return;
+            }
+
+            if (attempt < maxAttempts)
+            {
+                await Task.Delay(TimeSpan.FromSeconds(1));
+            }
+        }
+
+        Assert.Fail("Expected GetOntologyAsync to return 404 Not Found after delete.");
     }
 }
