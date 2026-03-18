@@ -1,19 +1,12 @@
 using Azure;
 using Azure.Core;
-using Azure.Core.Diagnostics;
 using Microsoft.FabricIQ.Ontology.Models;
-using System.Diagnostics.Tracing;
-using System.Text;
 
 namespace Microsoft.FabricIQ.Ontology.E2E.Tests;
 
 [SetUpFixture]
 internal sealed class OntologyE2ESetup
 {
-    private AzureEventSourceListener? _azureListener;
-    private HttpEventFileListener? _httpListener;
-    private StreamWriter? _logWriter;
-
     [OneTimeSetUp]
     public void EnsureConfiguration()
     {
@@ -25,157 +18,12 @@ internal sealed class OntologyE2ESetup
             Assert.Ignore(
             "E2E configuration missing. Provide WorkspaceId in runsettings TestRunParameters.");
         }
-
-        InitializeRestLogging();
     }
 
     [OneTimeTearDown]
     public void Cleanup()
     {
-        _httpListener?.Dispose();
-        _azureListener?.Dispose();
-        _logWriter?.Dispose();
         TestProxyProcessManager.StopOwnedProcess();
-    }
-
-    private void InitializeRestLogging()
-    {
-        var enabled = ReadBoolParameter("EnableRestApiLogging", true);
-        if (!enabled)
-        {
-            return;
-        }
-
-        var logPath = ResolveLogPath();
-        var logDirectory = Path.GetDirectoryName(logPath);
-        if (!string.IsNullOrWhiteSpace(logDirectory))
-        {
-            Directory.CreateDirectory(logDirectory);
-        }
-
-        _logWriter = new StreamWriter(logPath, append: false, encoding: new UTF8Encoding(encoderShouldEmitUTF8Identifier: false))
-        {
-            AutoFlush = true
-        };
-
-        WriteLog("REST logging enabled");
-        WriteLog($"LogPath={logPath}");
-
-        _azureListener = new AzureEventSourceListener((eventArgs, message) =>
-        {
-            if (string.IsNullOrWhiteSpace(message))
-            {
-                return;
-            }
-
-            WriteLog($"[Azure:{eventArgs.EventSource.Name}:{eventArgs.Level}] {message}");
-        }, EventLevel.Verbose);
-
-        _httpListener = new HttpEventFileListener(WriteLog);
-        TestContext.Progress.WriteLine($"REST API log file: {logPath}");
-    }
-
-    private string ResolveLogPath()
-    {
-        var explicitPath = TestContext.Parameters.Get("RestApiLogPath", default(string));
-        if (!string.IsNullOrWhiteSpace(explicitPath))
-        {
-            if (Path.IsPathRooted(explicitPath))
-            {
-                return explicitPath;
-            }
-
-            var root = FindRepositoryRoot();
-            return root is null ? Path.GetFullPath(explicitPath) : Path.Combine(root, explicitPath);
-        }
-
-        var directory = TestContext.Parameters.Get("RestApiLogDirectory", "artifacts/e2e-logs")!;
-        var fileName = $"rest-{DateTimeOffset.UtcNow:yyyyMMdd_HHmmss}.log";
-        if (Path.IsPathRooted(directory))
-        {
-            return Path.Combine(directory, fileName);
-        }
-
-        var repositoryRoot = FindRepositoryRoot();
-        var resolvedDirectory = repositoryRoot is null
-            ? Path.GetFullPath(directory)
-            : Path.Combine(repositoryRoot, directory);
-        return Path.Combine(resolvedDirectory, fileName);
-    }
-
-    private static string? FindRepositoryRoot()
-    {
-        var probe = new DirectoryInfo(AppContext.BaseDirectory);
-        while (probe is not null)
-        {
-            if (Directory.Exists(Path.Combine(probe.FullName, "src"))
-                && Directory.Exists(Path.Combine(probe.FullName, "tests"))
-                && File.Exists(Path.Combine(probe.FullName, "Microsoft.FabricIQ.Ontology.sln")))
-            {
-                return probe.FullName;
-            }
-
-            probe = probe.Parent;
-        }
-
-        return null;
-    }
-
-    private static bool ReadBoolParameter(string name, bool defaultValue)
-    {
-        var raw = TestContext.Parameters.Get(name, default(string));
-        if (string.IsNullOrWhiteSpace(raw))
-        {
-            return defaultValue;
-        }
-
-        return bool.TryParse(raw, out var parsed) ? parsed : defaultValue;
-    }
-
-    private void WriteLog(string message)
-    {
-        var line = $"{DateTimeOffset.UtcNow:O} {message}";
-        _logWriter?.WriteLine(line);
-    }
-
-    private sealed class HttpEventFileListener : EventListener
-    {
-        private readonly Action<string> _write;
-
-        public HttpEventFileListener(Action<string> write)
-        {
-            _write = write;
-        }
-
-        protected override void OnEventSourceCreated(EventSource eventSource)
-        {
-            if (string.Equals(eventSource.Name, "System.Net.Http", StringComparison.Ordinal))
-            {
-                EnableEvents(eventSource, EventLevel.Informational);
-            }
-        }
-
-        protected override void OnEventWritten(EventWrittenEventArgs eventData)
-        {
-            var eventName = eventData.EventName ?? "<unknown>";
-            var sourceName = eventData.EventSource?.Name ?? "System.Net.Http";
-
-            if (eventData.PayloadNames is null || eventData.Payload is null || eventData.Payload.Count == 0)
-            {
-                _write($"[Http:{sourceName}:{eventName}] <no-payload>");
-                return;
-            }
-
-            var parts = new List<string>();
-            for (var i = 0; i < Math.Min(eventData.PayloadNames.Count, eventData.Payload.Count); i++)
-            {
-                var key = eventData.PayloadNames[i] ?? $"arg{i}";
-                var value = eventData.Payload[i]?.ToString() ?? "<null>";
-                parts.Add($"{key}={value}");
-            }
-
-            _write($"[Http:{sourceName}:{eventName}] {string.Join(", ", parts)}");
-        }
     }
 }
 
