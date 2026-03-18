@@ -395,6 +395,19 @@ internal sealed class RecordedTestSession : IAsyncDisposable
 
             }
 
+            if (rootObject["Variables"] is JsonObject variables)
+            {
+                var variableKeys = variables.Select(kvp => kvp.Key).ToList();
+                foreach (var key in variableKeys)
+                {
+                    if (string.Equals(key, "WorkspaceId", StringComparison.OrdinalIgnoreCase)
+                        || string.Equals(key, "workspaceId", StringComparison.OrdinalIgnoreCase))
+                    {
+                        variables[key] = "00000000-0000-0000-0000-000000000000";
+                    }
+                }
+            }
+
             var output = rootObject.ToJsonString(new JsonSerializerOptions
             {
                 WriteIndented = true

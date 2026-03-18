@@ -133,6 +133,57 @@ public sealed class OntologyEndToEndTests
         }
     }
 
+    [Test]
+    public async Task MultipleUpdates_BetweenGetCalls_WorksEndToEnd()
+    {
+        var target = await _fixture.AcquireUpdateTargetAsync("E2E_MultiUpdateNoGet");
+
+        var initialEntityName = "E2EBackToBackEntity";
+        var renamedEntityName = "E2EBackToBackEntityRenamed";
+        var keyPropertyName = "Code";
+        var extraPropertyName = "Category";
+
+        try
+        {
+            var ontology = (await _fixture.Client.GetOntologyAsync(_fixture.Configuration.WorkspaceId, target.ItemId)).Value;
+
+            var entity = new EntityType { Name = initialEntityName };
+            var keyProperty = new EntityTypeProperty
+            {
+                Name = keyPropertyName,
+                ValueType = PropertyValueType.String
+            };
+
+            entity.AddProperty(keyProperty);
+            entity.SetEntityKey(keyProperty.Id);
+            entity.DisplayNamePropertyId = keyProperty.Id;
+            ontology.AddEntityType(entity);
+            await _fixture.Client.UpdateOntologyAsync(_fixture.Configuration.WorkspaceId, target.ItemId, ontology);
+
+            var entityToMutate = ontology.EntityTypes.First(e => string.Equals(e.Name, initialEntityName, StringComparison.Ordinal));
+            entityToMutate.Name = renamedEntityName;
+            entityToMutate.AddProperty(new EntityTypeProperty
+            {
+                Name = extraPropertyName,
+                ValueType = PropertyValueType.String
+            });
+            await _fixture.Client.UpdateOntologyAsync(_fixture.Configuration.WorkspaceId, target.ItemId, ontology);
+
+            var finalState = (await _fixture.Client.GetOntologyAsync(_fixture.Configuration.WorkspaceId, target.ItemId)).Value;
+            var updatedEntity = finalState.EntityTypes.FirstOrDefault(e => string.Equals(e.Name, renamedEntityName, StringComparison.Ordinal));
+
+            Assert.That(updatedEntity, Is.Not.Null, "Expected renamed entity after consecutive updates without intermediate get.");
+            Assert.That(
+                updatedEntity!.Properties.Any(p => string.Equals(p.Name, extraPropertyName, StringComparison.Ordinal)),
+                Is.True,
+                "Expected extra property to be present after second update.");
+        }
+        finally
+        {
+            await _fixture.DeleteIfOwnedAsync(target);
+        }
+    }
+
     private async Task AssertOntologyEventuallyNotFoundAsync(string itemId)
     {
         const int maxAttempts = 6;
