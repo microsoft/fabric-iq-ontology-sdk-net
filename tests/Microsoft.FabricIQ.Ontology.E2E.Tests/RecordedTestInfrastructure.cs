@@ -12,7 +12,6 @@ namespace Microsoft.FabricIQ.Ontology.E2E.Tests;
 
 internal enum RecordedTestMode
 {
-    Live,
     Record,
     Playback
 }
@@ -25,7 +24,6 @@ internal static class RecordedTestModeResolver
 
         return raw.Trim().ToLowerInvariant() switch
         {
-            "live" => RecordedTestMode.Live,
             "record" => RecordedTestMode.Record,
             _ => RecordedTestMode.Playback
         };
@@ -57,33 +55,25 @@ internal sealed class RecordedTestSession : IAsyncDisposable
         var mode = RecordedTestModeResolver.Resolve();
         var proxyUri = ResolveProxyUri();
 
-        if (mode != RecordedTestMode.Live)
+        var repoRoot = FindRepositoryRoot() ?? Directory.GetCurrentDirectory();
+        var autoStart = ReadBooleanParameter("AutoStartTestProxy", defaultValue: false);
+        var available = await TestProxyProcessManager.IsAvailableAsync(proxyUri).ConfigureAwait(false);
+
+        if (!available && autoStart)
         {
-            var repoRoot = FindRepositoryRoot() ?? Directory.GetCurrentDirectory();
-            var autoStart = ReadBooleanParameter("AutoStartTestProxy", defaultValue: false);
-            var available = await TestProxyProcessManager.IsAvailableAsync(proxyUri).ConfigureAwait(false);
-
-            if (!available && autoStart)
-            {
-                await TestProxyProcessManager.EnsureStartedAsync(proxyUri, repoRoot).ConfigureAwait(false);
-                available = await TestProxyProcessManager.IsAvailableAsync(proxyUri).ConfigureAwait(false);
-            }
-
-            if (!available)
-            {
-                var startCommand =
-                    $"dotnet tool run test-proxy -- start -u --storage-location=\"{repoRoot.Replace("\\", "/")}\" -- --urls \"{proxyUri.GetLeftPart(UriPartial.Authority)}\"";
-
-                throw new InvalidOperationException(
-                    "Recorded mode requires a running test-proxy instance. " +
-                    "Start it manually with: " + startCommand + " " +
-                    "Or set TestRunParameters AutoStartTestProxy=true.");
-            }
+            await TestProxyProcessManager.EnsureStartedAsync(proxyUri, repoRoot).ConfigureAwait(false);
+            available = await TestProxyProcessManager.IsAvailableAsync(proxyUri).ConfigureAwait(false);
         }
 
-        if (mode == RecordedTestMode.Live)
+        if (!available)
         {
-            return new RecordedTestSession(mode, proxyUri, string.Empty, string.Empty);
+            var startCommand =
+                $"dotnet tool run test-proxy -- start -u --storage-location=\"{repoRoot.Replace("\\", "/")}\" -- --urls \"{proxyUri.GetLeftPart(UriPartial.Authority)}\"";
+
+            throw new InvalidOperationException(
+                "Recorded mode requires a running test-proxy instance. " +
+                "Start it manually with: " + startCommand + " " +
+                "Or set TestRunParameters AutoStartTestProxy=true.");
         }
 
         using var client = CreateProxyHttpClient(proxyUri);
@@ -227,12 +217,7 @@ internal sealed class RecordedTestSession : IAsyncDisposable
 
     public HttpPipelineTransport CreateTransport(HttpPipelineTransport? fallbackTransport = null)
     {
-        var defaultTransport = fallbackTransport ?? CreateDefaultTransport(Mode, _proxyBaseUri);
-
-        if (Mode == RecordedTestMode.Live)
-        {
-            return defaultTransport;
-        }
+        var defaultTransport = fallbackTransport ?? CreateDefaultTransport(_proxyBaseUri);
 
         return new TestProxyTransport(
             defaultTransport,
@@ -243,11 +228,6 @@ internal sealed class RecordedTestSession : IAsyncDisposable
 
     public string GenerateId(string prefix)
     {
-        if (Mode == RecordedTestMode.Live)
-        {
-            return $"{prefix}_{Guid.NewGuid():N}";
-        }
-
         if (_variables.TryGetValue($"id:{prefix}", out var existing))
         {
             return existing;
@@ -277,11 +257,6 @@ internal sealed class RecordedTestSession : IAsyncDisposable
 
     public async ValueTask DisposeAsync()
     {
-        if (Mode == RecordedTestMode.Live)
-        {
-            return;
-        }
-
         using var client = CreateProxyHttpClient(_proxyBaseUri);
         using var request = new HttpRequestMessage(
             HttpMethod.Post,
@@ -545,13 +520,8 @@ internal sealed class RecordedTestSession : IAsyncDisposable
         return new Uri("https://localhost:5001");
     }
 
-    private static HttpPipelineTransport CreateDefaultTransport(RecordedTestMode mode, Uri proxyUri)
+    private static HttpPipelineTransport CreateDefaultTransport(Uri proxyUri)
     {
-        if (mode == RecordedTestMode.Live)
-        {
-            return new HttpClientTransport();
-        }
-
         if (string.Equals(proxyUri.Scheme, Uri.UriSchemeHttps, StringComparison.OrdinalIgnoreCase)
             && proxyUri.IsLoopback)
         {
