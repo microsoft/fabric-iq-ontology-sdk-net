@@ -1,15 +1,18 @@
 # Recorded E2E Workflow
 
-This project follows the Azure SDK .NET recorded-test workflow used by Digital Twins tests:
+This project follows the Azure SDK .NET recorded-test workflow:
 
-- Tests run in `Record`, `Playback`, or `Live` mode.
+- Tests run in `Record` or `Playback` mode.
 - A test-proxy process records and replays HTTP traffic.
 - Developers typically run a record pass and then a playback pass.
 
+This document focuses on repository-specific commands and defaults. For broader Azure SDK guidance on recorded tests and test-proxy usage, see:
+
+- https://github.com/Azure/azure-sdk-for-net/blob/main/sdk/core/Azure.Core.TestFramework/README.md
+- https://github.com/Azure/azure-sdk-tools/tree/main/tools/test-proxy
+
 Reference patterns in Azure SDK for .NET:
 
-- `sdk/digitaltwins/Azure.DigitalTwins.Core/tests/E2eTestBase.cs`
-- `sdk/digitaltwins/Azure.DigitalTwins.Core/tests/TestSettings.cs`
 - `sdk/core/Azure.Core.TestFramework/src/RecordedTestBase.cs`
 
 ## 1) Start test-proxy
