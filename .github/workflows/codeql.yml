@@ -29,8 +29,6 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v4.2.2
-        with:
-          eol: crlf
 
       - name: Setup .NET
         uses: actions/setup-dotnet@v4.2.0
@@ -42,8 +40,9 @@ jobs:
         with:
           languages: ${{ matrix.language }}
 
-      - name: Build
-        run: dotnet build Microsoft.FabricIQ.Ontology.sln --configuration Release
+      - name: Build via script
+        shell: pwsh
+        run: ./build.ps1 -Configuration Release -SkipTests -SkipPack
 
       - name: Perform CodeQL Analysis
         uses: github/codeql-action/analyze@v3
