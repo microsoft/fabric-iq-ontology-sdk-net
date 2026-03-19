@@ -12,13 +12,60 @@ Thank you for your interest in contributing to the FabricIQ Ontology SDK!
 From the repository root:
 
 ```bash
-dotnet build
+./build.ps1 -Configuration Release
 ```
 
 ## Running Tests
 
 ```bash
-dotnet test
+./build.ps1 -Configuration Release -SkipPack
+```
+
+To include recorded E2E playback tests in the same command:
+
+```bash
+./build.ps1 -Configuration Release -RunE2EPlayback -SkipPack
+```
+
+## E2E Test Workflow
+
+The repository includes a real-service E2E test suite in:
+
+- `tests/Microsoft.FabricIQ.Ontology.E2E.Tests`
+
+Use the runsettings template to configure workspace, endpoint, and auth values:
+
+1. Restore local tools from repo root:
+
+```bash
+dotnet tool restore
+```
+
+The E2E fixture also attempts a best-effort `dotnet tool restore` before starting test-proxy, but this explicit step is recommended for first-time setup.
+
+2. Run playback E2E tests (default project behavior):
+
+```bash
+dotnet test tests/Microsoft.FabricIQ.Ontology.E2E.Tests/Microsoft.FabricIQ.Ontology.E2E.Tests.csproj
+```
+
+3. Record mode is opt-in when you need to regenerate session recordings:
+
+```bash
+dotnet test tests/Microsoft.FabricIQ.Ontology.E2E.Tests/Microsoft.FabricIQ.Ontology.E2E.Tests.csproj --settings tests/Microsoft.FabricIQ.Ontology.E2E.Tests/e2e.record.runsettings
+```
+
+See `tests/Microsoft.FabricIQ.Ontology.E2E.Tests/RECORDING.md` for targeted record/playback commands and test-proxy details.
+
+### Versioning During Iteration
+
+This repository currently uses manual package versioning in `src/Microsoft.FabricIQ.Ontology/Microsoft.FabricIQ.Ontology.csproj` (`PackageVersion`).
+
+- Bump `PackageVersion` when you want consumers to pick up a new local package deterministically.
+- If reusing the same version for local testing, clear NuGet global packages cache:
+
+```powershell
+dotnet nuget locals global-packages --clear
 ```
 
 ## Linting and Code Analysis
@@ -38,6 +85,7 @@ The build enforces Roslyn analyzers and C# style rules from the repository `.edi
 │       └── Models/                          # Ontology model types
 ├── tests/
 │   └── Microsoft.FabricIQ.Ontology.Tests/  # Unit tests
+│   └── Microsoft.FabricIQ.Ontology.E2E.Tests/ # Real-service E2E tests
 ├── samples/                                 # Usage samples
 └── Microsoft.FabricIQ.Ontology.sln         # Solution file
 ```
