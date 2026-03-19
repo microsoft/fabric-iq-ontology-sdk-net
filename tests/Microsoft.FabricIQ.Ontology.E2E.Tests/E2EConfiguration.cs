@@ -45,7 +45,7 @@ internal sealed class E2EConfiguration
         };
     }
 
-    public TokenCredential BuildCredential(RecordedTestMode mode)
+    public static TokenCredential BuildCredential(RecordedTestMode mode)
     {
         if (mode == RecordedTestMode.Playback)
         {
@@ -81,7 +81,7 @@ internal sealed class E2EConfiguration
         return new OntologyClient(new Uri(Endpoint), credential, options);
     }
 
-    public string DescribeAuthMode()
+    public static string DescribeAuthMode()
     {
         var bearer = TestContext.Parameters.Get("BearerToken", default(string));
 
