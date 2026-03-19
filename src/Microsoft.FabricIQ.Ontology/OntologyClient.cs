@@ -76,7 +76,7 @@ public class OntologyClient
         _credential = credential ?? throw new ArgumentNullException(nameof(credential));
         _options = options ?? new OntologyClientOptions();
 
-        _fabricClient = new FabricItemsClient(credential, endpoint);
+        _fabricClient = new FabricItemsClient(credential, endpoint, CreateFabricClientOptions(_options));
     }
 
     /// <summary>
@@ -88,6 +88,46 @@ public class OntologyClient
         _credential = null!;
         _options = null!;
         _fabricClient = null!;
+    }
+
+    private static Microsoft.Fabric.Api.Ontology.OntologyClientOptions CreateFabricClientOptions(OntologyClientOptions options)
+    {
+        var fabricOptions = new Microsoft.Fabric.Api.Ontology.OntologyClientOptions();
+
+        // Forward standard Azure.Core.ClientOptions settings so configuration behaves consistently.
+        fabricOptions.Transport = options.Transport;
+
+        // Copy retry options
+        if (options.Retry != null && fabricOptions.Retry != null)
+        {
+            fabricOptions.Retry.Mode = options.Retry.Mode;
+            fabricOptions.Retry.MaxRetries = options.Retry.MaxRetries;
+            fabricOptions.Retry.Delay = options.Retry.Delay;
+            fabricOptions.Retry.MaxDelay = options.Retry.MaxDelay;
+            fabricOptions.Retry.NetworkTimeout = options.Retry.NetworkTimeout;
+        }
+
+        // Copy diagnostics options
+        if (options.Diagnostics != null && fabricOptions.Diagnostics != null)
+        {
+            fabricOptions.Diagnostics.IsLoggingEnabled = options.Diagnostics.IsLoggingEnabled;
+            fabricOptions.Diagnostics.IsTelemetryEnabled = options.Diagnostics.IsTelemetryEnabled;
+            fabricOptions.Diagnostics.IsDistributedTracingEnabled = options.Diagnostics.IsDistributedTracingEnabled;
+
+            fabricOptions.Diagnostics.LoggedHeaderNames.Clear();
+            foreach (var name in options.Diagnostics.LoggedHeaderNames)
+            {
+                fabricOptions.Diagnostics.LoggedHeaderNames.Add(name);
+            }
+
+            fabricOptions.Diagnostics.LoggedQueryParameters.Clear();
+            foreach (var parameter in options.Diagnostics.LoggedQueryParameters)
+            {
+                fabricOptions.Diagnostics.LoggedQueryParameters.Add(parameter);
+            }
+        }
+
+        return fabricOptions;
     }
 
     /// <summary>
