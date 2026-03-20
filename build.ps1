@@ -7,6 +7,7 @@ param(
     [string]$Configuration = "Release",
 
     [switch]$NoRestore,
+    [switch]$SkipLint,
     [switch]$SkipBuild,
     [switch]$SkipTests,
     [switch]$RunE2EPlayback,
@@ -45,6 +46,23 @@ if ($RunE2EPlayback) {
     Invoke-DotNetStep -Title "Restoring local tools" `
     -Command "dotnet tool restore --add-source $testProxyFeed --ignore-failed-sources" `
         -ErrorMessage "Local tool restore failed."
+}
+
+if (-not $SkipLint) {
+    $lintCommand = "dotnet format Microsoft.FabricIQ.Ontology.sln --severity warn"
+
+    # Keep CI strict while making local builds frictionless across platforms.
+    if ($env:CI -eq "true") {
+        $lintCommand += " --verify-no-changes"
+    }
+
+    if ($NoRestore) {
+        $lintCommand += " --no-restore"
+    }
+
+    Invoke-DotNetStep -Title "Verifying format and analyzers" `
+        -Command $lintCommand `
+        -ErrorMessage "Format/analyzer verification failed."
 }
 
 if (-not $SkipBuild) {

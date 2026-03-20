@@ -10,14 +10,14 @@ namespace Microsoft.FabricIQ.Ontology;
 /// </summary>
 public class OntologyClientOptions : ClientOptions
 {
-    private const ServiceVersion LatestVersion = ServiceVersion.V1;
+    private const ServiceVersion _latestVersion = ServiceVersion.V1;
 
     /// <summary>
     /// Initializes a new instance of the <see cref="OntologyClientOptions"/> class.
     /// </summary>
     /// <param name="version">The service API version to use. Defaults to the latest supported version.</param>
     /// <exception cref="ArgumentException"><paramref name="version"/> is not a valid value.</exception>
-    public OntologyClientOptions(ServiceVersion version = LatestVersion)
+    public OntologyClientOptions(ServiceVersion version = _latestVersion)
     {
         if (version == default)
         {

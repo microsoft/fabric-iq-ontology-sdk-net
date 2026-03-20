@@ -9,19 +9,14 @@ namespace Microsoft.FabricIQ.Ontology.Models;
 /// Defines the allowed value types for entity type properties.
 /// This is an extensible enum following the Azure SDK pattern.
 /// </summary>
-public readonly struct PropertyValueType : IEquatable<PropertyValueType>
+/// <remarks>
+/// Initializes a new instance of the <see cref="PropertyValueType"/> struct.
+/// </remarks>
+/// <param name="value">The string value of the property value type.</param>
+/// <exception cref="ArgumentNullException"><paramref name="value"/> is <c>null</c>.</exception>
+public readonly struct PropertyValueType(string value) : IEquatable<PropertyValueType>
 {
-    private readonly string _value;
-
-    /// <summary>
-    /// Initializes a new instance of the <see cref="PropertyValueType"/> struct.
-    /// </summary>
-    /// <param name="value">The string value of the property value type.</param>
-    /// <exception cref="ArgumentNullException"><paramref name="value"/> is <c>null</c>.</exception>
-    public PropertyValueType(string value)
-    {
-        _value = value ?? throw new ArgumentNullException(nameof(value));
-    }
+    private readonly string _value = value ?? throw new ArgumentNullException(nameof(value));
 
     /// <summary> String value type. </summary>
     public static PropertyValueType String { get; } = new("String");
@@ -43,24 +38,45 @@ public readonly struct PropertyValueType : IEquatable<PropertyValueType>
 
     /// <inheritdoc/>
     [EditorBrowsable(EditorBrowsableState.Never)]
-    public override bool Equals(object? obj) => obj is PropertyValueType other && Equals(other);
+    public override bool Equals(object? obj)
+    {
+        return obj is PropertyValueType other && Equals(other);
+    }
 
     /// <inheritdoc/>
-    public bool Equals(PropertyValueType other) => string.Equals(_value, other._value, StringComparison.Ordinal);
+    public bool Equals(PropertyValueType other)
+    {
+        return string.Equals(_value, other._value, StringComparison.Ordinal);
+    }
 
     /// <inheritdoc/>
     [EditorBrowsable(EditorBrowsableState.Never)]
-    public override int GetHashCode() => _value?.GetHashCode() ?? 0;
+    public override int GetHashCode()
+    {
+        return _value?.GetHashCode() ?? 0;
+    }
 
     /// <inheritdoc/>
-    public override string ToString() => _value ?? string.Empty;
+    public override string ToString()
+    {
+        return _value ?? string.Empty;
+    }
 
     /// <summary> Determines if two <see cref="PropertyValueType"/> values are the same. </summary>
-    public static bool operator ==(PropertyValueType left, PropertyValueType right) => left.Equals(right);
+    public static bool operator ==(PropertyValueType left, PropertyValueType right)
+    {
+        return left.Equals(right);
+    }
 
     /// <summary> Determines if two <see cref="PropertyValueType"/> values are not the same. </summary>
-    public static bool operator !=(PropertyValueType left, PropertyValueType right) => !left.Equals(right);
+    public static bool operator !=(PropertyValueType left, PropertyValueType right)
+    {
+        return !left.Equals(right);
+    }
 
     /// <summary> Converts a string to a <see cref="PropertyValueType"/>. </summary>
-    public static implicit operator PropertyValueType(string value) => new(value);
+    public static implicit operator PropertyValueType(string value)
+    {
+        return new(value);
+    }
 }

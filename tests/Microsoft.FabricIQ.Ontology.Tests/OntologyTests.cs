@@ -56,7 +56,7 @@ public class OntologyTests
     {
         var definition = new OntologyModel();
 
-        Assert.Throws<ArgumentNullException>(() => definition.AddEntityType(null!));
+        _ = Assert.Throws<ArgumentNullException>(() => definition.AddEntityType(null!));
     }
 
     [Test]
@@ -76,7 +76,7 @@ public class OntologyTests
     {
         var definition = new OntologyModel();
 
-        Assert.Throws<ArgumentNullException>(() => definition.AddRelationshipType(null!));
+        _ = Assert.Throws<ArgumentNullException>(() => definition.AddRelationshipType(null!));
     }
 
     [Test]
@@ -206,7 +206,7 @@ public class OntologyTests
         var entityType = new EntityType { Id = 100, Name = "Pump" };
         entityType.AddProperty(new EntityTypeProperty { Id = 1001, Name = "PumpId" });
 
-        var exception = Assert.Throws<ArgumentException>(() => entityType.SetEntityKey(1001, 9999));
+        ArgumentException? exception = Assert.Throws<ArgumentException>(() => entityType.SetEntityKey(1001, 9999));
 
         Assert.That(exception!.ParamName, Is.EqualTo("propertyIds"));
     }
@@ -220,7 +220,7 @@ public class OntologyTests
 
         entityType.AddProperty(property1);
 
-        var exception = Assert.Throws<ArgumentException>(() => entityType.SetEntityKey(new[] { property1, missingProperty }));
+        ArgumentException? exception = Assert.Throws<ArgumentException>(() => entityType.SetEntityKey(new[] { property1, missingProperty }));
 
         Assert.That(exception!.ParamName, Is.EqualTo("propertyIds"));
     }
@@ -244,7 +244,7 @@ public class OntologyTests
 
         definition.AddEntityType(et1);
         definition.AddEntityType(et2);
-        definition.EntityTypes.Remove(et1);
+        _ = definition.EntityTypes.Remove(et1);
 
         Assert.That(definition.EntityTypes, Has.Count.EqualTo(1));
         Assert.That(definition.EntityTypes[0].Name, Is.EqualTo("Valve"));
@@ -254,28 +254,28 @@ public class OntologyTests
     public void EntityType_AddProperty_Throws_On_Null()
     {
         var entityType = new EntityType();
-        Assert.Throws<ArgumentNullException>(() => entityType.AddProperty(null!));
+        _ = Assert.Throws<ArgumentNullException>(() => entityType.AddProperty(null!));
     }
 
     [Test]
     public void EntityType_AddTimeSeriesProperty_Throws_On_Null()
     {
         var entityType = new EntityType();
-        Assert.Throws<ArgumentNullException>(() => entityType.AddTimeSeriesProperty(null!));
+        _ = Assert.Throws<ArgumentNullException>(() => entityType.AddTimeSeriesProperty(null!));
     }
 
     [Test]
     public void EntityType_AddDataBinding_Throws_On_Null()
     {
         var entityType = new EntityType();
-        Assert.Throws<ArgumentNullException>(() => entityType.AddDataBinding(null!));
+        _ = Assert.Throws<ArgumentNullException>(() => entityType.AddDataBinding(null!));
     }
 
     [Test]
     public void RelationshipType_AddDataBinding_Throws_On_Null()
     {
         var relType = new RelationshipType();
-        Assert.Throws<ArgumentNullException>(() => relType.AddDataBinding(null!));
+        _ = Assert.Throws<ArgumentNullException>(() => relType.AddDataBinding(null!));
     }
 
     [Test]

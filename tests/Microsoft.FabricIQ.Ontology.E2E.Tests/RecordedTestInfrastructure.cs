@@ -1,12 +1,13 @@
 using System.Diagnostics;
+using System.Globalization;
 using System.Net;
 using System.Net.Http.Headers;
 using System.Net.Sockets;
 using System.Security.Cryptography;
-using System.Text.RegularExpressions;
 using System.Text;
 using System.Text.Json;
 using System.Text.Json.Nodes;
+using System.Text.RegularExpressions;
 using Azure.Core;
 using Azure.Core.Pipeline;
 
@@ -32,7 +33,7 @@ internal static class RecordedTestModeResolver
     }
 }
 
-internal sealed class RecordedTestSession : IAsyncDisposable
+internal sealed partial class RecordedTestSession : IAsyncDisposable
 {
     private static readonly JsonSerializerOptions s_jsonOptions = new(JsonSerializerDefaults.Web);
 
@@ -224,7 +225,7 @@ internal sealed class RecordedTestSession : IAsyncDisposable
     {
         var bytes = SHA256.HashData(Encoding.UTF8.GetBytes(value));
         var number = BitConverter.ToUInt32(bytes, 0);
-        return number.ToString();
+        return number.ToString(CultureInfo.InvariantCulture);
     }
 
     public void SetVariable(string key, string value)
@@ -338,9 +339,8 @@ internal sealed class RecordedTestSession : IAsyncDisposable
                     {
                         var rewrittenUri = RewriteOntologyUriIds(requestUri, ontologyUriIdReplacements);
                         // Sanitize workspace IDs in the request URI to avoid environment-specific identifiers in recordings.
-                        var sanitizedWorkspaceUri = Regex.Replace(
+                        var sanitizedWorkspaceUri = WorkspaceIdRegex().Replace(
                             rewrittenUri,
-                            @"(?<=/workspaces/)[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}",
                             "00000000-0000-0000-0000-000000000000");
                         entry["RequestUri"] = ApplyIdReplacementsToUri(sanitizedWorkspaceUri, idReplacements);
                     }
@@ -465,9 +465,8 @@ internal sealed class RecordedTestSession : IAsyncDisposable
             return uri;
         }
 
-        return Regex.Replace(
+        return OntologyIdInPathRegex().Replace(
             uri,
-            @"/ontologies/([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12})",
             match =>
             {
                 var original = match.Groups[1].Value;
@@ -478,9 +477,14 @@ internal sealed class RecordedTestSession : IAsyncDisposable
                 }
 
                 return $"/ontologies/{replacement}";
-            },
-            RegexOptions.CultureInvariant);
+            });
     }
+
+    [GeneratedRegex(@"(?<=/workspaces/)[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}", RegexOptions.CultureInvariant)]
+    private static partial Regex WorkspaceIdRegex();
+
+    [GeneratedRegex(@"/ontologies/([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12})", RegexOptions.CultureInvariant)]
+    private static partial Regex OntologyIdInPathRegex();
 
     private static Guid BuildDeterministicGuidFromCounter(int counter)
     {
@@ -491,7 +495,7 @@ internal sealed class RecordedTestSession : IAsyncDisposable
         return new Guid(bytes);
     }
 
-    private static HttpPipelineTransport CreateDefaultTransport(Uri proxyUri)
+    private static HttpClientTransport CreateDefaultTransport(Uri proxyUri)
     {
         if (string.Equals(proxyUri.Scheme, Uri.UriSchemeHttps, StringComparison.OrdinalIgnoreCase)
             && proxyUri.IsLoopback)

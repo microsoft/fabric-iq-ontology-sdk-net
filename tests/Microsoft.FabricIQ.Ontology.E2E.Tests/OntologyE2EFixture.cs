@@ -37,7 +37,7 @@ internal sealed class OntologyE2EFixture : IDisposable
     {
         _recording = recording;
         Configuration = E2EConfiguration.Load(recording.Mode, recording.PlaybackVariables);
-        Credential = Configuration.BuildCredential(recording.Mode);
+        Credential = E2EConfiguration.BuildCredential(recording.Mode);
 
         if (recording.Mode == RecordedTestMode.Record)
         {
@@ -106,7 +106,7 @@ internal sealed class OntologyE2EFixture : IDisposable
         throw new InvalidOperationException(
             "E2E setup failed to create temporary ontology after retries. " +
             $"WorkspaceId={Configuration.WorkspaceId}; Endpoint={Configuration.Endpoint}; " +
-            $"AuthMode={Configuration.DescribeAuthMode()}; " +
+            $"AuthMode={E2EConfiguration.DescribeAuthMode()}; " +
             "This usually indicates a Fabric create/import backend failure or insufficient create permissions for the active identity.",
             lastFailure);
     }
