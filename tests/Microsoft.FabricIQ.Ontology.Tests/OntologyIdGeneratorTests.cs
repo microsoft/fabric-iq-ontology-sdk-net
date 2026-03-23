@@ -12,7 +12,7 @@ public class OntologyIdGeneratorTests
     [Test]
     public void NextEntityTypeId_Returns_Positive_48Bit_Value()
     {
-        for (var i = 0; i < 20; i++)
+        for (int i = 0; i < 20; i++)
         {
             long id = OntologyIdGenerator.NextEntityTypeId();
 
@@ -24,7 +24,7 @@ public class OntologyIdGeneratorTests
     [Test]
     public void NextRelationshipTypeId_Returns_Positive_Value()
     {
-        for (var i = 0; i < 20; i++)
+        for (int i = 0; i < 20; i++)
         {
             long id = OntologyIdGenerator.NextRelationshipTypeId();
             Assert.That(id, Is.GreaterThan(100000));
@@ -34,7 +34,7 @@ public class OntologyIdGeneratorTests
     [Test]
     public void NextPropertyId_Returns_Positive_Value()
     {
-        for (var i = 0; i < 20; i++)
+        for (int i = 0; i < 20; i++)
         {
             long id = OntologyIdGenerator.NextPropertyId();
             Assert.That(id, Is.GreaterThan(0));
@@ -56,7 +56,7 @@ public class OntologyIdGeneratorTests
         MethodInfo method = typeof(OntologyIdGenerator)
             .GetMethod("GenerateEntityTypeIdWithMinLimit", BindingFlags.NonPublic | BindingFlags.Static)!;
 
-        var exception = Assert.Throws<TargetInvocationException>(() => method.Invoke(null, new object[] { ulong.MaxValue }));
+        TargetInvocationException? exception = Assert.Throws<TargetInvocationException>(() => method.Invoke(null, [ulong.MaxValue]));
 
         Assert.That(exception!.InnerException, Is.TypeOf<InvalidOperationException>());
         Assert.That(exception.InnerException!.Message, Is.EqualTo("Failed to generate unique entity type id."));
@@ -68,7 +68,7 @@ public class OntologyIdGeneratorTests
         MethodInfo method = typeof(OntologyIdGenerator)
             .GetMethod("GenerateRelationshipTypeIdWithMinLimit", BindingFlags.NonPublic | BindingFlags.Static)!;
 
-        var exception = Assert.Throws<TargetInvocationException>(() => method.Invoke(null, new object[] { long.MaxValue }));
+        TargetInvocationException? exception = Assert.Throws<TargetInvocationException>(() => method.Invoke(null, [long.MaxValue]));
 
         Assert.That(exception!.InnerException, Is.TypeOf<InvalidOperationException>());
         Assert.That(exception.InnerException!.Message, Is.EqualTo("Failed to generate unique relationship type id."));

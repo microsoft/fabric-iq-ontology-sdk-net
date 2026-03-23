@@ -58,7 +58,11 @@ public class Ontology
     /// <exception cref="ArgumentNullException"><paramref name="entityType"/> is <c>null</c>.</exception>
     public void AddEntityType(EntityType entityType)
     {
-        if (entityType is null) throw new ArgumentNullException(nameof(entityType));
+        if (entityType is null)
+        {
+            throw new ArgumentNullException(nameof(entityType));
+        }
+
         EntityTypes.Add(entityType);
     }
 
@@ -70,7 +74,11 @@ public class Ontology
     /// <exception cref="ArgumentNullException"><paramref name="relationshipType"/> is <c>null</c>.</exception>
     public void AddRelationshipType(RelationshipType relationshipType)
     {
-        if (relationshipType is null) throw new ArgumentNullException(nameof(relationshipType));
+        if (relationshipType is null)
+        {
+            throw new ArgumentNullException(nameof(relationshipType));
+        }
+
         RelationshipTypes.Add(relationshipType);
     }
 }

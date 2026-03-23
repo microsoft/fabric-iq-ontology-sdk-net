@@ -1,0 +1,6 @@
+# Cross-platform baseline: store text files as LF in the repo.
+* text=auto eol=lf
+
+# Keep classic Windows command scripts with CRLF for best cmd.exe compatibility.
+*.cmd text eol=crlf
+*.bat text eol=crlf

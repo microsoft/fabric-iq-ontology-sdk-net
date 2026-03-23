@@ -58,7 +58,11 @@ public class RelationshipType
     /// <exception cref="ArgumentNullException"><paramref name="dataBinding"/> is <c>null</c>.</exception>
     public void AddDataBinding(RelationshipDataBinding dataBinding)
     {
-        if (dataBinding is null) throw new ArgumentNullException(nameof(dataBinding));
+        if (dataBinding is null)
+        {
+            throw new ArgumentNullException(nameof(dataBinding));
+        }
+
         DataBindings.Add(dataBinding);
     }
 }

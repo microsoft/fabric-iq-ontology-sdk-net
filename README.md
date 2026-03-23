@@ -32,6 +32,43 @@ Or via the Package Manager Console:
 Install-Package Microsoft.FabricIQ.Ontology -Pre
 ```
 
+### E2E Tests
+
+Real-service E2E test suite project:
+
+- `tests/Microsoft.FabricIQ.Ontology.E2E.Tests`
+
+Repository build/test entrypoint:
+
+- `./build.ps1` (used by CI)
+
+Recorded playback prerequisites:
+
+1. Recommended first-time setup: restore local tools from repo root: `dotnet tool restore`
+2. Follow `tests/Microsoft.FabricIQ.Ontology.E2E.Tests/RECORDING.md` for record/playback workflow
+
+Note: the E2E fixture also attempts a best-effort `dotnet tool restore` before starting test-proxy, but running the command above once keeps setup deterministic.
+
+Default workflow (playback):
+
+1. Run E2E tests (project defaults to `e2e.playback.runsettings`):
+
+```powershell
+dotnet test .\tests\Microsoft.FabricIQ.Ontology.E2E.Tests\Microsoft.FabricIQ.Ontology.E2E.Tests.csproj --filter "Category=E2E"
+```
+
+Record workflow (opt-in, for regenerating session files):
+
+```powershell
+dotnet test .\tests\Microsoft.FabricIQ.Ontology.E2E.Tests\Microsoft.FabricIQ.Ontology.E2E.Tests.csproj --filter "Category=E2E" --settings .\tests\Microsoft.FabricIQ.Ontology.E2E.Tests\e2e.record.runsettings
+```
+
+Single-command CI-equivalent run (unit + E2E playback):
+
+```powershell
+./build.ps1 -Configuration Release -RunE2EPlayback -SkipPack
+```
+
 ### Usage Example
 
 ```csharp

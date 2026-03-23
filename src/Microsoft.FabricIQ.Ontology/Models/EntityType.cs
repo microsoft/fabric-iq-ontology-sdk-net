@@ -1,6 +1,8 @@
 // Copyright (c) Microsoft Corporation. All rights reserved.
 // Licensed under the MIT License.
 
+using System.Collections.Generic;
+
 namespace Microsoft.FabricIQ.Ontology.Models;
 
 /// <summary>
@@ -83,7 +85,11 @@ public class EntityType
     /// <exception cref="ArgumentNullException"><paramref name="property"/> is <c>null</c>.</exception>
     public void AddProperty(EntityTypeProperty property)
     {
-        if (property is null) throw new ArgumentNullException(nameof(property));
+        if (property is null)
+        {
+            throw new ArgumentNullException(nameof(property));
+        }
+
         Properties.Add(property);
     }
 
@@ -94,7 +100,11 @@ public class EntityType
     /// <exception cref="ArgumentNullException"><paramref name="property"/> is <c>null</c>.</exception>
     public void AddTimeSeriesProperty(EntityTypeProperty property)
     {
-        if (property is null) throw new ArgumentNullException(nameof(property));
+        if (property is null)
+        {
+            throw new ArgumentNullException(nameof(property));
+        }
+
         TimeSeriesProperties.Add(property);
     }
 
@@ -105,7 +115,11 @@ public class EntityType
     /// <exception cref="ArgumentNullException"><paramref name="dataBinding"/> is <c>null</c>.</exception>
     public void AddDataBinding(DataBinding dataBinding)
     {
-        if (dataBinding is null) throw new ArgumentNullException(nameof(dataBinding));
+        if (dataBinding is null)
+        {
+            throw new ArgumentNullException(nameof(dataBinding));
+        }
+
         DataBindings.Add(dataBinding);
     }
 
@@ -115,7 +129,11 @@ public class EntityType
     /// <param name="propertyIds">One or more property IDs that together uniquely identify an entity instance.</param>
     public void SetEntityKey(params long[] propertyIds)
     {
-        if (propertyIds is null) throw new ArgumentNullException(nameof(propertyIds));
+        if (propertyIds is null)
+        {
+            throw new ArgumentNullException(nameof(propertyIds));
+        }
+
         ValidateEntityKeyPropertyIds(propertyIds);
 
         EntityIdParts.Clear();
@@ -131,7 +149,10 @@ public class EntityType
     /// <param name="properties">One or more properties that together uniquely identify an entity instance.</param>
     public void SetEntityKey(IEnumerable<EntityTypeProperty> properties)
     {
-        if (properties is null) throw new ArgumentNullException(nameof(properties));
+        if (properties is null)
+        {
+            throw new ArgumentNullException(nameof(properties));
+        }
 
         var propertyIds = new List<long>();
         foreach (EntityTypeProperty property in properties)
@@ -153,12 +174,12 @@ public class EntityType
 
         foreach (EntityTypeProperty property in Properties)
         {
-            availablePropertyIds.Add(property.Id);
+            _ = availablePropertyIds.Add(property.Id);
         }
 
         foreach (EntityTypeProperty property in TimeSeriesProperties)
         {
-            availablePropertyIds.Add(property.Id);
+            _ = availablePropertyIds.Add(property.Id);
         }
 
         foreach (long propertyId in propertyIds)

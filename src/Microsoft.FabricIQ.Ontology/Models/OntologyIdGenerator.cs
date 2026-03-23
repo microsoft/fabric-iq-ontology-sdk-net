@@ -6,23 +6,32 @@ namespace Microsoft.FabricIQ.Ontology.Models;
 internal static class OntologyIdGenerator
 {
     // IDs less than or equal to these thresholds are reserved for system-defined types.
-    private const ulong DefaultEntityTypeMinLimit = 10000;
-    private const long DefaultRelationshipTypeMinLimit = 100000;
-    private static readonly object s_randomLock = new();
-    private static readonly Random s_random = new();
+    private const ulong _defaultEntityTypeMinLimit = 10000;
+    private const long _defaultRelationshipTypeMinLimit = 100000;
+    private static readonly object _randomLock = new();
+    private static readonly Random _random = new();
 
-    public static long NextEntityTypeId() => GenerateEntityTypeIdWithMinLimit(DefaultEntityTypeMinLimit);
+    public static long NextEntityTypeId()
+    {
+        return GenerateEntityTypeIdWithMinLimit(_defaultEntityTypeMinLimit);
+    }
 
-    public static long NextRelationshipTypeId() => GenerateRelationshipTypeIdWithMinLimit(DefaultRelationshipTypeMinLimit);
+    public static long NextRelationshipTypeId()
+    {
+        return GenerateRelationshipTypeIdWithMinLimit(_defaultRelationshipTypeMinLimit);
+    }
 
-    public static long NextPropertyId() => GeneratePositiveRandomLong();
+    public static long NextPropertyId()
+    {
+        return GeneratePositiveRandomLong();
+    }
 
     private static long GenerateEntityTypeIdWithMinLimit(ulong minLimit)
     {
-        for (var i = 0; i < 100; i++)
+        for (int i = 0; i < 100; i++)
         {
-            var randomLong = GeneratePositiveRandomLong();
-            var generatedId = unchecked((ulong)Math.Abs(randomLong)) & 0xFFFFFFFFFFFF;
+            long randomLong = GeneratePositiveRandomLong();
+            ulong generatedId = unchecked((ulong)Math.Abs(randomLong)) & 0xFFFFFFFFFFFF;
 
             if (generatedId > minLimit)
             {
@@ -35,9 +44,9 @@ internal static class OntologyIdGenerator
 
     private static long GenerateRelationshipTypeIdWithMinLimit(long minLimit)
     {
-        for (var i = 0; i < 100; i++)
+        for (int i = 0; i < 100; i++)
         {
-            var generatedId = GeneratePositiveRandomLong();
+            long generatedId = GeneratePositiveRandomLong();
 
             if (generatedId > minLimit)
             {
@@ -50,20 +59,20 @@ internal static class OntologyIdGenerator
 
     private static long GeneratePositiveRandomLong()
     {
-        var timestamp = DateTimeOffset.UtcNow.Ticks;
-        var timestampPart = (timestamp >> 10) & 0xFFFFFFFF;
-        var randomPart = NextUInt32();
-        var randomLong = (timestampPart << 32) | randomPart;
+        long timestamp = DateTimeOffset.UtcNow.Ticks;
+        long timestampPart = (timestamp >> 10) & 0xFFFFFFFF;
+        long randomPart = NextUInt32();
+        long randomLong = (timestampPart << 32) | randomPart;
 
         return Math.Abs(randomLong);
     }
 
     private static long NextUInt32()
     {
-        lock (s_randomLock)
+        lock (_randomLock)
         {
             // Equivalent to Random.Shared.NextInt64(0, 0x100000000) for netstandard2.0.
-            return ((long)s_random.Next(0, 1 << 16) << 16) | (uint)s_random.Next(0, 1 << 16);
+            return ((long)_random.Next(0, 1 << 16) << 16) | (uint)_random.Next(0, 1 << 16);
         }
     }
 }

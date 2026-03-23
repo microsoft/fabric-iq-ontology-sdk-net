@@ -12,17 +12,17 @@ public class OntologyModelFactoryTests
     [Test]
     public void EntityType_Creates_Instance_With_All_Properties()
     {
-        var properties = new[]
-        {
+        EntityTypeProperty[] properties =
+        [
             OntologyModelFactory.EntityTypeProperty(id: 1001, name: "Temperature", valueType: PropertyValueType.Double)
-        };
+        ];
 
         EntityType result = OntologyModelFactory.EntityType(
             id: 100,
             name: "Sensor",
             baseEntityTypeId: 50,
             displayNamePropertyId: 1001,
-            entityIdParts: new long[] { 1001 },
+            entityIdParts: [1001],
             properties: properties);
 
         Assert.That(result.Id, Is.EqualTo(100));
@@ -74,10 +74,10 @@ public class OntologyModelFactoryTests
     [Test]
     public void DataBinding_Creates_Instance_With_PropertyBindings()
     {
-        var bindings = new[]
-        {
+        PropertyBinding[] bindings =
+        [
             OntologyModelFactory.PropertyBinding(sourceColumnName: "temperature_c", targetPropertyId: "1001")
-        };
+        ];
 
         DataBinding result = OntologyModelFactory.DataBinding(
             id: Guid.Parse("aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa"),
@@ -100,8 +100,8 @@ public class OntologyModelFactoryTests
     [Test]
     public void RelationshipDataBinding_Creates_Instance()
     {
-        var sourceKeys = new[] { OntologyModelFactory.PropertyBinding("ParentId", "1001") };
-        var targetKeys = new[] { OntologyModelFactory.PropertyBinding("ChildId", "2001") };
+        PropertyBinding[] sourceKeys = [OntologyModelFactory.PropertyBinding("ParentId", "1001")];
+        PropertyBinding[] targetKeys = [OntologyModelFactory.PropertyBinding("ChildId", "2001")];
 
         RelationshipDataBinding result = OntologyModelFactory.RelationshipDataBinding(
             id: Guid.NewGuid(),
@@ -174,8 +174,8 @@ public class OntologyModelFactoryTests
     [Test]
     public void Ontology_Creates_Instance_With_Collections()
     {
-        var entityTypes = new[] { OntologyModelFactory.EntityType(id: 100) };
-        var relationshipTypes = new[] { OntologyModelFactory.RelationshipType(id: 200) };
+        EntityType[] entityTypes = [OntologyModelFactory.EntityType(id: 100)];
+        RelationshipType[] relationshipTypes = [OntologyModelFactory.RelationshipType(id: 200)];
 
         OntologyModel result = OntologyModelFactory.Ontology(
             id: "ont1",

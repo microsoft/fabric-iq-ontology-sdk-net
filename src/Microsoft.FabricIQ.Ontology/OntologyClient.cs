@@ -1,19 +1,20 @@
 // Copyright (c) Microsoft Corporation. All rights reserved.
 // Licensed under the MIT License.
 
+using System.Globalization;
 using System.Text;
 using System.Text.Json;
 using Azure;
 using Azure.Core;
 using Microsoft.FabricIQ.Ontology.Models;
-using FabricItemsClient = Microsoft.Fabric.Api.Ontology.ItemsClient;
 using FabricCreateOntologyRequest = Microsoft.Fabric.Api.Ontology.Models.CreateOntologyRequest;
+using FabricItemsClient = Microsoft.Fabric.Api.Ontology.ItemsClient;
 using FabricOntology = Microsoft.Fabric.Api.Ontology.Models.Ontology;
 using FabricOntologyDefinition = Microsoft.Fabric.Api.Ontology.Models.OntologyDefinition;
 using FabricOntologyDefinitionPart = Microsoft.Fabric.Api.Ontology.Models.OntologyDefinitionPart;
 using FabricOntologyDefinitionResponse = Microsoft.Fabric.Api.Ontology.Models.OntologyDefinitionResponse;
-using FabricUpdateOntologyDefinitionRequest = Microsoft.Fabric.Api.Ontology.Models.UpdateOntologyDefinitionRequest;
 using FabricPayloadType = Microsoft.Fabric.Api.Core.Models.PayloadType;
+using FabricUpdateOntologyDefinitionRequest = Microsoft.Fabric.Api.Ontology.Models.UpdateOntologyDefinitionRequest;
 
 namespace Microsoft.FabricIQ.Ontology;
 
@@ -25,14 +26,14 @@ namespace Microsoft.FabricIQ.Ontology;
 /// The <see cref="OntologyClient"/> provides methods to list, create, delete, load, and update ontologies.
 /// The SDK uses a mutable
 /// in-memory model: load an ontology, mutate it via normal C# operations, then call
-/// <see cref="UpdateOntologyAsync(string,string,Models.Ontology,System.Threading.CancellationToken)"/> to persist the updated definition.
+/// <see cref="UpdateOntologyAsync(string,string,Models.Ontology,CancellationToken)"/> to persist the updated definition.
 /// </para>
 /// <para>
 /// All persistence operations use upsert semantics — the entire ontology definition is
 /// replaced on update. The operation is idempotent when no in-memory changes have been made.
 /// </para>
 /// <para>
-/// The client accepts an <see cref="Azure.Core.TokenCredential"/> for authentication,
+/// The client accepts an <see cref="TokenCredential"/> for authentication,
 /// compatible with <c>DefaultAzureCredential</c> and other Azure.Identity credential types.
 /// </para>
 /// </remarks>
@@ -53,7 +54,7 @@ public class OntologyClient
     private readonly OntologyClientOptions _options;
     private readonly FabricItemsClient _fabricClient;
 
-    private static readonly JsonSerializerOptions s_jsonOptions = new()
+    private static readonly JsonSerializerOptions _jsonOptions = new()
     {
         PropertyNamingPolicy = JsonNamingPolicy.CamelCase,
         PropertyNameCaseInsensitive = true,
@@ -76,7 +77,7 @@ public class OntologyClient
         _credential = credential ?? throw new ArgumentNullException(nameof(credential));
         _options = options ?? new OntologyClientOptions();
 
-        _fabricClient = new FabricItemsClient(credential, endpoint);
+        _fabricClient = new FabricItemsClient(credential, endpoint, CreateFabricClientOptions(_options));
     }
 
     /// <summary>
@@ -88,6 +89,46 @@ public class OntologyClient
         _credential = null!;
         _options = null!;
         _fabricClient = null!;
+    }
+
+    private static Microsoft.Fabric.Api.Ontology.OntologyClientOptions CreateFabricClientOptions(OntologyClientOptions options)
+    {
+        var fabricOptions = new Microsoft.Fabric.Api.Ontology.OntologyClientOptions();
+
+        // Forward standard Azure.Core.ClientOptions settings so configuration behaves consistently.
+        fabricOptions.Transport = options.Transport;
+
+        // Copy retry options
+        if (options.Retry != null && fabricOptions.Retry != null)
+        {
+            fabricOptions.Retry.Mode = options.Retry.Mode;
+            fabricOptions.Retry.MaxRetries = options.Retry.MaxRetries;
+            fabricOptions.Retry.Delay = options.Retry.Delay;
+            fabricOptions.Retry.MaxDelay = options.Retry.MaxDelay;
+            fabricOptions.Retry.NetworkTimeout = options.Retry.NetworkTimeout;
+        }
+
+        // Copy diagnostics options
+        if (options.Diagnostics != null && fabricOptions.Diagnostics != null)
+        {
+            fabricOptions.Diagnostics.IsLoggingEnabled = options.Diagnostics.IsLoggingEnabled;
+            fabricOptions.Diagnostics.IsTelemetryEnabled = options.Diagnostics.IsTelemetryEnabled;
+            fabricOptions.Diagnostics.IsDistributedTracingEnabled = options.Diagnostics.IsDistributedTracingEnabled;
+
+            fabricOptions.Diagnostics.LoggedHeaderNames.Clear();
+            foreach (var name in options.Diagnostics.LoggedHeaderNames)
+            {
+                fabricOptions.Diagnostics.LoggedHeaderNames.Add(name);
+            }
+
+            fabricOptions.Diagnostics.LoggedQueryParameters.Clear();
+            foreach (var parameter in options.Diagnostics.LoggedQueryParameters)
+            {
+                fabricOptions.Diagnostics.LoggedQueryParameters.Add(parameter);
+            }
+        }
+
+        return fabricOptions;
     }
 
     /// <summary>
@@ -266,8 +307,12 @@ public class OntologyClient
         Models.Ontology ontology,
         CancellationToken cancellationToken = default)
     {
-        if (ontology is null) throw new ArgumentNullException(nameof(ontology));
-        string ontologyId = ontology.Id ?? throw new ArgumentNullException(nameof(ontology.Id));
+        if (ontology is null)
+        {
+            throw new ArgumentNullException(nameof(ontology));
+        }
+
+        string ontologyId = ontology.Id ?? throw new ArgumentException("Ontology Id cannot be null.", nameof(ontology));
         ValidateRequiredParameter(ontologyId, nameof(ontology.Id));
         return DeleteOntologyAsync(workspaceId, ontologyId, cancellationToken);
     }
@@ -285,8 +330,12 @@ public class OntologyClient
         OntologyReference ontologyReference,
         CancellationToken cancellationToken = default)
     {
-        if (ontologyReference is null) throw new ArgumentNullException(nameof(ontologyReference));
-        string ontologyId = ontologyReference.Id ?? throw new ArgumentNullException(nameof(ontologyReference.Id));
+        if (ontologyReference is null)
+        {
+            throw new ArgumentNullException(nameof(ontologyReference));
+        }
+
+        string ontologyId = ontologyReference.Id ?? throw new ArgumentException("Ontology reference Id cannot be null.", nameof(ontologyReference));
         ValidateRequiredParameter(ontologyId, nameof(ontologyReference.Id));
         return DeleteOntologyAsync(workspaceId, ontologyId, cancellationToken);
     }
@@ -304,8 +353,12 @@ public class OntologyClient
         Models.Ontology ontology,
         CancellationToken cancellationToken = default)
     {
-        if (ontology is null) throw new ArgumentNullException(nameof(ontology));
-        string ontologyId = ontology.Id ?? throw new ArgumentNullException(nameof(ontology.Id));
+        if (ontology is null)
+        {
+            throw new ArgumentNullException(nameof(ontology));
+        }
+
+        string ontologyId = ontology.Id ?? throw new ArgumentException("Ontology Id cannot be null.", nameof(ontology));
         ValidateRequiredParameter(ontologyId, nameof(ontology.Id));
         return DeleteOntology(workspaceId, ontologyId, cancellationToken);
     }
@@ -323,8 +376,12 @@ public class OntologyClient
         OntologyReference ontologyReference,
         CancellationToken cancellationToken = default)
     {
-        if (ontologyReference is null) throw new ArgumentNullException(nameof(ontologyReference));
-        string ontologyId = ontologyReference.Id ?? throw new ArgumentNullException(nameof(ontologyReference.Id));
+        if (ontologyReference is null)
+        {
+            throw new ArgumentNullException(nameof(ontologyReference));
+        }
+
+        string ontologyId = ontologyReference.Id ?? throw new ArgumentException("Ontology reference Id cannot be null.", nameof(ontologyReference));
         ValidateRequiredParameter(ontologyId, nameof(ontologyReference.Id));
         return DeleteOntology(workspaceId, ontologyId, cancellationToken);
     }
@@ -413,7 +470,10 @@ public class OntologyClient
     {
         ValidateRequiredParameter(workspaceId, nameof(workspaceId));
         ValidateRequiredParameter(itemId, nameof(itemId));
-        if (ontology is null) throw new ArgumentNullException(nameof(ontology));
+        if (ontology is null)
+        {
+            throw new ArgumentNullException(nameof(ontology));
+        }
 
         FabricUpdateOntologyDefinitionRequest request = BuildUpdateRequest(ontology);
         Response response = await _fabricClient.UpdateOntologyDefinitionAsync(
@@ -438,8 +498,12 @@ public class OntologyClient
         Models.Ontology ontology,
         CancellationToken cancellationToken = default)
     {
-        if (ontology is null) throw new ArgumentNullException(nameof(ontology));
-        string ontologyId = ontology.Id ?? throw new ArgumentNullException(nameof(ontology.Id));
+        if (ontology is null)
+        {
+            throw new ArgumentNullException(nameof(ontology));
+        }
+
+        string ontologyId = ontology.Id ?? throw new ArgumentException("Ontology Id cannot be null.", nameof(ontology));
         ValidateRequiredParameter(ontologyId, nameof(ontology.Id));
         return UpdateOntologyAsync(workspaceId, ontologyId, ontology, cancellationToken);
     }
@@ -469,7 +533,10 @@ public class OntologyClient
     {
         ValidateRequiredParameter(workspaceId, nameof(workspaceId));
         ValidateRequiredParameter(itemId, nameof(itemId));
-        if (ontology is null) throw new ArgumentNullException(nameof(ontology));
+        if (ontology is null)
+        {
+            throw new ArgumentNullException(nameof(ontology));
+        }
 
         FabricUpdateOntologyDefinitionRequest request = BuildUpdateRequest(ontology);
         Response response = _fabricClient.UpdateOntologyDefinition(
@@ -494,8 +561,12 @@ public class OntologyClient
         Models.Ontology ontology,
         CancellationToken cancellationToken = default)
     {
-        if (ontology is null) throw new ArgumentNullException(nameof(ontology));
-        string ontologyId = ontology.Id ?? throw new ArgumentNullException(nameof(ontology.Id));
+        if (ontology is null)
+        {
+            throw new ArgumentNullException(nameof(ontology));
+        }
+
+        string ontologyId = ontology.Id ?? throw new ArgumentException("Ontology Id cannot be null.", nameof(ontology));
         ValidateRequiredParameter(ontologyId, nameof(ontology.Id));
         return UpdateOntology(workspaceId, ontologyId, ontology, cancellationToken);
     }
@@ -534,7 +605,7 @@ public class OntologyClient
         // Entity types
         foreach (EntityType et in definition.EntityTypes)
         {
-            string etIdStr = et.Id.ToString();
+            string etIdStr = et.Id.ToString(CultureInfo.InvariantCulture);
 
             fabricParts.Add(CreateFabricPart($"EntityTypes/{etIdStr}/definition.json", SerializeEntityTypeDefinition(et)));
 
@@ -548,7 +619,7 @@ public class OntologyClient
         // Relationship types
         foreach (RelationshipType rt in definition.RelationshipTypes)
         {
-            string rtIdStr = rt.Id.ToString();
+            string rtIdStr = rt.Id.ToString(CultureInfo.InvariantCulture);
 
             fabricParts.Add(CreateFabricPart($"RelationshipTypes/{rtIdStr}/definition.json", SerializeRelationshipTypeDefinition(rt)));
 
@@ -565,7 +636,7 @@ public class OntologyClient
 
     private static FabricOntologyDefinitionPart CreateFabricPart(string path, object payload)
     {
-        string json = JsonSerializer.Serialize(payload, s_jsonOptions);
+        string json = JsonSerializer.Serialize(payload, _jsonOptions);
         string base64 = Convert.ToBase64String(Encoding.UTF8.GetBytes(json));
         return new FabricOntologyDefinitionPart(path, base64, FabricPayloadType.InlineBase64);
     }
@@ -587,7 +658,9 @@ public class OntologyClient
             string? payload = part.Payload;
 
             if (string.IsNullOrEmpty(path) || string.IsNullOrEmpty(payload))
+            {
                 continue;
+            }
 
             string json = DecodeBase64(payload!);
 
@@ -595,34 +668,34 @@ public class OntologyClient
             {
                 DeserializePlatform(json, definition);
             }
-            else if (path.StartsWith("EntityTypes/") && path.EndsWith("/definition.json"))
+            else if (path.StartsWith("EntityTypes/", StringComparison.Ordinal) && path.EndsWith("/definition.json", StringComparison.Ordinal))
             {
                 string entityTypeIdStr = ExtractIdFromPath(path, "EntityTypes/", "/definition.json");
-                var entityType = DeserializeEntityType(json);
+                EntityType entityType = DeserializeEntityType(json);
                 entityTypesById[entityTypeIdStr] = entityType;
                 definition.EntityTypes.Add(entityType);
             }
-            else if (path.StartsWith("EntityTypes/") && path.Contains("/DataBindings/"))
+            else if (path.StartsWith("EntityTypes/", StringComparison.Ordinal) && path.IndexOf("/DataBindings/", StringComparison.Ordinal) >= 0)
             {
                 string entityTypeIdStr = ExtractIdFromPath(path, "EntityTypes/", "/DataBindings/");
-                var dataBinding = DeserializeDataBinding(json);
+                DataBinding dataBinding = DeserializeDataBinding(json);
 
                 if (entityTypesById.TryGetValue(entityTypeIdStr, out EntityType? ownerET))
                 {
                     ownerET.DataBindings.Add(dataBinding);
                 }
             }
-            else if (path.StartsWith("RelationshipTypes/") && path.EndsWith("/definition.json"))
+            else if (path.StartsWith("RelationshipTypes/", StringComparison.Ordinal) && path.EndsWith("/definition.json", StringComparison.Ordinal))
             {
                 string relTypeIdStr = ExtractIdFromPath(path, "RelationshipTypes/", "/definition.json");
-                var relType = DeserializeRelationshipType(json);
+                RelationshipType relType = DeserializeRelationshipType(json);
                 relationshipTypesById[relTypeIdStr] = relType;
                 definition.RelationshipTypes.Add(relType);
             }
-            else if (path.StartsWith("RelationshipTypes/") && path.Contains("/Contextualizations/"))
+            else if (path.StartsWith("RelationshipTypes/", StringComparison.Ordinal) && path.IndexOf("/Contextualizations/", StringComparison.Ordinal) >= 0)
             {
                 string relTypeIdStr = ExtractIdFromPath(path, "RelationshipTypes/", "/Contextualizations/");
-                var relDataBinding = DeserializeRelationshipDataBinding(json);
+                RelationshipDataBinding relDataBinding = DeserializeRelationshipDataBinding(json);
 
                 if (relationshipTypesById.TryGetValue(relTypeIdStr, out RelationshipType? ownerRT))
                 {
@@ -642,7 +715,9 @@ public class OntologyClient
         if (root.TryGetProperty("metadata", out JsonElement metadata))
         {
             if (metadata.TryGetProperty("displayName", out JsonElement dn))
+            {
                 definition.DisplayName = dn.GetString();
+            }
         }
     }
 
@@ -657,26 +732,40 @@ public class OntologyClient
         {
             long? parsedId = ParseBigIntId(idEl);
             if (parsedId.HasValue)
+            {
                 entityType.Id = parsedId.Value;
+            }
         }
 
         if (e.TryGetProperty("name", out JsonElement nameEl))
+        {
             entityType.Name = nameEl.GetString();
+        }
 
         if (e.TryGetProperty("namespace", out JsonElement nsEl))
+        {
             entityType.Namespace = nsEl.GetString() ?? "usertypes";
+        }
 
         if (e.TryGetProperty("namespaceType", out JsonElement nstEl))
+        {
             entityType.NamespaceType = nstEl.GetString() ?? "Custom";
+        }
 
         if (e.TryGetProperty("visibility", out JsonElement visEl))
+        {
             entityType.Visibility = visEl.GetString();
+        }
 
         if (e.TryGetProperty("baseEntityTypeId", out JsonElement baseEl) && baseEl.ValueKind != JsonValueKind.Null)
+        {
             entityType.BaseEntityTypeId = ParseBigIntId(baseEl);
+        }
 
         if (e.TryGetProperty("displayNamePropertyId", out JsonElement dnpEl))
+        {
             entityType.DisplayNamePropertyId = ParseBigIntId(dnpEl);
+        }
 
         if (e.TryGetProperty("entityIdParts", out JsonElement eipEl))
         {
@@ -684,7 +773,9 @@ public class OntologyClient
             {
                 long? val = ParseBigIntId(part);
                 if (val.HasValue)
+                {
                     entityType.EntityIdParts.Add(val.Value);
+                }
             }
         }
 
@@ -715,28 +806,38 @@ public class OntologyClient
         {
             long? parsedId = ParseBigIntId(idEl);
             if (parsedId.HasValue)
+            {
                 prop.Id = parsedId.Value;
+            }
         }
 
         if (e.TryGetProperty("name", out JsonElement nameEl))
+        {
             prop.Name = nameEl.GetString();
+        }
 
         if (e.TryGetProperty("valueType", out JsonElement vtEl))
         {
             string? vt = vtEl.GetString();
             if (vt != null)
+            {
                 prop.ValueType = new PropertyValueType(vt);
+            }
         }
 
         if (e.TryGetProperty("redefines", out JsonElement redEl) && redEl.ValueKind != JsonValueKind.Null)
         {
             long? redefinesId = ParseBigIntId(redEl);
             if (redefinesId.HasValue)
+            {
                 prop.Redefines = redefinesId.Value;
+            }
         }
 
         if (e.TryGetProperty("baseTypeNamespaceType", out JsonElement btnstEl) && btnstEl.ValueKind != JsonValueKind.Null)
+        {
             prop.BaseTypeNamespaceType = btnstEl.GetString();
+        }
 
         return prop;
     }
@@ -752,7 +853,9 @@ public class OntologyClient
         {
             string? idStr = idEl.GetString();
             if (idStr != null && Guid.TryParse(idStr, out Guid guid))
+            {
                 binding.Id = guid;
+            }
         }
 
         if (e.TryGetProperty("dataBindingConfiguration", out JsonElement configEl))
@@ -761,11 +864,15 @@ public class OntologyClient
             {
                 string? dbt = dbtEl.GetString();
                 if (dbt != null)
+                {
                     binding.DataBindingType = new DataBindingType(dbt);
+                }
             }
 
             if (configEl.TryGetProperty("timestampColumnName", out JsonElement tscnEl))
+            {
                 binding.TimestampColumnName = tscnEl.GetString();
+            }
 
             if (configEl.TryGetProperty("propertyBindings", out JsonElement pbsEl))
             {
@@ -795,17 +902,25 @@ public class OntologyClient
         {
             long? parsedId = ParseBigIntId(idEl);
             if (parsedId.HasValue)
+            {
                 relType.Id = parsedId.Value;
+            }
         }
 
         if (e.TryGetProperty("name", out JsonElement nameEl))
+        {
             relType.Name = nameEl.GetString();
+        }
 
         if (e.TryGetProperty("namespace", out JsonElement nsEl))
+        {
             relType.Namespace = nsEl.GetString() ?? "usertypes";
+        }
 
         if (e.TryGetProperty("namespaceType", out JsonElement nstEl))
+        {
             relType.NamespaceType = nstEl.GetString() ?? "Custom";
+        }
 
         if (e.TryGetProperty("source", out JsonElement srcEl)
             && srcEl.TryGetProperty("entityTypeId", out JsonElement srcIdEl))
@@ -833,7 +948,9 @@ public class OntologyClient
         {
             string? idStr = idEl.GetString();
             if (idStr != null && Guid.TryParse(idStr, out Guid guid))
+            {
                 binding.Id = guid;
+            }
         }
 
         if (e.TryGetProperty("dataBindingTable", out JsonElement dbtEl))
@@ -865,10 +982,14 @@ public class OntologyClient
         var pb = new PropertyBinding();
 
         if (e.TryGetProperty("sourceColumnName", out JsonElement scnEl))
+        {
             pb.SourceColumnName = scnEl.GetString();
+        }
 
         if (e.TryGetProperty("targetPropertyId", out JsonElement tpiEl))
+        {
             pb.TargetPropertyId = tpiEl.GetString();
+        }
 
         return pb;
     }
@@ -877,7 +998,9 @@ public class OntologyClient
     {
         string? sourceType = null;
         if (e.TryGetProperty("sourceType", out JsonElement stEl))
+        {
             sourceType = stEl.GetString();
+        }
 
         if (sourceType == "KustoTable")
         {
@@ -896,21 +1019,29 @@ public class OntologyClient
         {
             string? ws = wsEl.GetString();
             if (ws != null && Guid.TryParse(ws, out Guid g))
+            {
                 props.WorkspaceId = g;
+            }
         }
 
         if (e.TryGetProperty("itemId", out JsonElement iEl))
         {
             string? id = iEl.GetString();
             if (id != null && Guid.TryParse(id, out Guid g))
+            {
                 props.ItemId = g;
+            }
         }
 
         if (e.TryGetProperty("sourceTableName", out JsonElement stnEl))
+        {
             props.SourceTableName = stnEl.GetString();
+        }
 
         if (e.TryGetProperty("sourceSchema", out JsonElement ssEl))
+        {
             props.SourceSchema = ssEl.GetString();
+        }
 
         return props;
     }
@@ -923,24 +1054,34 @@ public class OntologyClient
         {
             string? ws = wsEl.GetString();
             if (ws != null && Guid.TryParse(ws, out Guid g))
+            {
                 props.WorkspaceId = g;
+            }
         }
 
         if (e.TryGetProperty("itemId", out JsonElement iEl))
         {
             string? id = iEl.GetString();
             if (id != null && Guid.TryParse(id, out Guid g))
+            {
                 props.ItemId = g;
+            }
         }
 
         if (e.TryGetProperty("sourceTableName", out JsonElement stnEl))
+        {
             props.SourceTableName = stnEl.GetString();
+        }
 
         if (e.TryGetProperty("clusterUri", out JsonElement cuEl))
+        {
             props.ClusterUri = cuEl.GetString();
+        }
 
         if (e.TryGetProperty("databaseName", out JsonElement dnEl))
+        {
             props.DatabaseName = dnEl.GetString();
+        }
 
         return props;
     }
@@ -964,17 +1105,17 @@ public class OntologyClient
         var entityIdParts = new List<string>();
         foreach (long id in et.EntityIdParts)
         {
-            entityIdParts.Add(id.ToString());
+            entityIdParts.Add(id.ToString(CultureInfo.InvariantCulture));
         }
 
         return new
         {
-            id = et.Id.ToString(),
+            id = et.Id.ToString(CultureInfo.InvariantCulture),
             @namespace = et.Namespace,
-            baseEntityTypeId = et.BaseEntityTypeId?.ToString(),
+            baseEntityTypeId = et.BaseEntityTypeId?.ToString(CultureInfo.InvariantCulture),
             name = et.Name,
             entityIdParts,
-            displayNamePropertyId = et.DisplayNamePropertyId?.ToString(),
+            displayNamePropertyId = et.DisplayNamePropertyId?.ToString(CultureInfo.InvariantCulture),
             namespaceType = et.NamespaceType,
             visibility = et.Visibility,
             properties,
@@ -986,9 +1127,9 @@ public class OntologyClient
     {
         return new
         {
-            id = prop.Id.ToString(),
+            id = prop.Id.ToString(CultureInfo.InvariantCulture),
             name = prop.Name,
-            redefines = prop.Redefines?.ToString(),
+            redefines = prop.Redefines?.ToString(CultureInfo.InvariantCulture),
             baseTypeNamespaceType = prop.BaseTypeNamespaceType,
             valueType = prop.ValueType?.ToString()
         };
@@ -1012,7 +1153,7 @@ public class OntologyClient
                 clusterUri = eh.ClusterUri,
                 databaseName = eh.DatabaseName,
                 sourceTableName = eh.SourceTableName
-            } as object,
+            },
             LakehouseTableProperties lh => new
             {
                 sourceType = lh.SourceType,
@@ -1020,7 +1161,7 @@ public class OntologyClient
                 itemId = lh.ItemId?.ToString("D"),
                 sourceTableName = lh.SourceTableName,
                 sourceSchema = lh.SourceSchema
-            } as object,
+            },
             _ => null
         };
 
@@ -1042,11 +1183,11 @@ public class OntologyClient
         return new
         {
             @namespace = rt.Namespace,
-            id = rt.Id.ToString(),
+            id = rt.Id.ToString(CultureInfo.InvariantCulture),
             name = rt.Name,
             namespaceType = rt.NamespaceType,
-            source = new { entityTypeId = rt.SourceEntityTypeId?.ToString() },
-            target = new { entityTypeId = rt.TargetEntityTypeId?.ToString() }
+            source = new { entityTypeId = rt.SourceEntityTypeId?.ToString(CultureInfo.InvariantCulture) },
+            target = new { entityTypeId = rt.TargetEntityTypeId?.ToString(CultureInfo.InvariantCulture) }
         };
     }
 
@@ -1124,7 +1265,9 @@ public class OntologyClient
         {
             string? str = element.GetString();
             if (str != null && long.TryParse(str, out long val))
+            {
                 return val;
+            }
         }
         return null;
     }

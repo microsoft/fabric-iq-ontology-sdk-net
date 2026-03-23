@@ -25,6 +25,6 @@ public class OntologyClientOptionsTests
     [Test]
     public void Throws_On_Invalid_Version()
     {
-        Assert.Throws<ArgumentException>(() => new OntologyClientOptions(default));
+        _ = Assert.Throws<ArgumentException>(() => new OntologyClientOptions(default));
     }
 }
