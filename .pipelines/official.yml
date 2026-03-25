@@ -11,9 +11,6 @@ resources:
 extends:
   template: v1/1ES.Official.PipelineTemplate.yml@1ESPipelineTemplates
   parameters:
-    pool:
-      name: AzurePipelines-1ESPT-Externals
-
     stages:
     - stage: Build
       displayName: Build and Test
