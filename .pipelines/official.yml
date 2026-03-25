@@ -11,12 +11,6 @@ resources:
 extends:
   template: v2/OneBranch.Official.CrossPlat.yml@templates
   parameters:
-    pool:
-      name: OneBranchPipelinesV2
-    sdl:
-      sourceAnalysisPool:
-        name: OneBranchPipelinesV2
-
     stages:
     - stage: Build
       displayName: Build and Test
