@@ -12,10 +12,10 @@ extends:
   template: v1/1ES.Official.PipelineTemplate.yml@1ESPipelineTemplates
   parameters:
     pool:
-      name: Official-Managed-Pool
+      name: OneBranchPipelinesV2
     sdl:
       sourceAnalysisPool:
-        vmImage: windows-2022
+        name: OneBranchPipelinesV2
 
     stages:
     - stage: Build
