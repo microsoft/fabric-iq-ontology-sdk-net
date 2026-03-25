@@ -12,7 +12,7 @@ extends:
   template: v1/1ES.Official.PipelineTemplate.yml@1ESPipelineTemplates
   parameters:
     pool:
-      name: 1ESHostedPool
+      name: Official-Managed-Pool
     sdl:
       sourceAnalysisPool:
         vmImage: windows-2022
