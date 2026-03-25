@@ -13,7 +13,8 @@ extends:
   parameters:
     sdl:
       sourceAnalysisPool:
-        vmImage: 'windows-latest'
+        vmImage: AzurePipelines-1ESPT-Windows
+
     stages:
     - stage: Build
       displayName: Build and Test
