@@ -12,10 +12,10 @@ extends:
   template: v1/1ES.Official.PipelineTemplate.yml@1ESPipelineTemplates
   parameters:
     pool:
-      name: AzurePipelines-1ESPT
+      name: 1ESHostedPool
     sdl:
       sourceAnalysisPool:
-        vmImage: AzurePipelines-1ESPT-Windows
+        vmImage: windows-2022
 
     stages:
     - stage: Build
