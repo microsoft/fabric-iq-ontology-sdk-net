@@ -11,6 +11,9 @@ resources:
 extends:
   template: v1/1ES.Official.PipelineTemplate.yml@1ESPipelineTemplates
   parameters:
+    sdl:
+      sourceAnalysisPool:
+        vmImage: 'windows-latest'
     stages:
     - stage: Build
       displayName: Build and Test
