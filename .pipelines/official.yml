@@ -1,6 +1,9 @@
 trigger:
 - main
 
+variables:
+  WindowsContainerImage: 'onebranch.azurecr.io/windows/ltsc2022/vse2022:latest'
+
 resources:
   repositories:
     - repository: templates
@@ -11,12 +14,19 @@ resources:
 extends:
   template: v2/OneBranch.Official.CrossPlat.yml@templates
   parameters:
+    featureFlags:
+      WindowsHostVersion:
+        Version: 2022
     stages:
     - stage: Build
       displayName: Build and Test
       jobs:
       - job: Build
         displayName: Build & Test
+        pool:
+          type: windows
+        variables:
+          ob_outputDirectory: '$(Build.SourcesDirectory)\out'
         steps:
         - checkout: self
 
