@@ -29,6 +29,11 @@ extends:
           ob_outputDirectory: '$(Build.SourcesDirectory)\out'
         steps:
         - checkout: self
+          clean: true
+          fetchDepth: 1
+          submodules: false
+          lfs: false
+          retryCountOnTaskFailure: 6
 
         - task: UseDotNet@2
           displayName: Use .NET SDK from global.json
