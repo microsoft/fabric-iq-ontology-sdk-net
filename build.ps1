@@ -49,7 +49,8 @@ if ($RunE2EPlayback) {
 }
 
 if (-not $SkipLint) {
-    $lintCommand = "dotnet format Microsoft.FabricIQ.Ontology.sln --severity warn"
+    $lintTarget = if ($SkipTests) { "src/Microsoft.FabricIQ.Ontology/Microsoft.FabricIQ.Ontology.csproj" } else { "Microsoft.FabricIQ.Ontology.sln" }
+    $lintCommand = "dotnet format $lintTarget --severity warn"
 
     # Keep CI strict while making local builds frictionless across platforms.
     if ($env:CI -eq "true") {
@@ -66,12 +67,14 @@ if (-not $SkipLint) {
 }
 
 if (-not $SkipBuild) {
-    $buildCommand = "dotnet build Microsoft.FabricIQ.Ontology.sln --configuration $Configuration"
+    # When tests are skipped, build only the src project to avoid needing test-only dependencies.
+    $buildTarget = if ($SkipTests) { "src/Microsoft.FabricIQ.Ontology/Microsoft.FabricIQ.Ontology.csproj" } else { "Microsoft.FabricIQ.Ontology.sln" }
+    $buildCommand = "dotnet build $buildTarget --configuration $Configuration"
     if ($NoRestore) {
         $buildCommand += " --no-restore"
     }
 
-    Invoke-DotNetStep -Title "Building solution" `
+    Invoke-DotNetStep -Title "Building $(if ($SkipTests) { 'src project' } else { 'solution' })" `
         -Command $buildCommand `
         -ErrorMessage "Build failed."
 }
