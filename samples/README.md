@@ -1,6 +1,6 @@
 # Samples
 
-This directory contains usage samples for the Microsoft FabricIQ Ontology SDK.
+This directory contains usage samples for the Microsoft Fabric Ontology SDK.
 
 Samples follow the Azure SDK naming convention:
 

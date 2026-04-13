@@ -38,7 +38,7 @@ function Invoke-DotNetStep {
 
 if (-not $NoRestore) {
     Invoke-DotNetStep -Title "Restoring solution" `
-        -Command "dotnet restore Microsoft.FabricIQ.Ontology.sln" `
+        -Command "dotnet restore Microsoft.Fabric.Ontology.Sdk.sln" `
         -ErrorMessage "Restore failed."
 }
 
@@ -49,7 +49,7 @@ if ($RunE2EPlayback) {
 }
 
 if (-not $SkipLint) {
-    $lintCommand = "dotnet format Microsoft.FabricIQ.Ontology.sln --severity warn"
+    $lintCommand = "dotnet format Microsoft.Fabric.Ontology.Sdk.sln --severity warn"
 
     # Keep CI strict while making local builds frictionless across platforms.
     if ($env:CI -eq "true") {
@@ -66,7 +66,7 @@ if (-not $SkipLint) {
 }
 
 if (-not $SkipBuild) {
-    $buildCommand = "dotnet build Microsoft.FabricIQ.Ontology.sln --configuration $Configuration"
+    $buildCommand = "dotnet build Microsoft.Fabric.Ontology.Sdk.sln --configuration $Configuration"
     if ($NoRestore) {
         $buildCommand += " --no-restore"
     }
@@ -79,7 +79,7 @@ if (-not $SkipBuild) {
 if (-not $SkipTests) {
     New-Item -ItemType Directory -Path $testResultsDirectory -Force | Out-Null
 
-    $unitCommand = "dotnet test tests/Microsoft.FabricIQ.Ontology.Tests/Microsoft.FabricIQ.Ontology.Tests.csproj --configuration $Configuration --results-directory $testResultsDirectory --logger ""trx;LogFileName=unit-test-results.trx"""
+    $unitCommand = "dotnet test tests/Microsoft.Fabric.Ontology.Sdk.Tests/Microsoft.Fabric.Ontology.Sdk.Tests.csproj --configuration $Configuration --results-directory $testResultsDirectory --logger ""trx;LogFileName=unit-test-results.trx"""
     if (-not $SkipBuild) {
         $unitCommand += " --no-build"
     }
@@ -92,7 +92,7 @@ if (-not $SkipTests) {
         -ErrorMessage "Unit tests failed."
 
     if ($RunE2EPlayback) {
-        $e2eCommand = "dotnet test tests/Microsoft.FabricIQ.Ontology.E2E.Tests/Microsoft.FabricIQ.Ontology.E2E.Tests.csproj --configuration $Configuration --settings tests/Microsoft.FabricIQ.Ontology.E2E.Tests/e2e.playback.runsettings --results-directory $testResultsDirectory --logger ""trx;LogFileName=e2e-playback-test-results.trx"""
+        $e2eCommand = "dotnet test tests/Microsoft.Fabric.Ontology.Sdk.E2E.Tests/Microsoft.Fabric.Ontology.Sdk.E2E.Tests.csproj --configuration $Configuration --settings tests/Microsoft.Fabric.Ontology.Sdk.E2E.Tests/e2e.playback.runsettings --results-directory $testResultsDirectory --logger ""trx;LogFileName=e2e-playback-test-results.trx"""
         if (-not $SkipBuild) {
             $e2eCommand += " --no-build"
         }
@@ -107,7 +107,7 @@ if (-not $SkipTests) {
 }
 
 if (-not $SkipPack) {
-    $packCommand = "dotnet pack src/Microsoft.FabricIQ.Ontology/Microsoft.FabricIQ.Ontology.csproj --configuration $Configuration --output artifacts"
+    $packCommand = "dotnet pack src/Microsoft.Fabric.Ontology.Sdk/Microsoft.Fabric.Ontology.Sdk.csproj --configuration $Configuration --output artifacts"
     if (-not $SkipBuild) {
         $packCommand += " --no-build"
     }
