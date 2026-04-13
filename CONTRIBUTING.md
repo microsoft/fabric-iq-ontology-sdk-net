@@ -1,6 +1,6 @@
-# Contributing to Microsoft FabricIQ Ontology SDK for .NET
+# Contributing to Microsoft Fabric IQ Ontology SDK for .NET
 
-Thank you for your interest in contributing to the FabricIQ Ontology SDK!
+Thank you for your interest in contributing to the Fabric IQ Ontology SDK!
 
 ## Prerequisites
 
@@ -31,7 +31,7 @@ To include recorded E2E playback tests in the same command:
 
 The repository includes a real-service E2E test suite in:
 
-- `tests/Microsoft.FabricIQ.Ontology.E2E.Tests`
+- `tests/Microsoft.Fabric.Ontology.Sdk.E2E.Tests`
 
 Use the runsettings template to configure workspace, endpoint, and auth values:
 
@@ -46,20 +46,20 @@ The E2E fixture also attempts a best-effort `dotnet tool restore` before startin
 2. Run playback E2E tests (default project behavior):
 
 ```bash
-dotnet test tests/Microsoft.FabricIQ.Ontology.E2E.Tests/Microsoft.FabricIQ.Ontology.E2E.Tests.csproj
+dotnet test tests/Microsoft.Fabric.Ontology.Sdk.E2E.Tests/Microsoft.Fabric.Ontology.Sdk.E2E.Tests.csproj
 ```
 
 3. Record mode is opt-in when you need to regenerate session recordings:
 
 ```bash
-dotnet test tests/Microsoft.FabricIQ.Ontology.E2E.Tests/Microsoft.FabricIQ.Ontology.E2E.Tests.csproj --settings tests/Microsoft.FabricIQ.Ontology.E2E.Tests/e2e.record.runsettings
+dotnet test tests/Microsoft.Fabric.Ontology.Sdk.E2E.Tests/Microsoft.Fabric.Ontology.Sdk.E2E.Tests.csproj --settings tests/Microsoft.Fabric.Ontology.Sdk.E2E.Tests/e2e.record.runsettings
 ```
 
-See `tests/Microsoft.FabricIQ.Ontology.E2E.Tests/RECORDING.md` for targeted record/playback commands and test-proxy details.
+See `tests/Microsoft.Fabric.Ontology.Sdk.E2E.Tests/RECORDING.md` for targeted record/playback commands and test-proxy details.
 
 ### Versioning During Iteration
 
-This repository currently uses manual package versioning in `src/Microsoft.FabricIQ.Ontology/Microsoft.FabricIQ.Ontology.csproj` (`PackageVersion`).
+This repository currently uses manual package versioning in `src/Microsoft.Fabric.Ontology.Sdk/Microsoft.Fabric.Ontology.Sdk.csproj` (`PackageVersion`).
 
 - Bump `PackageVersion` when you want consumers to pick up a new local package deterministically.
 - If reusing the same version for local testing, clear NuGet global packages cache:
@@ -71,8 +71,8 @@ dotnet nuget locals global-packages --clear
 ## Linting and Code Analysis
 
 ```bash
-dotnet format Microsoft.FabricIQ.Ontology.sln --verify-no-changes --severity warn
-dotnet build Microsoft.FabricIQ.Ontology.sln -c Release
+dotnet format Microsoft.Fabric.Ontology.Sdk.sln --verify-no-changes --severity warn
+dotnet build Microsoft.Fabric.Ontology.Sdk.sln -c Release
 ```
 
 The build enforces Roslyn analyzers and C# style rules from the repository `.editorconfig`.
@@ -81,13 +81,13 @@ The build enforces Roslyn analyzers and C# style rules from the repository `.edi
 
 ```
 ├── src/
-│   └── Microsoft.FabricIQ.Ontology/        # Main SDK library
+│   └── Microsoft.Fabric.Ontology.Sdk/        # Main SDK library
 │       └── Models/                          # Ontology model types
 ├── tests/
-│   └── Microsoft.FabricIQ.Ontology.Tests/  # Unit tests
-│   └── Microsoft.FabricIQ.Ontology.E2E.Tests/ # Real-service E2E tests
+│   └── Microsoft.Fabric.Ontology.Sdk.Tests/  # Unit tests
+│   └── Microsoft.Fabric.Ontology.Sdk.E2E.Tests/ # Real-service E2E tests
 ├── samples/                                 # Usage samples
-└── Microsoft.FabricIQ.Ontology.sln         # Solution file
+└── Microsoft.Fabric.Ontology.Sdk.sln         # Solution file
 ```
 
 ## Coding Guidelines

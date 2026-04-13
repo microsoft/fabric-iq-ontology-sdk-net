@@ -20,7 +20,7 @@
     <Company>Microsoft Corporation</Company>
     <Authors>Microsoft</Authors>
     <Copyright>© Microsoft Corporation. All rights reserved.</Copyright>
-    <Product>Microsoft Fabric Ontology SDK for .NET</Product>
+    <Product>Microsoft Fabric IQ Ontology SDK for .NET</Product>
   </PropertyGroup>
 
   <!-- Strong Name delay signing — OneBranch completes the signature during official builds -->
