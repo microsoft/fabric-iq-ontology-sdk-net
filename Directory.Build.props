@@ -23,4 +23,11 @@
     <Product>Microsoft Fabric Ontology SDK for .NET</Product>
   </PropertyGroup>
 
+  <!-- Strong Name delay signing — OneBranch completes the signature during official builds -->
+  <PropertyGroup Condition="'$(CDP_BUILD_TYPE)' == 'Official'">
+    <SignAssembly>true</SignAssembly>
+    <DelaySign>true</DelaySign>
+    <AssemblyOriginatorKeyFile>$(MSBuildThisFileDirectory)35MSSharedLib1024.snk</AssemblyOriginatorKeyFile>
+  </PropertyGroup>
+
 </Project>

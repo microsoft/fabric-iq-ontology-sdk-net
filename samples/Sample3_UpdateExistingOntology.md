@@ -15,8 +15,8 @@ The sample focuses on a common maintenance scenario:
 using System.Linq;
 using Azure;
 using Azure.Identity;
-using Microsoft.Fabric.Ontology.Sdk;
-using Microsoft.Fabric.Ontology.Sdk.Models;
+using Microsoft.FabricIQ.Ontology;
+using Microsoft.FabricIQ.Ontology.Models;
 
 string workspaceId = "11111111-1111-1111-1111-111111111111";
 string ontologyItemId = "44444444-4444-4444-4444-444444444444";

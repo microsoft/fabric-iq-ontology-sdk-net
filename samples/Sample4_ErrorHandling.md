@@ -12,8 +12,8 @@ Use this pattern when calling `CreateOntologyAsync()`, `GetOntologyAsync()`, or 
 ```csharp
 using Azure;
 using Azure.Identity;
-using Microsoft.Fabric.Ontology.Sdk;
-using Microsoft.Fabric.Ontology.Sdk.Models;
+using Microsoft.FabricIQ.Ontology;
+using Microsoft.FabricIQ.Ontology.Models;
 
 string workspaceId = "11111111-1111-1111-1111-111111111111";
 

@@ -12,15 +12,15 @@ This sample shows the basic synchronous workflow for the SDK:
 
 - A Fabric workspace ID
 - An identity that can manage ontology items in that workspace
-- The `Microsoft.Fabric.Ontology.Sdk` package
+- The `Microsoft.FabricIQ.Ontology` package
 
 ## Code
 
 ```csharp
 using Azure;
 using Azure.Identity;
-using Microsoft.Fabric.Ontology.Sdk;
-using Microsoft.Fabric.Ontology.Sdk.Models;
+using Microsoft.FabricIQ.Ontology;
+using Microsoft.FabricIQ.Ontology.Models;
 
 var workspaceId = "11111111-1111-1111-1111-111111111111";
 
