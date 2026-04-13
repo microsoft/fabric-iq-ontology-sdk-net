@@ -49,11 +49,7 @@ if ($RunE2EPlayback) {
 }
 
 if (-not $SkipLint) {
-<<<<<<< Updated upstream
-    $lintTarget = if ($SkipTests) { "src/Microsoft.FabricIQ.Ontology/Microsoft.FabricIQ.Ontology.csproj" } else { "Microsoft.FabricIQ.Ontology.sln" }
-=======
     $lintTarget = if ($SkipTests) { "src/Microsoft.Fabric.Ontology.Sdk/Microsoft.Fabric.Ontology.Sdk.csproj" } else { "Microsoft.Fabric.Ontology.Sdk.sln" }
->>>>>>> Stashed changes
     $lintCommand = "dotnet format $lintTarget --severity warn"
 
     # Keep CI strict while making local builds frictionless across platforms.
@@ -72,11 +68,7 @@ if (-not $SkipLint) {
 
 if (-not $SkipBuild) {
     # When tests are skipped, build only the src project to avoid needing test-only dependencies.
-<<<<<<< Updated upstream
-    $buildTarget = if ($SkipTests) { "src/Microsoft.FabricIQ.Ontology/Microsoft.FabricIQ.Ontology.csproj" } else { "Microsoft.FabricIQ.Ontology.sln" }
-=======
     $buildTarget = if ($SkipTests) { "src/Microsoft.Fabric.Ontology.Sdk/Microsoft.Fabric.Ontology.Sdk.csproj" } else { "Microsoft.Fabric.Ontology.Sdk.sln" }
->>>>>>> Stashed changes
     $buildCommand = "dotnet build $buildTarget --configuration $Configuration"
     if ($NoRestore) {
         $buildCommand += " --no-restore"
