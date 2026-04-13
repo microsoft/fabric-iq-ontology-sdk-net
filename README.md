@@ -1,6 +1,6 @@
-# Microsoft FabricIQ Ontology SDK for .NET
+# Microsoft Fabric IQ Ontology SDK for .NET
 
-The Microsoft FabricIQ Ontology SDK for .NET provides a developer-friendly client library for managing ontologies in Microsoft Fabric. It wraps the Fabric Ontology item APIs and the Item Definition API, enabling list/create/delete plus in-memory editing of ontology structure with a simple `UpdateOntology()` persistence model.
+The Microsoft Fabric IQ Ontology SDK for .NET provides a developer-friendly client library for managing ontologies in Microsoft Fabric. It wraps the Fabric Ontology item APIs and the Item Definition API, enabling list/create/delete plus in-memory editing of ontology structure with a simple `UpdateOntology()` persistence model.
 
 ## Overview
 
@@ -23,20 +23,20 @@ The SDK provides strongly-typed C# objects that you can discover, create, mutate
 ### Install the Package
 
 ```
-dotnet add package Microsoft.FabricIQ.Ontology --prerelease
+dotnet add package Microsoft.Fabric.Ontology.Sdk --prerelease
 ```
 
 Or via the Package Manager Console:
 
 ```
-Install-Package Microsoft.FabricIQ.Ontology -Pre
+Install-Package Microsoft.Fabric.Ontology.Sdk -Pre
 ```
 
 ### E2E Tests
 
 Real-service E2E test suite project:
 
-- `tests/Microsoft.FabricIQ.Ontology.E2E.Tests`
+- `tests/Microsoft.Fabric.Ontology.Sdk.E2E.Tests`
 
 Repository build/test entrypoint:
 
@@ -45,7 +45,7 @@ Repository build/test entrypoint:
 Recorded playback prerequisites:
 
 1. Recommended first-time setup: restore local tools from repo root: `dotnet tool restore`
-2. Follow `tests/Microsoft.FabricIQ.Ontology.E2E.Tests/RECORDING.md` for record/playback workflow
+2. Follow `tests/Microsoft.Fabric.Ontology.Sdk.E2E.Tests/RECORDING.md` for record/playback workflow
 
 Note: the E2E fixture also attempts a best-effort `dotnet tool restore` before starting test-proxy, but running the command above once keeps setup deterministic.
 
@@ -54,13 +54,13 @@ Default workflow (playback):
 1. Run E2E tests (project defaults to `e2e.playback.runsettings`):
 
 ```powershell
-dotnet test .\tests\Microsoft.FabricIQ.Ontology.E2E.Tests\Microsoft.FabricIQ.Ontology.E2E.Tests.csproj --filter "Category=E2E"
+dotnet test .\tests\Microsoft.Fabric.Ontology.Sdk.E2E.Tests\Microsoft.Fabric.Ontology.Sdk.E2E.Tests.csproj --filter "Category=E2E"
 ```
 
 Record workflow (opt-in, for regenerating session files):
 
 ```powershell
-dotnet test .\tests\Microsoft.FabricIQ.Ontology.E2E.Tests\Microsoft.FabricIQ.Ontology.E2E.Tests.csproj --filter "Category=E2E" --settings .\tests\Microsoft.FabricIQ.Ontology.E2E.Tests\e2e.record.runsettings
+dotnet test .\tests\Microsoft.Fabric.Ontology.Sdk.E2E.Tests\Microsoft.Fabric.Ontology.Sdk.E2E.Tests.csproj --filter "Category=E2E" --settings .\tests\Microsoft.Fabric.Ontology.Sdk.E2E.Tests\e2e.record.runsettings
 ```
 
 Single-command CI-equivalent run (unit + E2E playback):
@@ -74,8 +74,8 @@ Single-command CI-equivalent run (unit + E2E playback):
 ```csharp
 using Azure;
 using Azure.Identity;
-using Microsoft.FabricIQ.Ontology;
-using Microsoft.FabricIQ.Ontology.Models;
+using Microsoft.Fabric.Ontology.Sdk;
+using Microsoft.Fabric.Ontology.Sdk.Models;
 
 // Create the client
 var credential = new DefaultAzureCredential();
