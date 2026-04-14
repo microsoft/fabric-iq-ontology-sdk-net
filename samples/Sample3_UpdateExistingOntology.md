@@ -22,7 +22,7 @@ string workspaceId = "11111111-1111-1111-1111-111111111111";
 string ontologyItemId = "44444444-4444-4444-4444-444444444444";
 
 var credential = new DefaultAzureCredential();
-var client = new OntologyClient(new Uri("https://api.fabric.microsoft.com"), credential);
+var client = new OntologyClient(new Uri("https://api.fabric.microsoft.com/v1"), credential);
 
 Response<Ontology> ontologyResponse = await client.GetOntologyAsync(workspaceId, ontologyItemId);
 Ontology ontology = ontologyResponse.Value;

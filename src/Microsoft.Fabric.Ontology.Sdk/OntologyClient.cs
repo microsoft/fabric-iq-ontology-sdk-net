@@ -40,7 +40,7 @@ namespace Microsoft.Fabric.Ontology.Sdk;
 /// <example>
 /// <code>
 /// var credential = new DefaultAzureCredential();
-/// var client = new OntologyClient(new Uri("https://api.fabric.microsoft.com"), credential);
+/// var client = new OntologyClient(new Uri("https://api.fabric.microsoft.com/v1"), credential);
 ///
 /// var ontology = await client.GetOntologyAsync(workspaceId, itemId);
 /// ontology.AddEntityType(new EntityType { Name = "Sensor" });
@@ -65,7 +65,7 @@ public class OntologyClient
     /// <summary>
     /// Initializes a new instance of the <see cref="OntologyClient"/> class.
     /// </summary>
-    /// <param name="endpoint">The Fabric API endpoint URI (e.g., <c>https://api.fabric.microsoft.com</c>).</param>
+    /// <param name="endpoint">The Fabric API endpoint URI (e.g., <c>https://api.fabric.microsoft.com/v1</c>).</param>
     /// <param name="credential">The token credential used to authenticate requests.</param>
     /// <param name="options">Optional client configuration options.</param>
     /// <exception cref="ArgumentNullException">
