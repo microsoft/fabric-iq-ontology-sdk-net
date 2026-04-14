@@ -192,6 +192,12 @@ DocProject/Help/*.hhp
 DocProject/Help/Html2
 DocProject/Help/html
 
+# DocFX generated output and intermediate files
+docs/_site/
+docs/api/
+# Samples are copied here at build time from samples/ — do not commit the copies
+docs/articles/samples/
+
 # Click-Once directory
 publish/
 

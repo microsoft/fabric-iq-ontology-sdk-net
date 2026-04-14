@@ -131,6 +131,7 @@ Service errors are surfaced as `Azure.RequestFailedException` with the HTTP stat
 
 ## Documentation
 
+- [**API Reference & Samples**](https://microsoft.github.io/fabric-iq-ontology-sdk-net/) — generated documentation site (built from XML doc comments and the `samples/` directory)
 - [Microsoft Fabric REST API documentation](https://learn.microsoft.com/en-us/rest/api/fabric)
 - [Azure SDK for .NET guidelines](https://azure.github.io/azure-sdk/dotnet_introduction.html)
 
