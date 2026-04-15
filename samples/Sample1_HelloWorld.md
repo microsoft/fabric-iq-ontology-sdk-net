@@ -25,7 +25,7 @@ using Microsoft.Fabric.Ontology.Sdk.Models;
 var workspaceId = "11111111-1111-1111-1111-111111111111";
 
 var credential = new DefaultAzureCredential();
-var client = new OntologyClient(new Uri("https://api.fabric.microsoft.com/v1"), credential);
+var client = new OntologyClient(new Uri("https://api.fabric.microsoft.com"), credential);
 
 IReadOnlyList<OntologyReference> existing = client.ListOntologies(workspaceId);
 foreach (OntologyReference ontologyRef in existing)

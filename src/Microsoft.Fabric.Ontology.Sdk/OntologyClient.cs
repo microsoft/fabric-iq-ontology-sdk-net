@@ -40,7 +40,7 @@ namespace Microsoft.Fabric.Ontology.Sdk;
 /// <example>
 /// <code>
 /// var credential = new DefaultAzureCredential();
-/// var client = new OntologyClient(new Uri("https://api.fabric.microsoft.com/v1"), credential);
+/// var client = new OntologyClient(new Uri("https://api.fabric.microsoft.com"), credential);
 ///
 /// var ontology = await client.GetOntologyAsync(workspaceId, itemId);
 /// ontology.AddEntityType(new EntityType { Name = "Sensor" });
@@ -65,7 +65,7 @@ public class OntologyClient
     /// <summary>
     /// Initializes a new instance of the <see cref="OntologyClient"/> class.
     /// </summary>
-    /// <param name="endpoint">The Fabric API endpoint URI (e.g., <c>https://api.fabric.microsoft.com/v1</c>).</param>
+    /// <param name="endpoint">The Fabric API base endpoint URI (e.g., <c>https://api.fabric.microsoft.com</c>). Do not include the API version segment; the client manages versioning internally.</param>
     /// <param name="credential">The token credential used to authenticate requests.</param>
     /// <param name="options">Optional client configuration options.</param>
     /// <exception cref="ArgumentNullException">
@@ -77,7 +77,7 @@ public class OntologyClient
         _credential = credential ?? throw new ArgumentNullException(nameof(credential));
         _options = options ?? new OntologyClientOptions();
 
-        _fabricClient = new FabricItemsClient(credential, endpoint, CreateFabricClientOptions(_options));
+        _fabricClient = new FabricItemsClient(credential, GetVersionedEndpoint(_endpoint), CreateFabricClientOptions(_options));
     }
 
     /// <summary>
@@ -89,6 +89,12 @@ public class OntologyClient
         _credential = null!;
         _options = null!;
         _fabricClient = null!;
+    }
+
+    private static Uri GetVersionedEndpoint(Uri baseEndpoint)
+    {
+        var baseString = baseEndpoint.ToString().TrimEnd('/');
+        return new Uri($"{baseString}/v1");
     }
 
     private static Microsoft.Fabric.Api.Ontology.OntologyClientOptions CreateFabricClientOptions(OntologyClientOptions options)

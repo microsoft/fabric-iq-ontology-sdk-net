@@ -33,7 +33,7 @@ using Azure.Identity;
 using Microsoft.Fabric.Ontology.Sdk;
 
 var credential = new DefaultAzureCredential();
-var client = new OntologyClient(new Uri("https://api.fabric.microsoft.com/v1"), credential);
+var client = new OntologyClient(new Uri("https://api.fabric.microsoft.com"), credential);
 ```
 
 Other supported credential types:
@@ -69,7 +69,7 @@ using Microsoft.Fabric.Ontology.Sdk;
 using Microsoft.Fabric.Ontology.Sdk.Models;
 
 var credential = new DefaultAzureCredential();
-var client = new OntologyClient(new Uri("https://api.fabric.microsoft.com/v1"), credential);
+var client = new OntologyClient(new Uri("https://api.fabric.microsoft.com"), credential);
 
 string workspaceId = "<your-workspace-id>";
 

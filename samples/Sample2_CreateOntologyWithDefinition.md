@@ -31,7 +31,7 @@ Guid eventhouseItemId = Guid.Parse("33333333-3333-3333-3333-333333333333");
 string workspaceId = fabricWorkspaceGuid.ToString();
 
 var credential = new DefaultAzureCredential();
-var client = new OntologyClient(new Uri("https://api.fabric.microsoft.com/v1"), credential);
+var client = new OntologyClient(new Uri("https://api.fabric.microsoft.com"), credential);
 
 var equipmentId = new EntityTypeProperty
 {
