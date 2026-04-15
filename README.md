@@ -117,6 +117,6 @@ See [CONTRIBUTING.md](CONTRIBUTING.md) for build instructions, coding guidelines
 
 This project is licensed under the MIT License. See [LICENSE](LICENSE) for details.
 
-[source]: src/Microsoft.Fabric.Ontology.Sdk
+[source]: https://github.com/microsoft/fabric-iq-ontology-sdk-net/tree/main/src/Microsoft.Fabric.Ontology.Sdk
 [package]: https://www.nuget.org/packages/Microsoft.Fabric.Ontology.Sdk
 [fabric_docs]: https://learn.microsoft.com/en-us/rest/api/fabric
