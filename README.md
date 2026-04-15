@@ -56,7 +56,7 @@ Key design principles:
 - **Upsert semantics** — `UpdateOntology()` replaces the entire ontology definition; it is idempotent when no changes are made
 - **Backend-first validation** — the SDK relies on service-side validation rather than duplicating rules client-side
 - **Azure SDK conventions** — follows [Azure SDK for .NET design guidelines](https://azure.github.io/azure-sdk/dotnet_introduction.html) for authentication, error handling, and mocking support
-- **Mockable** — all service methods and properties are `virtual`; a `OntologyModelFactory` is provided for test scenarios
+- **Mockable** — all service methods and properties are `virtual`; an `OntologyModelFactory` is provided for test scenarios
 
 ## Examples
 
