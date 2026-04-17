@@ -54,6 +54,43 @@ public class OntologyClient
     private readonly OntologyClientOptions _options;
     private readonly FabricItemsClient _fabricClient;
 
+    // Derive the API version path segment from Microsoft.Fabric.Api's own
+    // OntologyClientOptions so this stays in sync when the underlying package
+    // introduces a new ServiceVersion.
+    //
+    // OntologyClientOptions.Version is an internal property that returns the
+    // string path segment (e.g. "v1") for whichever ServiceVersion is the
+    // current default (LatestVersion). We read it via reflection so we do not
+    // need to hard-code the literal "v1" here; when the package updates its
+    // LatestVersion to V2 the derived string will become "v2" automatically.
+    // A safe fallback of "v1" is used if reflection is unavailable.
+    private static readonly string _fabricApiVersion = ResolveFabricApiVersion();
+
+    internal static string ResolveFabricApiVersion()
+    {
+        try
+        {
+            var optType = typeof(Microsoft.Fabric.Api.Ontology.OntologyClientOptions);
+            var versionProp = optType.GetProperty(
+                "Version",
+                System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance);
+            if (versionProp?.GetValue(new Microsoft.Fabric.Api.Ontology.OntologyClientOptions()) is string v
+                && !string.IsNullOrEmpty(v))
+            {
+                return v;
+            }
+        }
+        catch (Exception)
+        {
+            // Deliberately broad: this runs during static class initialization and must
+            // never propagate. If the internal Version property is renamed or removed in
+            // a future Microsoft.Fabric.Api release, the fallback below ensures the SDK
+            // keeps working; the version constant will simply need to be bumped manually.
+        }
+
+        return "v1"; // Matches OntologyClientOptions.ServiceVersion.V1
+    }
+
     private static readonly JsonSerializerOptions _jsonOptions = new()
     {
         PropertyNamingPolicy = JsonNamingPolicy.CamelCase,
@@ -94,7 +131,7 @@ public class OntologyClient
     private static Uri GetVersionedEndpoint(Uri baseEndpoint)
     {
         var baseString = baseEndpoint.ToString().TrimEnd('/');
-        return new Uri($"{baseString}/v1");
+        return new Uri($"{baseString}/{_fabricApiVersion}");
     }
 
     private static Microsoft.Fabric.Api.Ontology.OntologyClientOptions CreateFabricClientOptions(OntologyClientOptions options)

@@ -47,6 +47,29 @@ public class OntologyClientTests
         Assert.That(mockClient.Object.Endpoint, Is.EqualTo(expectedUri));
     }
 
+    [Test]
+    public void ResolveFabricApiVersion_Returns_Version_String_From_Package()
+    {
+        // The resolved version should match the Microsoft.Fabric.Api.Ontology.OntologyClientOptions
+        // ServiceVersion enum convention (enum name in lowercase, e.g. "v1" for V1).
+        var version = OntologyClient.ResolveFabricApiVersion();
+        Assert.That(version, Is.Not.Null.And.Not.Empty);
+        Assert.That(version, Does.Match(@"^v\d+$"),
+            "Version string should follow the 'v<number>' pattern used by the Fabric API path segment.");
+    }
+
+    [Test]
+    public void ResolveFabricApiVersion_Matches_OntologyClientOptions_ServiceVersion_Enum()
+    {
+        // Verify the resolved version matches at least one declared ServiceVersion name (lowercased).
+        var version = OntologyClient.ResolveFabricApiVersion();
+        var serviceVersionNames = Enum.GetNames(
+            typeof(Microsoft.Fabric.Api.Ontology.OntologyClientOptions.ServiceVersion));
+        var lowerNames = Array.ConvertAll(serviceVersionNames, n => n.ToLowerInvariant());
+        Assert.That(lowerNames, Contains.Item(version),
+            $"Resolved version '{version}' should correspond to a declared OntologyClientOptions.ServiceVersion value.");
+    }
+
     // ─── Async mocking tests ────────────────────────────────────────────
 
     [Test]
