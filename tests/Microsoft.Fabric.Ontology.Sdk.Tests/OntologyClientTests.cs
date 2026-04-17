@@ -48,26 +48,27 @@ public class OntologyClientTests
     }
 
     [Test]
-    public void ResolveFabricApiVersion_Returns_Version_String_From_Package()
+    public void FabricApiVersion_Matches_Package_LatestVersion()
     {
-        // The resolved version should match the Microsoft.Fabric.Api.Ontology.OntologyClientOptions
-        // ServiceVersion enum convention (enum name in lowercase, e.g. "v1" for V1).
-        var version = OntologyClient.ResolveFabricApiVersion();
-        Assert.That(version, Is.Not.Null.And.Not.Empty);
-        Assert.That(version, Does.Match(@"^v\d+$"),
-            "Version string should follow the 'v<number>' pattern used by the Fabric API path segment.");
-    }
+        // This test is a canary for maintainers: if Microsoft.Fabric.Api introduces a new
+        // LatestVersion (e.g. V2), OntologyClient.FabricApiVersion must be updated to match.
+        // The test derives the expected version string from the package's ServiceVersion enum
+        // by reading the internal Version property via reflection (same convention the package
+        // uses internally: enum name lowercased, e.g. V1 → "v1").
+        var optType = typeof(Microsoft.Fabric.Api.Ontology.OntologyClientOptions);
+        var versionProp = optType.GetProperty(
+            "Version",
+            System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance);
+        var packageVersion = versionProp?.GetValue(new Microsoft.Fabric.Api.Ontology.OntologyClientOptions()) as string;
 
-    [Test]
-    public void ResolveFabricApiVersion_Matches_OntologyClientOptions_ServiceVersion_Enum()
-    {
-        // Verify the resolved version matches at least one declared ServiceVersion name (lowercased).
-        var version = OntologyClient.ResolveFabricApiVersion();
-        var serviceVersionNames = Enum.GetNames(
-            typeof(Microsoft.Fabric.Api.Ontology.OntologyClientOptions.ServiceVersion));
-        var lowerNames = Array.ConvertAll(serviceVersionNames, n => n.ToLowerInvariant());
-        Assert.That(lowerNames, Contains.Item(version),
-            $"Resolved version '{version}' should correspond to a declared OntologyClientOptions.ServiceVersion value.");
+        Assert.That(packageVersion, Is.Not.Null.And.Not.Empty,
+            "Could not read OntologyClientOptions.Version via reflection. " +
+            "If the internal property was renamed, verify OntologyClient.FabricApiVersion manually.");
+
+        Assert.That(OntologyClient.FabricApiVersion, Is.EqualTo(packageVersion),
+            $"OntologyClient.FabricApiVersion ('{OntologyClient.FabricApiVersion}') does not match the " +
+            $"package's current LatestVersion ('{packageVersion}'). " +
+            "Update the FabricApiVersion constant in OntologyClient.cs to match the new version.");
     }
 
     // ─── Async mocking tests ────────────────────────────────────────────
