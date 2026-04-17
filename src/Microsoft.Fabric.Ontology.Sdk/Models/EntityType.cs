@@ -124,6 +124,12 @@ public class EntityType
     }
 
     /// <summary>
+    /// Gets or sets the raw JSON of the entity type definition as received from the service.
+    /// Used internally to preserve unknown properties during round-trips.
+    /// </summary>
+    internal string? RawJson { get; set; }
+
+    /// <summary>
     /// Sets the entity type key from the specified property IDs.
     /// </summary>
     /// <param name="propertyIds">One or more property IDs that together uniquely identify an entity instance.</param>

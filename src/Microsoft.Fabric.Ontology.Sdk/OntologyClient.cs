@@ -2,6 +2,7 @@
 // Licensed under the MIT License.
 
 using System.Globalization;
+using System.IO;
 using System.Text;
 using System.Text.Json;
 using Azure;
@@ -597,10 +598,10 @@ public class OntologyClient
 
         // .platform
         var platformObj = new { metadata = new { type = "Ontology", displayName = definition.DisplayName ?? string.Empty } };
-        fabricParts.Add(CreateFabricPart(".platform", platformObj));
+        fabricParts.Add(CreateFabricPart(".platform", JsonSerializer.Serialize(platformObj, _jsonOptions)));
 
         // definition.json (empty)
-        fabricParts.Add(CreateFabricPart("definition.json", new object()));
+        fabricParts.Add(CreateFabricPart("definition.json", JsonSerializer.Serialize(new object(), _jsonOptions)));
 
         // Entity types
         foreach (EntityType et in definition.EntityTypes)
@@ -634,9 +635,8 @@ public class OntologyClient
         return new FabricUpdateOntologyDefinitionRequest(fabricDefinition);
     }
 
-    private static FabricOntologyDefinitionPart CreateFabricPart(string path, object payload)
+    private static FabricOntologyDefinitionPart CreateFabricPart(string path, string json)
     {
-        string json = JsonSerializer.Serialize(payload, _jsonOptions);
         string base64 = Convert.ToBase64String(Encoding.UTF8.GetBytes(json));
         return new FabricOntologyDefinitionPart(path, base64, FabricPayloadType.InlineBase64);
     }
@@ -727,6 +727,7 @@ public class OntologyClient
         JsonElement e = doc.RootElement;
 
         var entityType = new EntityType();
+        entityType.RawJson = json;
 
         if (e.TryGetProperty("id", out JsonElement idEl))
         {
@@ -801,6 +802,7 @@ public class OntologyClient
     private static EntityTypeProperty DeserializeEntityTypeProperty(JsonElement e)
     {
         var prop = new EntityTypeProperty();
+        prop.RawJson = e.GetRawText();
 
         if (e.TryGetProperty("id", out JsonElement idEl))
         {
@@ -848,6 +850,7 @@ public class OntologyClient
         JsonElement e = doc.RootElement;
 
         var binding = new DataBinding();
+        binding.RawJson = json;
 
         if (e.TryGetProperty("id", out JsonElement idEl))
         {
@@ -860,6 +863,8 @@ public class OntologyClient
 
         if (e.TryGetProperty("dataBindingConfiguration", out JsonElement configEl))
         {
+            binding.ConfigRawJson = configEl.GetRawText();
+
             if (configEl.TryGetProperty("dataBindingType", out JsonElement dbtEl))
             {
                 string? dbt = dbtEl.GetString();
@@ -897,6 +902,7 @@ public class OntologyClient
         JsonElement e = doc.RootElement;
 
         var relType = new RelationshipType();
+        relType.RawJson = json;
 
         if (e.TryGetProperty("id", out JsonElement idEl))
         {
@@ -922,16 +928,22 @@ public class OntologyClient
             relType.NamespaceType = nstEl.GetString() ?? "Custom";
         }
 
-        if (e.TryGetProperty("source", out JsonElement srcEl)
-            && srcEl.TryGetProperty("entityTypeId", out JsonElement srcIdEl))
+        if (e.TryGetProperty("source", out JsonElement srcEl) && srcEl.ValueKind == JsonValueKind.Object)
         {
-            relType.SourceEntityTypeId = ParseBigIntId(srcIdEl);
+            relType.SourceRawJson = srcEl.GetRawText();
+            if (srcEl.TryGetProperty("entityTypeId", out JsonElement srcIdEl))
+            {
+                relType.SourceEntityTypeId = ParseBigIntId(srcIdEl);
+            }
         }
 
-        if (e.TryGetProperty("target", out JsonElement tgtEl)
-            && tgtEl.TryGetProperty("entityTypeId", out JsonElement tgtIdEl))
+        if (e.TryGetProperty("target", out JsonElement tgtEl) && tgtEl.ValueKind == JsonValueKind.Object)
         {
-            relType.TargetEntityTypeId = ParseBigIntId(tgtIdEl);
+            relType.TargetRawJson = tgtEl.GetRawText();
+            if (tgtEl.TryGetProperty("entityTypeId", out JsonElement tgtIdEl))
+            {
+                relType.TargetEntityTypeId = ParseBigIntId(tgtIdEl);
+            }
         }
 
         return relType;
@@ -943,6 +955,7 @@ public class OntologyClient
         JsonElement e = doc.RootElement;
 
         var binding = new RelationshipDataBinding();
+        binding.RawJson = json;
 
         if (e.TryGetProperty("id", out JsonElement idEl))
         {
@@ -980,6 +993,7 @@ public class OntologyClient
     private static PropertyBinding DeserializePropertyBinding(JsonElement e)
     {
         var pb = new PropertyBinding();
+        pb.RawJson = e.GetRawText();
 
         if (e.TryGetProperty("sourceColumnName", out JsonElement scnEl))
         {
@@ -1014,6 +1028,7 @@ public class OntologyClient
     private static LakehouseTableProperties DeserializeLakehouseTableProperties(JsonElement e)
     {
         var props = new LakehouseTableProperties();
+        props.RawJson = e.GetRawText();
 
         if (e.TryGetProperty("workspaceId", out JsonElement wsEl))
         {
@@ -1049,6 +1064,7 @@ public class OntologyClient
     private static EventhouseTableProperties DeserializeEventhouseTableProperties(JsonElement e)
     {
         var props = new EventhouseTableProperties();
+        props.RawJson = e.GetRawText();
 
         if (e.TryGetProperty("workspaceId", out JsonElement wsEl))
         {
@@ -1088,141 +1104,422 @@ public class OntologyClient
 
     // ─── Serialization helpers ────────────────────────────────────────────
 
-    private static object SerializeEntityTypeDefinition(EntityType et)
+    // Sets of known JSON property names for each model type, used to identify
+    // which properties are "extra" (service-added) and must be preserved during round-trips.
+    private static readonly HashSet<string> s_knownEntityTypeDefinitionFields = new HashSet<string>(StringComparer.Ordinal)
     {
-        var properties = new List<object>();
-        foreach (EntityTypeProperty prop in et.Properties)
+        "id", "namespace", "baseEntityTypeId", "name", "entityIdParts",
+        "displayNamePropertyId", "namespaceType", "visibility", "properties", "timeseriesProperties"
+    };
+
+    private static readonly HashSet<string> s_knownEntityTypePropertyFields = new HashSet<string>(StringComparer.Ordinal)
+    {
+        "id", "name", "redefines", "baseTypeNamespaceType", "valueType"
+    };
+
+    private static readonly HashSet<string> s_knownDataBindingFields = new HashSet<string>(StringComparer.Ordinal)
+    {
+        "id", "dataBindingConfiguration"
+    };
+
+    private static readonly HashSet<string> s_knownDataBindingConfigFields = new HashSet<string>(StringComparer.Ordinal)
+    {
+        "dataBindingType", "timestampColumnName", "propertyBindings", "sourceTableProperties"
+    };
+
+    private static readonly HashSet<string> s_knownPropertyBindingFields = new HashSet<string>(StringComparer.Ordinal)
+    {
+        "sourceColumnName", "targetPropertyId"
+    };
+
+    private static readonly HashSet<string> s_knownLakehouseTablePropertiesFields = new HashSet<string>(StringComparer.Ordinal)
+    {
+        "sourceType", "workspaceId", "itemId", "sourceTableName", "sourceSchema"
+    };
+
+    private static readonly HashSet<string> s_knownEventhouseTablePropertiesFields = new HashSet<string>(StringComparer.Ordinal)
+    {
+        "sourceType", "workspaceId", "itemId", "sourceTableName", "clusterUri", "databaseName"
+    };
+
+    private static readonly HashSet<string> s_knownRelationshipTypeDefinitionFields = new HashSet<string>(StringComparer.Ordinal)
+    {
+        "namespace", "id", "name", "namespaceType", "source", "target"
+    };
+
+    private static readonly HashSet<string> s_knownRelationshipSourceTargetFields = new HashSet<string>(StringComparer.Ordinal)
+    {
+        "entityTypeId"
+    };
+
+    private static readonly HashSet<string> s_knownRelationshipDataBindingFields = new HashSet<string>(StringComparer.Ordinal)
+    {
+        "id", "dataBindingTable", "sourceKeyRefBindings", "targetKeyRefBindings"
+    };
+
+    private static string SerializeEntityTypeDefinition(EntityType et)
+    {
+        var ms = new MemoryStream();
+        using var writer = new Utf8JsonWriter(ms);
+
+        writer.WriteStartObject();
+        writer.WriteString("id", et.Id.ToString(CultureInfo.InvariantCulture));
+        writer.WriteString("namespace", et.Namespace);
+        if (et.BaseEntityTypeId.HasValue)
         {
-            properties.Add(SerializeProperty(prop));
+            writer.WriteString("baseEntityTypeId", et.BaseEntityTypeId.Value.ToString(CultureInfo.InvariantCulture));
         }
 
-        var timeseriesProperties = new List<object>();
-        foreach (EntityTypeProperty prop in et.TimeSeriesProperties)
+        if (et.Name != null)
         {
-            timeseriesProperties.Add(SerializeProperty(prop));
+            writer.WriteString("name", et.Name);
         }
 
-        var entityIdParts = new List<string>();
+        writer.WriteStartArray("entityIdParts");
         foreach (long id in et.EntityIdParts)
         {
-            entityIdParts.Add(id.ToString(CultureInfo.InvariantCulture));
+            writer.WriteStringValue(id.ToString(CultureInfo.InvariantCulture));
         }
 
-        return new
+        writer.WriteEndArray();
+
+        if (et.DisplayNamePropertyId.HasValue)
         {
-            id = et.Id.ToString(CultureInfo.InvariantCulture),
-            @namespace = et.Namespace,
-            baseEntityTypeId = et.BaseEntityTypeId?.ToString(CultureInfo.InvariantCulture),
-            name = et.Name,
-            entityIdParts,
-            displayNamePropertyId = et.DisplayNamePropertyId?.ToString(CultureInfo.InvariantCulture),
-            namespaceType = et.NamespaceType,
-            visibility = et.Visibility,
-            properties,
-            timeseriesProperties
-        };
+            writer.WriteString("displayNamePropertyId", et.DisplayNamePropertyId.Value.ToString(CultureInfo.InvariantCulture));
+        }
+
+        writer.WriteString("namespaceType", et.NamespaceType);
+        if (et.Visibility != null)
+        {
+            writer.WriteString("visibility", et.Visibility);
+        }
+
+        writer.WriteStartArray("properties");
+        foreach (EntityTypeProperty prop in et.Properties)
+        {
+            WriteEntityTypePropertyToWriter(writer, prop);
+        }
+
+        writer.WriteEndArray();
+
+        writer.WriteStartArray("timeseriesProperties");
+        foreach (EntityTypeProperty prop in et.TimeSeriesProperties)
+        {
+            WriteEntityTypePropertyToWriter(writer, prop);
+        }
+
+        writer.WriteEndArray();
+
+        WriteUnknownPropertiesToWriter(writer, et.RawJson, s_knownEntityTypeDefinitionFields);
+
+        writer.WriteEndObject();
+        writer.Flush();
+        return Encoding.UTF8.GetString(ms.ToArray());
     }
 
-    private static object SerializeProperty(EntityTypeProperty prop)
+    private static void WriteEntityTypePropertyToWriter(Utf8JsonWriter writer, EntityTypeProperty prop)
     {
-        return new
+        writer.WriteStartObject();
+        writer.WriteString("id", prop.Id.ToString(CultureInfo.InvariantCulture));
+        if (prop.Name != null)
         {
-            id = prop.Id.ToString(CultureInfo.InvariantCulture),
-            name = prop.Name,
-            redefines = prop.Redefines?.ToString(CultureInfo.InvariantCulture),
-            baseTypeNamespaceType = prop.BaseTypeNamespaceType,
-            valueType = prop.ValueType?.ToString()
-        };
+            writer.WriteString("name", prop.Name);
+        }
+
+        if (prop.Redefines.HasValue)
+        {
+            writer.WriteString("redefines", prop.Redefines.Value.ToString(CultureInfo.InvariantCulture));
+        }
+
+        if (prop.BaseTypeNamespaceType != null)
+        {
+            writer.WriteString("baseTypeNamespaceType", prop.BaseTypeNamespaceType);
+        }
+
+        if (prop.ValueType != null)
+        {
+            writer.WriteString("valueType", prop.ValueType.ToString());
+        }
+
+        WriteUnknownPropertiesToWriter(writer, prop.RawJson, s_knownEntityTypePropertyFields);
+        writer.WriteEndObject();
     }
 
-    private static object SerializeDataBinding(DataBinding db)
+    private static string SerializeDataBinding(DataBinding db)
     {
-        var propertyBindings = new List<object>();
+        var ms = new MemoryStream();
+        using var writer = new Utf8JsonWriter(ms);
+
+        writer.WriteStartObject();
+        if (db.Id.HasValue)
+        {
+            writer.WriteString("id", db.Id.Value.ToString("D"));
+        }
+
+        writer.WritePropertyName("dataBindingConfiguration");
+        WriteDataBindingConfigToWriter(writer, db);
+
+        WriteUnknownPropertiesToWriter(writer, db.RawJson, s_knownDataBindingFields);
+
+        writer.WriteEndObject();
+        writer.Flush();
+        return Encoding.UTF8.GetString(ms.ToArray());
+    }
+
+    private static void WriteDataBindingConfigToWriter(Utf8JsonWriter writer, DataBinding db)
+    {
+        writer.WriteStartObject();
+        if (db.DataBindingType != null)
+        {
+            writer.WriteString("dataBindingType", db.DataBindingType.ToString());
+        }
+
+        if (db.TimestampColumnName != null)
+        {
+            writer.WriteString("timestampColumnName", db.TimestampColumnName);
+        }
+
+        writer.WriteStartArray("propertyBindings");
         foreach (PropertyBinding pb in db.PropertyBindings)
         {
-            propertyBindings.Add(new { sourceColumnName = pb.SourceColumnName, targetPropertyId = pb.TargetPropertyId });
+            WritePropertyBindingToWriter(writer, pb);
         }
 
-        object? sourceTableProps = db.SourceTableProperties switch
-        {
-            EventhouseTableProperties eh => new
-            {
-                sourceType = eh.SourceType,
-                workspaceId = eh.WorkspaceId?.ToString("D"),
-                itemId = eh.ItemId?.ToString("D"),
-                clusterUri = eh.ClusterUri,
-                databaseName = eh.DatabaseName,
-                sourceTableName = eh.SourceTableName
-            },
-            LakehouseTableProperties lh => new
-            {
-                sourceType = lh.SourceType,
-                workspaceId = lh.WorkspaceId?.ToString("D"),
-                itemId = lh.ItemId?.ToString("D"),
-                sourceTableName = lh.SourceTableName,
-                sourceSchema = lh.SourceSchema
-            },
-            _ => null
-        };
+        writer.WriteEndArray();
 
-        return new
+        if (db.SourceTableProperties != null)
         {
-            id = db.Id?.ToString("D"),
-            dataBindingConfiguration = new
+            writer.WritePropertyName("sourceTableProperties");
+            WriteDataSourcePropertiesToWriter(writer, db.SourceTableProperties);
+        }
+
+        WriteUnknownPropertiesToWriter(writer, db.ConfigRawJson, s_knownDataBindingConfigFields);
+        writer.WriteEndObject();
+    }
+
+    private static void WritePropertyBindingToWriter(Utf8JsonWriter writer, PropertyBinding pb)
+    {
+        writer.WriteStartObject();
+        if (pb.SourceColumnName != null)
+        {
+            writer.WriteString("sourceColumnName", pb.SourceColumnName);
+        }
+
+        if (pb.TargetPropertyId != null)
+        {
+            writer.WriteString("targetPropertyId", pb.TargetPropertyId);
+        }
+
+        WriteUnknownPropertiesToWriter(writer, pb.RawJson, s_knownPropertyBindingFields);
+        writer.WriteEndObject();
+    }
+
+    private static void WriteDataSourcePropertiesToWriter(Utf8JsonWriter writer, DataSourceProperties props)
+    {
+        writer.WriteStartObject();
+        switch (props)
+        {
+            case EventhouseTableProperties eh:
+                if (eh.SourceType != null)
+                {
+                    writer.WriteString("sourceType", eh.SourceType);
+                }
+
+                if (eh.WorkspaceId.HasValue)
+                {
+                    writer.WriteString("workspaceId", eh.WorkspaceId.Value.ToString("D"));
+                }
+
+                if (eh.ItemId.HasValue)
+                {
+                    writer.WriteString("itemId", eh.ItemId.Value.ToString("D"));
+                }
+
+                if (eh.ClusterUri != null)
+                {
+                    writer.WriteString("clusterUri", eh.ClusterUri);
+                }
+
+                if (eh.DatabaseName != null)
+                {
+                    writer.WriteString("databaseName", eh.DatabaseName);
+                }
+
+                if (eh.SourceTableName != null)
+                {
+                    writer.WriteString("sourceTableName", eh.SourceTableName);
+                }
+
+                WriteUnknownPropertiesToWriter(writer, props.RawJson, s_knownEventhouseTablePropertiesFields);
+                break;
+
+            case LakehouseTableProperties lh:
+                if (lh.SourceType != null)
+                {
+                    writer.WriteString("sourceType", lh.SourceType);
+                }
+
+                if (lh.WorkspaceId.HasValue)
+                {
+                    writer.WriteString("workspaceId", lh.WorkspaceId.Value.ToString("D"));
+                }
+
+                if (lh.ItemId.HasValue)
+                {
+                    writer.WriteString("itemId", lh.ItemId.Value.ToString("D"));
+                }
+
+                if (lh.SourceTableName != null)
+                {
+                    writer.WriteString("sourceTableName", lh.SourceTableName);
+                }
+
+                if (lh.SourceSchema != null)
+                {
+                    writer.WriteString("sourceSchema", lh.SourceSchema);
+                }
+
+                WriteUnknownPropertiesToWriter(writer, props.RawJson, s_knownLakehouseTablePropertiesFields);
+                break;
+        }
+
+        writer.WriteEndObject();
+    }
+
+    private static string SerializeRelationshipTypeDefinition(RelationshipType rt)
+    {
+        var ms = new MemoryStream();
+        using var writer = new Utf8JsonWriter(ms);
+
+        writer.WriteStartObject();
+        writer.WriteString("namespace", rt.Namespace);
+        writer.WriteString("id", rt.Id.ToString(CultureInfo.InvariantCulture));
+        if (rt.Name != null)
+        {
+            writer.WriteString("name", rt.Name);
+        }
+
+        writer.WriteString("namespaceType", rt.NamespaceType);
+
+        writer.WritePropertyName("source");
+        writer.WriteStartObject();
+        if (rt.SourceEntityTypeId.HasValue)
+        {
+            writer.WriteString("entityTypeId", rt.SourceEntityTypeId.Value.ToString(CultureInfo.InvariantCulture));
+        }
+
+        WriteUnknownPropertiesToWriter(writer, rt.SourceRawJson, s_knownRelationshipSourceTargetFields);
+        writer.WriteEndObject();
+
+        writer.WritePropertyName("target");
+        writer.WriteStartObject();
+        if (rt.TargetEntityTypeId.HasValue)
+        {
+            writer.WriteString("entityTypeId", rt.TargetEntityTypeId.Value.ToString(CultureInfo.InvariantCulture));
+        }
+
+        WriteUnknownPropertiesToWriter(writer, rt.TargetRawJson, s_knownRelationshipSourceTargetFields);
+        writer.WriteEndObject();
+
+        WriteUnknownPropertiesToWriter(writer, rt.RawJson, s_knownRelationshipTypeDefinitionFields);
+
+        writer.WriteEndObject();
+        writer.Flush();
+        return Encoding.UTF8.GetString(ms.ToArray());
+    }
+
+    private static string SerializeRelationshipDataBinding(RelationshipDataBinding rdb)
+    {
+        var ms = new MemoryStream();
+        using var writer = new Utf8JsonWriter(ms);
+
+        writer.WriteStartObject();
+        if (rdb.Id.HasValue)
+        {
+            writer.WriteString("id", rdb.Id.Value.ToString("D"));
+        }
+
+        if (rdb.DataSource != null)
+        {
+            writer.WritePropertyName("dataBindingTable");
+            writer.WriteStartObject();
+            if (rdb.DataSource.WorkspaceId.HasValue)
             {
-                dataBindingType = db.DataBindingType?.ToString(),
-                timestampColumnName = db.TimestampColumnName,
-                propertyBindings,
-                sourceTableProperties = sourceTableProps
+                writer.WriteString("workspaceId", rdb.DataSource.WorkspaceId.Value.ToString("D"));
             }
-        };
-    }
 
-    private static object SerializeRelationshipTypeDefinition(RelationshipType rt)
-    {
-        return new
-        {
-            @namespace = rt.Namespace,
-            id = rt.Id.ToString(CultureInfo.InvariantCulture),
-            name = rt.Name,
-            namespaceType = rt.NamespaceType,
-            source = new { entityTypeId = rt.SourceEntityTypeId?.ToString(CultureInfo.InvariantCulture) },
-            target = new { entityTypeId = rt.TargetEntityTypeId?.ToString(CultureInfo.InvariantCulture) }
-        };
-    }
+            if (rdb.DataSource.ItemId.HasValue)
+            {
+                writer.WriteString("itemId", rdb.DataSource.ItemId.Value.ToString("D"));
+            }
 
-    private static object SerializeRelationshipDataBinding(RelationshipDataBinding rdb)
-    {
-        var sourceKeyRefBindings = new List<object>();
+            if (rdb.DataSource.SourceTableName != null)
+            {
+                writer.WriteString("sourceTableName", rdb.DataSource.SourceTableName);
+            }
+
+            if (rdb.DataSource.SourceSchema != null)
+            {
+                writer.WriteString("sourceSchema", rdb.DataSource.SourceSchema);
+            }
+
+            if (rdb.DataSource.SourceType != null)
+            {
+                writer.WriteString("sourceType", rdb.DataSource.SourceType);
+            }
+
+            WriteUnknownPropertiesToWriter(writer, rdb.DataSource.RawJson, s_knownLakehouseTablePropertiesFields);
+            writer.WriteEndObject();
+        }
+
+        writer.WriteStartArray("sourceKeyRefBindings");
         foreach (PropertyBinding pb in rdb.SourceKeyBindings)
         {
-            sourceKeyRefBindings.Add(new { sourceColumnName = pb.SourceColumnName, targetPropertyId = pb.TargetPropertyId });
+            WritePropertyBindingToWriter(writer, pb);
         }
 
-        var targetKeyRefBindings = new List<object>();
+        writer.WriteEndArray();
+
+        writer.WriteStartArray("targetKeyRefBindings");
         foreach (PropertyBinding pb in rdb.TargetKeyBindings)
         {
-            targetKeyRefBindings.Add(new { sourceColumnName = pb.SourceColumnName, targetPropertyId = pb.TargetPropertyId });
+            WritePropertyBindingToWriter(writer, pb);
         }
 
-        object? dataBindingTable = rdb.DataSource != null
-            ? new
-            {
-                workspaceId = rdb.DataSource.WorkspaceId?.ToString("D"),
-                itemId = rdb.DataSource.ItemId?.ToString("D"),
-                sourceTableName = rdb.DataSource.SourceTableName,
-                sourceSchema = rdb.DataSource.SourceSchema,
-                sourceType = rdb.DataSource.SourceType
-            } as object
-            : null;
+        writer.WriteEndArray();
 
-        return new
+        WriteUnknownPropertiesToWriter(writer, rdb.RawJson, s_knownRelationshipDataBindingFields);
+
+        writer.WriteEndObject();
+        writer.Flush();
+        return Encoding.UTF8.GetString(ms.ToArray());
+    }
+
+    /// <summary>
+    /// Writes all properties from <paramref name="rawJson"/> whose names are NOT in
+    /// <paramref name="knownFields"/> to <paramref name="writer"/>. This preserves
+    /// service-added unknown properties during round-trips (prevents property shearing).
+    /// </summary>
+    private static void WriteUnknownPropertiesToWriter(Utf8JsonWriter writer, string? rawJson, HashSet<string> knownFields)
+    {
+        if (rawJson == null)
         {
-            id = rdb.Id?.ToString("D"),
-            dataBindingTable,
-            sourceKeyRefBindings,
-            targetKeyRefBindings
-        };
+            return;
+        }
+
+        using var doc = JsonDocument.Parse(rawJson);
+        if (doc.RootElement.ValueKind != JsonValueKind.Object)
+        {
+            return;
+        }
+
+        foreach (JsonProperty prop in doc.RootElement.EnumerateObject())
+        {
+            if (!knownFields.Contains(prop.Name))
+            {
+                prop.WriteTo(writer);
+            }
+        }
     }
 
     // ─── Helpers ──────────────────────────────────────────────────────────────
