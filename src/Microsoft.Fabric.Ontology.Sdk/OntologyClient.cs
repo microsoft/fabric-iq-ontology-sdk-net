@@ -2,7 +2,6 @@
 // Licensed under the MIT License.
 
 using System.Globalization;
-using System.IO;
 using System.Text;
 using System.Text.Json;
 using Azure;
@@ -54,14 +53,6 @@ public class OntologyClient
     private readonly TokenCredential _credential;
     private readonly OntologyClientOptions _options;
     private readonly FabricItemsClient _fabricClient;
-
-    private static readonly JsonSerializerOptions _jsonOptions = new()
-    {
-        PropertyNamingPolicy = JsonNamingPolicy.CamelCase,
-        PropertyNameCaseInsensitive = true,
-        DefaultIgnoreCondition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull,
-        WriteIndented = false
-    };
 
     /// <summary>
     /// Initializes a new instance of the <see cref="OntologyClient"/> class.
@@ -598,10 +589,10 @@ public class OntologyClient
 
         // .platform
         var platformObj = new { metadata = new { type = "Ontology", displayName = definition.DisplayName ?? string.Empty } };
-        fabricParts.Add(CreateFabricPart(".platform", JsonSerializer.Serialize(platformObj, _jsonOptions)));
+        fabricParts.Add(CreateFabricPart(".platform", JsonSerializer.Serialize(platformObj, OntologyJsonHelper.JsonOptions)));
 
         // definition.json (empty)
-        fabricParts.Add(CreateFabricPart("definition.json", JsonSerializer.Serialize(new object(), _jsonOptions)));
+        fabricParts.Add(CreateFabricPart("definition.json", JsonSerializer.Serialize(new object(), OntologyJsonHelper.JsonOptions)));
 
         // Entity types
         foreach (EntityType et in definition.EntityTypes)
@@ -731,7 +722,7 @@ public class OntologyClient
 
         if (e.TryGetProperty("id", out JsonElement idEl))
         {
-            long? parsedId = ParseBigIntId(idEl);
+            long? parsedId = OntologyJsonHelper.ParseBigIntId(idEl);
             if (parsedId.HasValue)
             {
                 entityType.Id = parsedId.Value;
@@ -760,19 +751,19 @@ public class OntologyClient
 
         if (e.TryGetProperty("baseEntityTypeId", out JsonElement baseEl) && baseEl.ValueKind != JsonValueKind.Null)
         {
-            entityType.BaseEntityTypeId = ParseBigIntId(baseEl);
+            entityType.BaseEntityTypeId = OntologyJsonHelper.ParseBigIntId(baseEl);
         }
 
         if (e.TryGetProperty("displayNamePropertyId", out JsonElement dnpEl))
         {
-            entityType.DisplayNamePropertyId = ParseBigIntId(dnpEl);
+            entityType.DisplayNamePropertyId = OntologyJsonHelper.ParseBigIntId(dnpEl);
         }
 
         if (e.TryGetProperty("entityIdParts", out JsonElement eipEl))
         {
             foreach (JsonElement part in eipEl.EnumerateArray())
             {
-                long? val = ParseBigIntId(part);
+                long? val = OntologyJsonHelper.ParseBigIntId(part);
                 if (val.HasValue)
                 {
                     entityType.EntityIdParts.Add(val.Value);
@@ -806,7 +797,7 @@ public class OntologyClient
 
         if (e.TryGetProperty("id", out JsonElement idEl))
         {
-            long? parsedId = ParseBigIntId(idEl);
+            long? parsedId = OntologyJsonHelper.ParseBigIntId(idEl);
             if (parsedId.HasValue)
             {
                 prop.Id = parsedId.Value;
@@ -829,7 +820,7 @@ public class OntologyClient
 
         if (e.TryGetProperty("redefines", out JsonElement redEl) && redEl.ValueKind != JsonValueKind.Null)
         {
-            long? redefinesId = ParseBigIntId(redEl);
+            long? redefinesId = OntologyJsonHelper.ParseBigIntId(redEl);
             if (redefinesId.HasValue)
             {
                 prop.Redefines = redefinesId.Value;
@@ -906,7 +897,7 @@ public class OntologyClient
 
         if (e.TryGetProperty("id", out JsonElement idEl))
         {
-            long? parsedId = ParseBigIntId(idEl);
+            long? parsedId = OntologyJsonHelper.ParseBigIntId(idEl);
             if (parsedId.HasValue)
             {
                 relType.Id = parsedId.Value;
@@ -933,7 +924,7 @@ public class OntologyClient
             relType.SourceRawJson = sourceEndpointEl.GetRawText();
             if (sourceEndpointEl.TryGetProperty("entityTypeId", out JsonElement entityTypeIdEl))
             {
-                relType.SourceEntityTypeId = ParseBigIntId(entityTypeIdEl);
+                relType.SourceEntityTypeId = OntologyJsonHelper.ParseBigIntId(entityTypeIdEl);
             }
         }
 
@@ -942,7 +933,7 @@ public class OntologyClient
             relType.TargetRawJson = tgtEl.GetRawText();
             if (tgtEl.TryGetProperty("entityTypeId", out JsonElement tgtIdEl))
             {
-                relType.TargetEntityTypeId = ParseBigIntId(tgtIdEl);
+                relType.TargetEntityTypeId = OntologyJsonHelper.ParseBigIntId(tgtIdEl);
             }
         }
 
@@ -1159,8 +1150,8 @@ public class OntologyClient
 
     private static string SerializeEntityTypeDefinition(EntityType et)
     {
-        JsonElement properties = BuildJsonArray(et.Properties, SerializeEntityTypeProperty);
-        JsonElement timeseriesProperties = BuildJsonArray(et.TimeSeriesProperties, SerializeEntityTypeProperty);
+        JsonElement properties = OntologyJsonHelper.BuildJsonArray(et.Properties, SerializeEntityTypeProperty);
+        JsonElement timeseriesProperties = OntologyJsonHelper.BuildJsonArray(et.TimeSeriesProperties, SerializeEntityTypeProperty);
 
         var entityIdParts = new List<string>();
         foreach (long id in et.EntityIdParts)
@@ -1182,7 +1173,7 @@ public class OntologyClient
             timeseriesProperties
         };
 
-        return MergeWithRaw(knownModel, et.RawJson, _knownEntityTypeDefinitionFields);
+        return OntologyJsonHelper.MergeWithRaw(knownModel, et.RawJson, _knownEntityTypeDefinitionFields);
     }
 
     private static string SerializeEntityTypeProperty(EntityTypeProperty prop)
@@ -1196,12 +1187,12 @@ public class OntologyClient
             valueType = prop.ValueType?.ToString()
         };
 
-        return MergeWithRaw(knownModel, prop.RawJson, _knownEntityTypePropertyFields);
+        return OntologyJsonHelper.MergeWithRaw(knownModel, prop.RawJson, _knownEntityTypePropertyFields);
     }
 
     private static string SerializeDataBinding(DataBinding db)
     {
-        JsonElement propertyBindings = BuildJsonArray(db.PropertyBindings, SerializePropertyBinding);
+        JsonElement propertyBindings = OntologyJsonHelper.BuildJsonArray(db.PropertyBindings, SerializePropertyBinding);
 
         object? sourceTablePropertiesEl = null;
         if (db.SourceTableProperties != null)
@@ -1219,7 +1210,7 @@ public class OntologyClient
         };
 
         JsonElement configEl;
-        using (var configDoc = JsonDocument.Parse(MergeWithRaw(configKnownModel, db.ConfigRawJson, _knownDataBindingConfigFields)))
+        using (var configDoc = JsonDocument.Parse(OntologyJsonHelper.MergeWithRaw(configKnownModel, db.ConfigRawJson, _knownDataBindingConfigFields)))
         {
             configEl = configDoc.RootElement.Clone();
         }
@@ -1230,7 +1221,7 @@ public class OntologyClient
             dataBindingConfiguration = configEl
         };
 
-        return MergeWithRaw(knownModel, db.RawJson, _knownDataBindingFields);
+        return OntologyJsonHelper.MergeWithRaw(knownModel, db.RawJson, _knownDataBindingFields);
     }
 
     private static string SerializePropertyBinding(PropertyBinding pb)
@@ -1241,7 +1232,7 @@ public class OntologyClient
             targetPropertyId = pb.TargetPropertyId
         };
 
-        return MergeWithRaw(knownModel, pb.RawJson, _knownPropertyBindingFields);
+        return OntologyJsonHelper.MergeWithRaw(knownModel, pb.RawJson, _knownPropertyBindingFields);
     }
 
     private static string SerializeDataSourceProperties(DataSourceProperties props)
@@ -1258,7 +1249,7 @@ public class OntologyClient
                     databaseName = eh.DatabaseName,
                     sourceTableName = eh.SourceTableName
                 };
-                return MergeWithRaw(ehModel, props.RawJson, _knownEventhouseTablePropertiesFields);
+                return OntologyJsonHelper.MergeWithRaw(ehModel, props.RawJson, _knownEventhouseTablePropertiesFields);
 
             case LakehouseTableProperties lh:
                 var lhModel = new
@@ -1269,7 +1260,7 @@ public class OntologyClient
                     sourceTableName = lh.SourceTableName,
                     sourceSchema = lh.SourceSchema
                 };
-                return MergeWithRaw(lhModel, props.RawJson, _knownLakehouseTablePropertiesFields);
+                return OntologyJsonHelper.MergeWithRaw(lhModel, props.RawJson, _knownLakehouseTablePropertiesFields);
 
             default:
                 return "{}";
@@ -1279,7 +1270,7 @@ public class OntologyClient
     private static string SerializeRelationshipTypeDefinition(RelationshipType rt)
     {
         JsonElement sourceEl;
-        using (var srcDoc = JsonDocument.Parse(MergeWithRaw(
+        using (var srcDoc = JsonDocument.Parse(OntologyJsonHelper.MergeWithRaw(
             new { entityTypeId = rt.SourceEntityTypeId?.ToString(CultureInfo.InvariantCulture) },
             rt.SourceRawJson,
             _knownRelationshipSourceTargetFields)))
@@ -1288,7 +1279,7 @@ public class OntologyClient
         }
 
         JsonElement targetEl;
-        using (var tgtDoc = JsonDocument.Parse(MergeWithRaw(
+        using (var tgtDoc = JsonDocument.Parse(OntologyJsonHelper.MergeWithRaw(
             new { entityTypeId = rt.TargetEntityTypeId?.ToString(CultureInfo.InvariantCulture) },
             rt.TargetRawJson,
             _knownRelationshipSourceTargetFields)))
@@ -1306,13 +1297,13 @@ public class OntologyClient
             target = targetEl
         };
 
-        return MergeWithRaw(knownModel, rt.RawJson, _knownRelationshipTypeDefinitionFields);
+        return OntologyJsonHelper.MergeWithRaw(knownModel, rt.RawJson, _knownRelationshipTypeDefinitionFields);
     }
 
     private static string SerializeRelationshipDataBinding(RelationshipDataBinding rdb)
     {
-        JsonElement sourceKeyRefBindings = BuildJsonArray(rdb.SourceKeyBindings, SerializePropertyBinding);
-        JsonElement targetKeyRefBindings = BuildJsonArray(rdb.TargetKeyBindings, SerializePropertyBinding);
+        JsonElement sourceKeyRefBindings = OntologyJsonHelper.BuildJsonArray(rdb.SourceKeyBindings, SerializePropertyBinding);
+        JsonElement targetKeyRefBindings = OntologyJsonHelper.BuildJsonArray(rdb.TargetKeyBindings, SerializePropertyBinding);
 
         object? dataBindingTableEl = null;
         if (rdb.DataSource != null)
@@ -1325,7 +1316,7 @@ public class OntologyClient
                 sourceSchema = rdb.DataSource.SourceSchema,
                 sourceType = rdb.DataSource.SourceType
             };
-            using var tableDoc = JsonDocument.Parse(MergeWithRaw(lhModel, rdb.DataSource.RawJson, _knownLakehouseTablePropertiesFields));
+            using var tableDoc = JsonDocument.Parse(OntologyJsonHelper.MergeWithRaw(lhModel, rdb.DataSource.RawJson, _knownLakehouseTablePropertiesFields));
             dataBindingTableEl = tableDoc.RootElement.Clone();
         }
 
@@ -1337,77 +1328,7 @@ public class OntologyClient
             targetKeyRefBindings
         };
 
-        return MergeWithRaw(knownModel, rdb.RawJson, _knownRelationshipDataBindingFields);
-    }
-
-    /// <summary>
-    /// Serializes each item in <paramref name="items"/> to a JSON string using
-    /// <paramref name="serializeItem"/>, concatenates the results into a single JSON array,
-    /// and returns the array as a <see cref="JsonElement"/>. Parsing once for the whole array
-    /// is more efficient than parsing and cloning one document per item.
-    /// </summary>
-    private static JsonElement BuildJsonArray<T>(IList<T> items, Func<T, string> serializeItem)
-    {
-        var sb = new StringBuilder("[");
-        for (int i = 0; i < items.Count; i++)
-        {
-            if (i > 0)
-            {
-                sb.Append(',');
-            }
-
-            sb.Append(serializeItem(items[i]));
-        }
-
-        sb.Append(']');
-        using var doc = JsonDocument.Parse(sb.ToString());
-        return doc.RootElement.Clone();
-    }
-
-    /// <summary>
-    /// Serializes <paramref name="knownModel"/> to JSON, then appends any properties from
-    /// <paramref name="rawJson"/> whose names are NOT in <paramref name="knownFields"/>.
-    /// This preserves service-added unknown properties during round-trips (prevents property shearing).
-    /// </summary>
-    private static string MergeWithRaw(object knownModel, string? rawJson, HashSet<string> knownFields)
-    {
-        string modelJson = JsonSerializer.Serialize(knownModel, _jsonOptions);
-
-        if (rawJson == null)
-        {
-            return modelJson;
-        }
-
-        var ms = new MemoryStream();
-        using var writer = new Utf8JsonWriter(ms);
-
-        writer.WriteStartObject();
-
-        using (var modelDoc = JsonDocument.Parse(modelJson))
-        {
-            foreach (JsonProperty prop in modelDoc.RootElement.EnumerateObject())
-            {
-                prop.WriteTo(writer);
-            }
-        }
-
-        using (var rawDoc = JsonDocument.Parse(rawJson))
-        {
-            if (rawDoc.RootElement.ValueKind == JsonValueKind.Object)
-            {
-                foreach (JsonProperty prop in rawDoc.RootElement.EnumerateObject())
-                {
-                    if (!knownFields.Contains(prop.Name))
-                    {
-                        prop.WriteTo(writer);
-                    }
-                }
-            }
-        }
-
-        writer.WriteEndObject();
-        writer.Flush();
-        return Encoding.UTF8.GetString(ms.ToArray());
+        return OntologyJsonHelper.MergeWithRaw(knownModel, rdb.RawJson, _knownRelationshipDataBindingFields);
     }
 
     // ─── Helpers ──────────────────────────────────────────────────────────────
@@ -1435,26 +1356,6 @@ public class OntologyClient
         int start = prefix.Length;
         int end = path.IndexOf(suffix, start, StringComparison.Ordinal);
         return end >= 0 ? path.Substring(start, end - start) : string.Empty;
-    }
-
-    /// <summary>
-    /// Parse a BigInt ID from a JSON element that might be a string or a number.
-    /// </summary>
-    private static long? ParseBigIntId(JsonElement element)
-    {
-        if (element.ValueKind == JsonValueKind.Number)
-        {
-            return element.GetInt64();
-        }
-        if (element.ValueKind == JsonValueKind.String)
-        {
-            string? str = element.GetString();
-            if (str != null && long.TryParse(str, out long val))
-            {
-                return val;
-            }
-        }
-        return null;
     }
 
     private static void ValidateRequiredParameter(string value, string paramName)
