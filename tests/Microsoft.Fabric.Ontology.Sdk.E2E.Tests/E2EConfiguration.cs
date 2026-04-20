@@ -6,7 +6,7 @@ namespace Microsoft.Fabric.Ontology.Sdk.E2E.Tests;
 
 internal sealed class E2EConfiguration
 {
-    private const string DefaultEndpoint = "https://api.fabric.microsoft.com/v1";
+    private const string DefaultEndpoint = "https://api.fabric.microsoft.com";
     private const string DefaultScope = "https://api.fabric.microsoft.com/.default";
     private const string PlaybackWorkspaceId = "00000000-0000-0000-0000-000000000000";
 
@@ -38,7 +38,7 @@ internal sealed class E2EConfiguration
         return new E2EConfiguration
         {
             WorkspaceId = workspaceId,
-            Endpoint = EnsureV1BaseEndpoint(endpoint),
+            Endpoint = endpoint.TrimEnd('/'),
             Scope = scope,
             IncludeDefinitionOnCreate = ReadBooleanParameter("IncludeDefinitionOnCreate", defaultValue: true),
             ExistingOntologyId = TestContext.Parameters.Get("ExistingOntologyId", default(string))
@@ -102,19 +102,6 @@ internal sealed class E2EConfiguration
         }
 
         return "DefaultAzureCredential";
-    }
-
-    private static string EnsureV1BaseEndpoint(string endpoint)
-    {
-        var uri = new Uri(endpoint);
-        var path = uri.AbsolutePath.TrimEnd('/');
-        if (string.IsNullOrWhiteSpace(path))
-        {
-            var builder = new UriBuilder(uri) { Path = "v1" };
-            return builder.Uri.ToString().TrimEnd('/');
-        }
-
-        return endpoint.TrimEnd('/');
     }
 
     private static bool ReadBooleanParameter(string name, bool defaultValue)

@@ -47,6 +47,30 @@ public class OntologyClientTests
         Assert.That(mockClient.Object.Endpoint, Is.EqualTo(expectedUri));
     }
 
+    [Test]
+    public void FabricApiVersion_Matches_Package_LatestVersion()
+    {
+        // This test is a canary for maintainers: if Microsoft.Fabric.Api introduces a new
+        // LatestVersion (e.g. V2), OntologyClient.FabricApiVersion must be updated to match.
+        // The test derives the expected version string from the package's ServiceVersion enum
+        // by reading the internal Version property via reflection (same convention the package
+        // uses internally: enum name lowercased, e.g. V1 → "v1").
+        var optType = typeof(Microsoft.Fabric.Api.Ontology.OntologyClientOptions);
+        var versionProp = optType.GetProperty(
+            "Version",
+            System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance);
+        var packageVersion = versionProp?.GetValue(new Microsoft.Fabric.Api.Ontology.OntologyClientOptions()) as string;
+
+        Assert.That(packageVersion, Is.Not.Null.And.Not.Empty,
+            "Could not read OntologyClientOptions.Version via reflection. " +
+            "If the internal property was renamed, verify OntologyClient.FabricApiVersion manually.");
+
+        Assert.That(OntologyClient.FabricApiVersion, Is.EqualTo(packageVersion),
+            $"OntologyClient.FabricApiVersion ('{OntologyClient.FabricApiVersion}') does not match the " +
+            $"package's current LatestVersion ('{packageVersion}'). " +
+            "Update the FabricApiVersion constant in OntologyClient.cs to match the new version.");
+    }
+
     // ─── Async mocking tests ────────────────────────────────────────────
 
     [Test]
