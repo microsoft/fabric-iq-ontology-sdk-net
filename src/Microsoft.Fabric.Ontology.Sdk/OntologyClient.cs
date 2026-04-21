@@ -141,6 +141,10 @@ public class OntologyClient
             }
         }
 
+        // Strip Retry-After headers so Azure.Core's LRO poller does not honour the spurious
+        // 20-second delay that the Fabric backend always emits on the first async response.
+        fabricOptions.AddPolicy(new SkipRetryAfterDelayPolicy(), HttpPipelinePosition.PerRetry);
+
         return fabricOptions;
     }
 
