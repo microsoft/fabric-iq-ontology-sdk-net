@@ -703,11 +703,11 @@ public class OntologyClient
         using var doc = JsonDocument.Parse(json);
         JsonElement root = doc.RootElement;
 
-        if (root.TryGetProperty("metadata", out JsonElement metadata))
+        if (root.TryGetProperty("metadata", out JsonElement metadataElement))
         {
-            if (metadata.TryGetProperty("displayName", out JsonElement dn))
+            if (metadataElement.TryGetProperty("displayName", out JsonElement displayNameElement))
             {
-                definition.DisplayName = dn.GetString();
+                definition.DisplayName = displayNameElement.GetString();
             }
         }
     }
@@ -715,53 +715,53 @@ public class OntologyClient
     private static EntityType DeserializeEntityType(string json)
     {
         using var doc = JsonDocument.Parse(json);
-        JsonElement e = doc.RootElement;
+        JsonElement root = doc.RootElement;
 
         var entityType = new EntityType();
         entityType.RawJson = json;
 
-        if (e.TryGetProperty("id", out JsonElement idEl))
+        if (root.TryGetProperty("id", out JsonElement idElement))
         {
-            long? parsedId = OntologyJsonHelper.ParseBigIntId(idEl);
+            long? parsedId = OntologyJsonHelper.ParseBigIntId(idElement);
             if (parsedId.HasValue)
             {
                 entityType.Id = parsedId.Value;
             }
         }
 
-        if (e.TryGetProperty("name", out JsonElement nameEl))
+        if (root.TryGetProperty("name", out JsonElement nameElement))
         {
-            entityType.Name = nameEl.GetString();
+            entityType.Name = nameElement.GetString();
         }
 
-        if (e.TryGetProperty("namespace", out JsonElement nsEl))
+        if (root.TryGetProperty("namespace", out JsonElement namespaceElement))
         {
-            entityType.Namespace = nsEl.GetString() ?? "usertypes";
+            entityType.Namespace = namespaceElement.GetString() ?? "usertypes";
         }
 
-        if (e.TryGetProperty("namespaceType", out JsonElement nstEl))
+        if (root.TryGetProperty("namespaceType", out JsonElement namespaceTypeElement))
         {
-            entityType.NamespaceType = nstEl.GetString() ?? "Custom";
+            entityType.NamespaceType = namespaceTypeElement.GetString() ?? "Custom";
         }
 
-        if (e.TryGetProperty("visibility", out JsonElement visEl))
+        if (root.TryGetProperty("visibility", out JsonElement visibilityElement))
         {
-            entityType.Visibility = visEl.GetString();
+            entityType.Visibility = visibilityElement.GetString();
         }
 
-        if (e.TryGetProperty("baseEntityTypeId", out JsonElement baseEl) && baseEl.ValueKind != JsonValueKind.Null)
+        if (root.TryGetProperty("baseEntityTypeId", out JsonElement baseEntityTypeIdElement) && baseEntityTypeIdElement.ValueKind != JsonValueKind.Null)
         {
-            entityType.BaseEntityTypeId = OntologyJsonHelper.ParseBigIntId(baseEl);
+            entityType.BaseEntityTypeId = OntologyJsonHelper.ParseBigIntId(baseEntityTypeIdElement);
         }
 
-        if (e.TryGetProperty("displayNamePropertyId", out JsonElement dnpEl))
+        if (root.TryGetProperty("displayNamePropertyId", out JsonElement displayNamePropertyIdElement))
         {
-            entityType.DisplayNamePropertyId = OntologyJsonHelper.ParseBigIntId(dnpEl);
+            entityType.DisplayNamePropertyId = OntologyJsonHelper.ParseBigIntId(displayNamePropertyIdElement);
         }
 
-        if (e.TryGetProperty("entityIdParts", out JsonElement eipEl))
+        if (root.TryGetProperty("entityIdParts", out JsonElement entityIdPartsElement))
         {
-            foreach (JsonElement part in eipEl.EnumerateArray())
+            foreach (JsonElement part in entityIdPartsElement.EnumerateArray())
             {
                 long? val = OntologyJsonHelper.ParseBigIntId(part);
                 if (val.HasValue)
@@ -771,65 +771,65 @@ public class OntologyClient
             }
         }
 
-        if (e.TryGetProperty("properties", out JsonElement propsEl))
+        if (root.TryGetProperty("properties", out JsonElement propertiesElement))
         {
-            foreach (JsonElement propEl in propsEl.EnumerateArray())
+            foreach (JsonElement propertyElement in propertiesElement.EnumerateArray())
             {
-                entityType.Properties.Add(DeserializeEntityTypeProperty(propEl));
+                entityType.Properties.Add(DeserializeEntityTypeProperty(propertyElement));
             }
         }
 
-        if (e.TryGetProperty("timeseriesProperties", out JsonElement tsPropsEl))
+        if (root.TryGetProperty("timeseriesProperties", out JsonElement timeseriesPropertiesElement))
         {
-            foreach (JsonElement propEl in tsPropsEl.EnumerateArray())
+            foreach (JsonElement propertyElement in timeseriesPropertiesElement.EnumerateArray())
             {
-                entityType.TimeSeriesProperties.Add(DeserializeEntityTypeProperty(propEl));
+                entityType.TimeSeriesProperties.Add(DeserializeEntityTypeProperty(propertyElement));
             }
         }
 
         return entityType;
     }
 
-    private static EntityTypeProperty DeserializeEntityTypeProperty(JsonElement e)
+    private static EntityTypeProperty DeserializeEntityTypeProperty(JsonElement element)
     {
         var prop = new EntityTypeProperty();
-        prop.RawJson = e.GetRawText();
+        prop.RawJson = element.GetRawText();
 
-        if (e.TryGetProperty("id", out JsonElement idEl))
+        if (element.TryGetProperty("id", out JsonElement idElement))
         {
-            long? parsedId = OntologyJsonHelper.ParseBigIntId(idEl);
+            long? parsedId = OntologyJsonHelper.ParseBigIntId(idElement);
             if (parsedId.HasValue)
             {
                 prop.Id = parsedId.Value;
             }
         }
 
-        if (e.TryGetProperty("name", out JsonElement nameEl))
+        if (element.TryGetProperty("name", out JsonElement nameElement))
         {
-            prop.Name = nameEl.GetString();
+            prop.Name = nameElement.GetString();
         }
 
-        if (e.TryGetProperty("valueType", out JsonElement vtEl))
+        if (element.TryGetProperty("valueType", out JsonElement valueTypeElement))
         {
-            string? vt = vtEl.GetString();
-            if (vt != null)
+            string? valueType = valueTypeElement.GetString();
+            if (valueType != null)
             {
-                prop.ValueType = new PropertyValueType(vt);
+                prop.ValueType = new PropertyValueType(valueType);
             }
         }
 
-        if (e.TryGetProperty("redefines", out JsonElement redEl) && redEl.ValueKind != JsonValueKind.Null)
+        if (element.TryGetProperty("redefines", out JsonElement redefinesElement) && redefinesElement.ValueKind != JsonValueKind.Null)
         {
-            long? redefinesId = OntologyJsonHelper.ParseBigIntId(redEl);
+            long? redefinesId = OntologyJsonHelper.ParseBigIntId(redefinesElement);
             if (redefinesId.HasValue)
             {
                 prop.Redefines = redefinesId.Value;
             }
         }
 
-        if (e.TryGetProperty("baseTypeNamespaceType", out JsonElement btnstEl) && btnstEl.ValueKind != JsonValueKind.Null)
+        if (element.TryGetProperty("baseTypeNamespaceType", out JsonElement baseTypeNamespaceTypeElement) && baseTypeNamespaceTypeElement.ValueKind != JsonValueKind.Null)
         {
-            prop.BaseTypeNamespaceType = btnstEl.GetString();
+            prop.BaseTypeNamespaceType = baseTypeNamespaceTypeElement.GetString();
         }
 
         return prop;
@@ -838,49 +838,49 @@ public class OntologyClient
     private static DataBinding DeserializeDataBinding(string json)
     {
         using var doc = JsonDocument.Parse(json);
-        JsonElement e = doc.RootElement;
+        JsonElement root = doc.RootElement;
 
         var binding = new DataBinding();
         binding.RawJson = json;
 
-        if (e.TryGetProperty("id", out JsonElement idEl))
+        if (root.TryGetProperty("id", out JsonElement idElement))
         {
-            string? idStr = idEl.GetString();
+            string? idStr = idElement.GetString();
             if (idStr != null && Guid.TryParse(idStr, out Guid guid))
             {
                 binding.Id = guid;
             }
         }
 
-        if (e.TryGetProperty("dataBindingConfiguration", out JsonElement configEl))
+        if (root.TryGetProperty("dataBindingConfiguration", out JsonElement dataBindingConfigElement))
         {
-            binding.ConfigRawJson = configEl.GetRawText();
+            binding.ConfigRawJson = dataBindingConfigElement.GetRawText();
 
-            if (configEl.TryGetProperty("dataBindingType", out JsonElement dbtEl))
+            if (dataBindingConfigElement.TryGetProperty("dataBindingType", out JsonElement dataBindingTypeElement))
             {
-                string? dbt = dbtEl.GetString();
-                if (dbt != null)
+                string? dataBindingType = dataBindingTypeElement.GetString();
+                if (dataBindingType != null)
                 {
-                    binding.DataBindingType = new DataBindingType(dbt);
+                    binding.DataBindingType = new DataBindingType(dataBindingType);
                 }
             }
 
-            if (configEl.TryGetProperty("timestampColumnName", out JsonElement tscnEl))
+            if (dataBindingConfigElement.TryGetProperty("timestampColumnName", out JsonElement timestampColumnNameElement))
             {
-                binding.TimestampColumnName = tscnEl.GetString();
+                binding.TimestampColumnName = timestampColumnNameElement.GetString();
             }
 
-            if (configEl.TryGetProperty("propertyBindings", out JsonElement pbsEl))
+            if (dataBindingConfigElement.TryGetProperty("propertyBindings", out JsonElement propertyBindingsElement))
             {
-                foreach (JsonElement pbEl in pbsEl.EnumerateArray())
+                foreach (JsonElement propertyBindingElement in propertyBindingsElement.EnumerateArray())
                 {
-                    binding.PropertyBindings.Add(DeserializePropertyBinding(pbEl));
+                    binding.PropertyBindings.Add(DeserializePropertyBinding(propertyBindingElement));
                 }
             }
 
-            if (configEl.TryGetProperty("sourceTableProperties", out JsonElement stpEl))
+            if (dataBindingConfigElement.TryGetProperty("sourceTableProperties", out JsonElement sourceTablePropertiesElement))
             {
-                binding.SourceTableProperties = DeserializeDataSourceProperties(stpEl);
+                binding.SourceTableProperties = DeserializeDataSourceProperties(sourceTablePropertiesElement);
             }
         }
 
@@ -890,50 +890,50 @@ public class OntologyClient
     private static RelationshipType DeserializeRelationshipType(string json)
     {
         using var doc = JsonDocument.Parse(json);
-        JsonElement e = doc.RootElement;
+        JsonElement root = doc.RootElement;
 
         var relType = new RelationshipType();
         relType.RawJson = json;
 
-        if (e.TryGetProperty("id", out JsonElement idEl))
+        if (root.TryGetProperty("id", out JsonElement idElement))
         {
-            long? parsedId = OntologyJsonHelper.ParseBigIntId(idEl);
+            long? parsedId = OntologyJsonHelper.ParseBigIntId(idElement);
             if (parsedId.HasValue)
             {
                 relType.Id = parsedId.Value;
             }
         }
 
-        if (e.TryGetProperty("name", out JsonElement nameEl))
+        if (root.TryGetProperty("name", out JsonElement nameElement))
         {
-            relType.Name = nameEl.GetString();
+            relType.Name = nameElement.GetString();
         }
 
-        if (e.TryGetProperty("namespace", out JsonElement nsEl))
+        if (root.TryGetProperty("namespace", out JsonElement namespaceElement))
         {
-            relType.Namespace = nsEl.GetString() ?? "usertypes";
+            relType.Namespace = namespaceElement.GetString() ?? "usertypes";
         }
 
-        if (e.TryGetProperty("namespaceType", out JsonElement nstEl))
+        if (root.TryGetProperty("namespaceType", out JsonElement namespaceTypeElement))
         {
-            relType.NamespaceType = nstEl.GetString() ?? "Custom";
+            relType.NamespaceType = namespaceTypeElement.GetString() ?? "Custom";
         }
 
-        if (e.TryGetProperty("source", out JsonElement sourceEndpointEl) && sourceEndpointEl.ValueKind == JsonValueKind.Object)
+        if (root.TryGetProperty("source", out JsonElement sourceEndpointElement) && sourceEndpointElement.ValueKind == JsonValueKind.Object)
         {
-            relType.SourceRawJson = sourceEndpointEl.GetRawText();
-            if (sourceEndpointEl.TryGetProperty("entityTypeId", out JsonElement entityTypeIdEl))
+            relType.SourceRawJson = sourceEndpointElement.GetRawText();
+            if (sourceEndpointElement.TryGetProperty("entityTypeId", out JsonElement entityTypeIdElement))
             {
-                relType.SourceEntityTypeId = OntologyJsonHelper.ParseBigIntId(entityTypeIdEl);
+                relType.SourceEntityTypeId = OntologyJsonHelper.ParseBigIntId(entityTypeIdElement);
             }
         }
 
-        if (e.TryGetProperty("target", out JsonElement tgtEl) && tgtEl.ValueKind == JsonValueKind.Object)
+        if (root.TryGetProperty("target", out JsonElement targetEndpointElement) && targetEndpointElement.ValueKind == JsonValueKind.Object)
         {
-            relType.TargetRawJson = tgtEl.GetRawText();
-            if (tgtEl.TryGetProperty("entityTypeId", out JsonElement tgtIdEl))
+            relType.TargetRawJson = targetEndpointElement.GetRawText();
+            if (targetEndpointElement.TryGetProperty("entityTypeId", out JsonElement targetEntityTypeIdElement))
             {
-                relType.TargetEntityTypeId = OntologyJsonHelper.ParseBigIntId(tgtIdEl);
+                relType.TargetEntityTypeId = OntologyJsonHelper.ParseBigIntId(targetEntityTypeIdElement);
             }
         }
 
@@ -943,151 +943,151 @@ public class OntologyClient
     private static RelationshipDataBinding DeserializeRelationshipDataBinding(string json)
     {
         using var doc = JsonDocument.Parse(json);
-        JsonElement e = doc.RootElement;
+        JsonElement root = doc.RootElement;
 
         var binding = new RelationshipDataBinding();
         binding.RawJson = json;
 
-        if (e.TryGetProperty("id", out JsonElement idEl))
+        if (root.TryGetProperty("id", out JsonElement idElement))
         {
-            string? idStr = idEl.GetString();
+            string? idStr = idElement.GetString();
             if (idStr != null && Guid.TryParse(idStr, out Guid guid))
             {
                 binding.Id = guid;
             }
         }
 
-        if (e.TryGetProperty("dataBindingTable", out JsonElement dbtEl))
+        if (root.TryGetProperty("dataBindingTable", out JsonElement dataBindingTableElement))
         {
-            binding.DataSource = DeserializeLakehouseTableProperties(dbtEl);
+            binding.DataSource = DeserializeLakehouseTableProperties(dataBindingTableElement);
         }
 
-        if (e.TryGetProperty("sourceKeyRefBindings", out JsonElement skrbEl))
+        if (root.TryGetProperty("sourceKeyRefBindings", out JsonElement sourceKeyRefBindingsElement))
         {
-            foreach (JsonElement pbEl in skrbEl.EnumerateArray())
+            foreach (JsonElement propertyBindingElement in sourceKeyRefBindingsElement.EnumerateArray())
             {
-                binding.SourceKeyBindings.Add(DeserializePropertyBinding(pbEl));
+                binding.SourceKeyBindings.Add(DeserializePropertyBinding(propertyBindingElement));
             }
         }
 
-        if (e.TryGetProperty("targetKeyRefBindings", out JsonElement tkrbEl))
+        if (root.TryGetProperty("targetKeyRefBindings", out JsonElement targetKeyRefBindingsElement))
         {
-            foreach (JsonElement pbEl in tkrbEl.EnumerateArray())
+            foreach (JsonElement propertyBindingElement in targetKeyRefBindingsElement.EnumerateArray())
             {
-                binding.TargetKeyBindings.Add(DeserializePropertyBinding(pbEl));
+                binding.TargetKeyBindings.Add(DeserializePropertyBinding(propertyBindingElement));
             }
         }
 
         return binding;
     }
 
-    private static PropertyBinding DeserializePropertyBinding(JsonElement e)
+    private static PropertyBinding DeserializePropertyBinding(JsonElement element)
     {
         var pb = new PropertyBinding();
-        pb.RawJson = e.GetRawText();
+        pb.RawJson = element.GetRawText();
 
-        if (e.TryGetProperty("sourceColumnName", out JsonElement scnEl))
+        if (element.TryGetProperty("sourceColumnName", out JsonElement sourceColumnNameElement))
         {
-            pb.SourceColumnName = scnEl.GetString();
+            pb.SourceColumnName = sourceColumnNameElement.GetString();
         }
 
-        if (e.TryGetProperty("targetPropertyId", out JsonElement tpiEl))
+        if (element.TryGetProperty("targetPropertyId", out JsonElement targetPropertyIdElement))
         {
-            pb.TargetPropertyId = tpiEl.GetString();
+            pb.TargetPropertyId = targetPropertyIdElement.GetString();
         }
 
         return pb;
     }
 
-    private static DataSourceProperties DeserializeDataSourceProperties(JsonElement e)
+    private static DataSourceProperties DeserializeDataSourceProperties(JsonElement element)
     {
         string? sourceType = null;
-        if (e.TryGetProperty("sourceType", out JsonElement stEl))
+        if (element.TryGetProperty("sourceType", out JsonElement sourceTypeElement))
         {
-            sourceType = stEl.GetString();
+            sourceType = sourceTypeElement.GetString();
         }
 
         if (sourceType == "KustoTable")
         {
-            return DeserializeEventhouseTableProperties(e);
+            return DeserializeEventhouseTableProperties(element);
         }
 
         // Default to Lakehouse
-        return DeserializeLakehouseTableProperties(e);
+        return DeserializeLakehouseTableProperties(element);
     }
 
-    private static LakehouseTableProperties DeserializeLakehouseTableProperties(JsonElement e)
+    private static LakehouseTableProperties DeserializeLakehouseTableProperties(JsonElement element)
     {
         var props = new LakehouseTableProperties();
-        props.RawJson = e.GetRawText();
+        props.RawJson = element.GetRawText();
 
-        if (e.TryGetProperty("workspaceId", out JsonElement wsEl))
+        if (element.TryGetProperty("workspaceId", out JsonElement workspaceIdElement))
         {
-            string? ws = wsEl.GetString();
-            if (ws != null && Guid.TryParse(ws, out Guid g))
+            string? workspaceIdStr = workspaceIdElement.GetString();
+            if (workspaceIdStr != null && Guid.TryParse(workspaceIdStr, out Guid parsedGuid))
             {
-                props.WorkspaceId = g;
+                props.WorkspaceId = parsedGuid;
             }
         }
 
-        if (e.TryGetProperty("itemId", out JsonElement iEl))
+        if (element.TryGetProperty("itemId", out JsonElement itemIdElement))
         {
-            string? id = iEl.GetString();
-            if (id != null && Guid.TryParse(id, out Guid g))
+            string? itemIdStr = itemIdElement.GetString();
+            if (itemIdStr != null && Guid.TryParse(itemIdStr, out Guid parsedGuid))
             {
-                props.ItemId = g;
+                props.ItemId = parsedGuid;
             }
         }
 
-        if (e.TryGetProperty("sourceTableName", out JsonElement stnEl))
+        if (element.TryGetProperty("sourceTableName", out JsonElement sourceTableNameElement))
         {
-            props.SourceTableName = stnEl.GetString();
+            props.SourceTableName = sourceTableNameElement.GetString();
         }
 
-        if (e.TryGetProperty("sourceSchema", out JsonElement ssEl))
+        if (element.TryGetProperty("sourceSchema", out JsonElement sourceSchemaElement))
         {
-            props.SourceSchema = ssEl.GetString();
+            props.SourceSchema = sourceSchemaElement.GetString();
         }
 
         return props;
     }
 
-    private static EventhouseTableProperties DeserializeEventhouseTableProperties(JsonElement e)
+    private static EventhouseTableProperties DeserializeEventhouseTableProperties(JsonElement element)
     {
         var props = new EventhouseTableProperties();
-        props.RawJson = e.GetRawText();
+        props.RawJson = element.GetRawText();
 
-        if (e.TryGetProperty("workspaceId", out JsonElement wsEl))
+        if (element.TryGetProperty("workspaceId", out JsonElement workspaceIdElement))
         {
-            string? ws = wsEl.GetString();
-            if (ws != null && Guid.TryParse(ws, out Guid g))
+            string? workspaceIdStr = workspaceIdElement.GetString();
+            if (workspaceIdStr != null && Guid.TryParse(workspaceIdStr, out Guid parsedGuid))
             {
-                props.WorkspaceId = g;
+                props.WorkspaceId = parsedGuid;
             }
         }
 
-        if (e.TryGetProperty("itemId", out JsonElement iEl))
+        if (element.TryGetProperty("itemId", out JsonElement itemIdElement))
         {
-            string? id = iEl.GetString();
-            if (id != null && Guid.TryParse(id, out Guid g))
+            string? itemIdStr = itemIdElement.GetString();
+            if (itemIdStr != null && Guid.TryParse(itemIdStr, out Guid parsedGuid))
             {
-                props.ItemId = g;
+                props.ItemId = parsedGuid;
             }
         }
 
-        if (e.TryGetProperty("sourceTableName", out JsonElement stnEl))
+        if (element.TryGetProperty("sourceTableName", out JsonElement sourceTableNameElement))
         {
-            props.SourceTableName = stnEl.GetString();
+            props.SourceTableName = sourceTableNameElement.GetString();
         }
 
-        if (e.TryGetProperty("clusterUri", out JsonElement cuEl))
+        if (element.TryGetProperty("clusterUri", out JsonElement clusterUriElement))
         {
-            props.ClusterUri = cuEl.GetString();
+            props.ClusterUri = clusterUriElement.GetString();
         }
 
-        if (e.TryGetProperty("databaseName", out JsonElement dnEl))
+        if (element.TryGetProperty("databaseName", out JsonElement databaseNameElement))
         {
-            props.DatabaseName = dnEl.GetString();
+            props.DatabaseName = databaseNameElement.GetString();
         }
 
         return props;
