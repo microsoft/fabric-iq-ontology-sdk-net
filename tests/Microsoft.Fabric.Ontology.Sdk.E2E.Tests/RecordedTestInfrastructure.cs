@@ -23,7 +23,11 @@ internal static class RecordedTestModeResolver
 {
     public static RecordedTestMode Resolve()
     {
-        var raw = TestContext.Parameters.Get("TestMode", "Playback");
+        // Explicit TestMode parameter always wins.
+        // When not set, default to Record on a dev box and Playback in CI (CI env var is set by GitHub Actions).
+        var isCI = string.Equals(Environment.GetEnvironmentVariable("CI"), "true", StringComparison.OrdinalIgnoreCase);
+        var defaultMode = isCI ? "Playback" : "Record";
+        var raw = TestContext.Parameters.Get("TestMode", defaultMode);
 
         return raw.Trim().ToLowerInvariant() switch
         {
