@@ -1,8 +1,47 @@
 # Microsoft Fabric IQ Ontology SDK for .NET
 
-The Microsoft Fabric IQ Ontology SDK for .NET provides a developer-friendly client library for managing ontologies in Microsoft Fabric. It wraps the Fabric Ontology item APIs and the Item Definition API, enabling list/create/delete plus in-memory editing of ontology structure with a simple `UpdateOntology()` persistence model.
+The Microsoft Fabric IQ Ontology SDK for .NET is a client library for managing ontologies in Microsoft Fabric. It wraps the Fabric Ontology item APIs and the Item Definition API, enabling list/create/delete plus in-memory editing of ontology structure with a simple `UpdateOntology()` persistence model.
 
-## Overview
+[Source code][source] | [Package (NuGet)][package] | [Microsoft Fabric documentation][fabric_docs]
+
+## Getting Started
+
+### Prerequisites
+
+- [.NET 6.0](https://dotnet.microsoft.com/download) or later
+- A [Microsoft Fabric](https://www.microsoft.com/microsoft-fabric) workspace with an ontology item
+- An Azure identity with appropriate permissions
+
+### Install the Package
+
+```dotnetcli
+dotnet add package Microsoft.Fabric.Ontology.Sdk --prerelease
+```
+
+Or via the Package Manager Console:
+
+```powershell
+Install-Package Microsoft.Fabric.Ontology.Sdk -Pre
+```
+
+### Authenticate the Client
+
+The SDK accepts any `Azure.Core.TokenCredential`. `DefaultAzureCredential` is recommended during development:
+
+```csharp
+using Azure.Identity;
+using Microsoft.Fabric.Ontology.Sdk;
+
+var credential = new DefaultAzureCredential();
+var client = new OntologyClient(new Uri("https://api.fabric.microsoft.com"), credential);
+```
+
+Other supported credential types:
+
+- `ClientSecretCredential` / `ClientCertificateCredential` (for service-to-service)
+- `ManagedIdentityCredential` (for Azure-hosted workloads)
+
+## Key Concepts
 
 This SDK is a **control-plane** library for managing ontologies:
 
@@ -10,66 +49,18 @@ This SDK is a **control-plane** library for managing ontologies:
 - **Relationship Types** — define relationships between entity types
 - **Bindings** — configure data source bindings for entity types
 
-The SDK provides strongly-typed C# objects that you can discover, create, mutate directly, and persist back to the service with a single call.
+Key design principles:
 
-## Getting Started
+- **Flat ontology API** — `ListOntologies()`, `CreateOntology()`, `DeleteOntology()`, `GetOntology()`, and `UpdateOntology()`
+- **Mutable in-memory model** — load, edit, and save full ontology definitions using normal C# object mutation
+- **Upsert semantics** — `UpdateOntology()` replaces the entire ontology definition; it is idempotent when no changes are made
+- **Backend-first validation** — the SDK relies on service-side validation rather than duplicating rules client-side
+- **Azure SDK conventions** — follows [Azure SDK for .NET design guidelines](https://azure.github.io/azure-sdk/dotnet_introduction.html) for authentication, error handling, and mocking support
+- **Mockable** — all service methods and properties are `virtual`; an `OntologyModelFactory` is provided for test scenarios
 
-### Prerequisites
+## Examples
 
-- [.NET 6.0](https://dotnet.microsoft.com/download) or later (for running applications)
-- A [Microsoft Fabric](https://www.microsoft.com/microsoft-fabric) workspace with an ontology item
-- An Azure identity with appropriate permissions
-
-### Install the Package
-
-```
-dotnet add package Microsoft.Fabric.Ontology.Sdk --prerelease
-```
-
-Or via the Package Manager Console:
-
-```
-Install-Package Microsoft.Fabric.Ontology.Sdk -Pre
-```
-
-### E2E Tests
-
-Real-service E2E test suite project:
-
-- `tests/Microsoft.Fabric.Ontology.Sdk.E2E.Tests`
-
-Repository build/test entrypoint:
-
-- `./build.ps1` (used by CI)
-
-Recorded playback prerequisites:
-
-1. Recommended first-time setup: restore local tools from repo root: `dotnet tool restore`
-2. Follow `tests/Microsoft.Fabric.Ontology.Sdk.E2E.Tests/RECORDING.md` for record/playback workflow
-
-Note: the E2E fixture also attempts a best-effort `dotnet tool restore` before starting test-proxy, but running the command above once keeps setup deterministic.
-
-Default workflow (playback):
-
-1. Run E2E tests (project defaults to `e2e.playback.runsettings`):
-
-```powershell
-dotnet test .\tests\Microsoft.Fabric.Ontology.Sdk.E2E.Tests\Microsoft.Fabric.Ontology.Sdk.E2E.Tests.csproj --filter "Category=E2E"
-```
-
-Record workflow (opt-in, for regenerating session files):
-
-```powershell
-dotnet test .\tests\Microsoft.Fabric.Ontology.Sdk.E2E.Tests\Microsoft.Fabric.Ontology.Sdk.E2E.Tests.csproj --filter "Category=E2E" --settings .\tests\Microsoft.Fabric.Ontology.Sdk.E2E.Tests\e2e.record.runsettings
-```
-
-Single-command CI-equivalent run (unit + E2E playback):
-
-```powershell
-./build.ps1 -Configuration Release -RunE2EPlayback -SkipPack
-```
-
-### Usage Example
+The following example shows a basic end-to-end workflow:
 
 ```csharp
 using Azure;
@@ -77,11 +68,9 @@ using Azure.Identity;
 using Microsoft.Fabric.Ontology.Sdk;
 using Microsoft.Fabric.Ontology.Sdk.Models;
 
-// Create the client
 var credential = new DefaultAzureCredential();
 var client = new OntologyClient(new Uri("https://api.fabric.microsoft.com"), credential);
 
-// Replace with your Fabric workspace ID
 string workspaceId = "<your-workspace-id>";
 
 // List existing ontologies (lightweight references)
@@ -108,31 +97,17 @@ await client.UpdateOntologyAsync(workspaceId, ontology);
 await client.DeleteOntologyAsync(workspaceId, created.Value.Id!);
 ```
 
-## Key Design Principles
+More examples are available in the [samples](samples/README.md) directory.
 
-- **Flat ontology API** — `ListOntologies()`, `CreateOntology()`, `DeleteOntology()`, `GetOntology()`, and `UpdateOntology()`
-- **Mutable in-memory model** — load, edit, and save full ontology definitions using normal C# object mutation
-- **Upsert semantics** — `UpdateOntology()` replaces the entire ontology definition; it is idempotent when no changes are made
-- **Backend-first validation** — the SDK relies on service-side validation rather than duplicating rules client-side
-- **Azure SDK conventions** — follows [Azure SDK for .NET design guidelines](https://azure.github.io/azure-sdk/dotnet_introduction.html) for authentication, error handling, and mocking support
-- **Mockable** — all service methods and properties are `virtual`; a `OntologyModelFactory` is provided for test scenarios
+## Troubleshooting
 
-## Authentication
+Service errors are surfaced as `Azure.RequestFailedException` with the HTTP status code and error details from the Fabric API. See [Sample4_ErrorHandling.md](samples/Sample4_ErrorHandling.md) for a practical try/catch pattern.
 
-The SDK accepts any `Azure.Core.TokenCredential`, including:
+## Next Steps
 
-- `DefaultAzureCredential` (recommended for development)
-- `ClientSecretCredential` / `ClientCertificateCredential` (for service-to-service)
-- `ManagedIdentityCredential` (for Azure-hosted workloads)
-
-## Error Handling
-
-Service errors are surfaced as `Azure.RequestFailedException` with the HTTP status code and error details from the Fabric API.
-
-## Documentation
-
-- [Microsoft Fabric REST API documentation](https://learn.microsoft.com/en-us/rest/api/fabric)
-- [Azure SDK for .NET guidelines](https://azure.github.io/azure-sdk/dotnet_introduction.html)
+- Browse the [samples](samples/README.md) for more detailed usage examples
+- Read the [Microsoft Fabric REST API documentation][fabric_docs]
+- Review the [Azure SDK for .NET design guidelines](https://azure.github.io/azure-sdk/dotnet_introduction.html)
 
 ## Contributing
 
@@ -141,3 +116,7 @@ See [CONTRIBUTING.md](CONTRIBUTING.md) for build instructions, coding guidelines
 ## License
 
 This project is licensed under the MIT License. See [LICENSE](LICENSE) for details.
+
+[source]: https://github.com/microsoft/fabric-iq-ontology-sdk-net/tree/main/src/Microsoft.Fabric.Ontology.Sdk
+[package]: https://www.nuget.org/packages/Microsoft.Fabric.Ontology.Sdk
+[fabric_docs]: https://learn.microsoft.com/en-us/rest/api/fabric

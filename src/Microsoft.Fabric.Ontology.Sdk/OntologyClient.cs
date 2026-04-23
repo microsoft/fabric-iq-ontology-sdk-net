@@ -54,10 +54,18 @@ public class OntologyClient
     private readonly OntologyClientOptions _options;
     private readonly FabricItemsClient _fabricClient;
 
+    // The Fabric API path version segment used by this SDK release.
+    // This must match the LatestVersion of Microsoft.Fabric.Api.Ontology.OntologyClientOptions.
+    // When upgrading Microsoft.Fabric.Api, verify that OntologyClientOptions.ServiceVersion has
+    // not introduced a new LatestVersion; if it has, update this constant accordingly.
+    // The unit test FabricApiVersion_Matches_Package_LatestVersion will fail to flag this.
+    internal const string FabricApiVersion = "v1";
+
+
     /// <summary>
     /// Initializes a new instance of the <see cref="OntologyClient"/> class.
     /// </summary>
-    /// <param name="endpoint">The Fabric API endpoint URI (e.g., <c>https://api.fabric.microsoft.com</c>).</param>
+    /// <param name="endpoint">The Fabric API base endpoint URI (e.g., <c>https://api.fabric.microsoft.com</c>). Do not include the API version segment; the client manages versioning internally.</param>
     /// <param name="credential">The token credential used to authenticate requests.</param>
     /// <param name="options">Optional client configuration options.</param>
     /// <exception cref="ArgumentNullException">
@@ -69,7 +77,7 @@ public class OntologyClient
         _credential = credential ?? throw new ArgumentNullException(nameof(credential));
         _options = options ?? new OntologyClientOptions();
 
-        _fabricClient = new FabricItemsClient(credential, endpoint, CreateFabricClientOptions(_options));
+        _fabricClient = new FabricItemsClient(credential, GetVersionedEndpoint(_endpoint), CreateFabricClientOptions(_options));
     }
 
     /// <summary>
@@ -81,6 +89,12 @@ public class OntologyClient
         _credential = null!;
         _options = null!;
         _fabricClient = null!;
+    }
+
+    private static Uri GetVersionedEndpoint(Uri baseEndpoint)
+    {
+        var baseString = baseEndpoint.ToString().TrimEnd('/');
+        return new Uri($"{baseString}/{FabricApiVersion}");
     }
 
     private static Microsoft.Fabric.Api.Ontology.OntologyClientOptions CreateFabricClientOptions(OntologyClientOptions options)
