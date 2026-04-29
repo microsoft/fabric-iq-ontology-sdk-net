@@ -37,7 +37,7 @@ internal sealed class OntologyE2EFixture : IDisposable
     {
         _recording = recording;
         Configuration = E2EConfiguration.Load(recording.Mode, recording.PlaybackVariables);
-        Credential = E2EConfiguration.BuildCredential(recording.Mode);
+        Credential = E2EConfiguration.BuildCredential(recording.Mode, Configuration.Scope);
 
         if (recording.Mode == RecordedTestMode.Record)
         {
@@ -48,6 +48,21 @@ internal sealed class OntologyE2EFixture : IDisposable
         {
             Transport = recording.CreateTransport()
         };
+
+        var enableRestApiLogging = string.Equals(
+            TestContext.Parameters.Get("EnableRestApiLogging", default(string)),
+            "true",
+            StringComparison.OrdinalIgnoreCase);
+
+        if (enableRestApiLogging)
+        {
+            options.Diagnostics.IsLoggingEnabled = true;
+            options.Diagnostics.IsLoggingContentEnabled = true;
+            options.Diagnostics.LoggedHeaderNames.Add("RequestId");
+            options.Diagnostics.LoggedHeaderNames.Add("x-ms-request-id");
+            options.Diagnostics.LoggedHeaderNames.Add("x-ms-public-api-error-code");
+            options.Diagnostics.LoggedHeaderNames.Add("x-ms-operation-id");
+        }
 
         Client = Configuration.CreateClient(Credential, options);
     }

@@ -337,6 +337,13 @@ internal sealed partial class RecordedTestSession : IAsyncDisposable
                         && requestUriValue.TryGetValue<string>(out var requestUri)
                         && !string.IsNullOrWhiteSpace(requestUri))
                     {
+                        // Normalize any non-PROD API hosts to the standard recording host.
+                        if (Uri.TryCreate(requestUri, UriKind.Absolute, out var parsedRequestUri)
+                            && !string.Equals(parsedRequestUri.Host, "api.fabric.microsoft.com", StringComparison.OrdinalIgnoreCase))
+                        {
+                            requestUri = $"https://api.fabric.microsoft.com{parsedRequestUri.PathAndQuery}";
+                        }
+
                         var rewrittenUri = RewriteOntologyUriIds(requestUri, ontologyUriIdReplacements);
                         // Sanitize workspace IDs in the request URI to avoid environment-specific identifiers in recordings.
                         var sanitizedWorkspaceUri = WorkspaceIdRegex().Replace(
