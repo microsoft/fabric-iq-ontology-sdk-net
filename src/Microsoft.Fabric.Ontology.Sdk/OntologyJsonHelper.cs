@@ -15,14 +15,26 @@ internal static class OntologyJsonHelper
 {
     /// <summary>
     /// Shared <see cref="JsonSerializerOptions"/> used throughout the SDK for serializing
-    /// ontology payloads: camel-case property names, null values omitted, no indentation.
+    /// ontology payloads: camel-case property names, null values omitted, no indentation,
+    /// and a max-depth guard against unreasonably deep payloads.
     /// </summary>
+    /// <remarks>
+    /// <para>
+    /// The deepest ontology part JSON observed in session recordings has a depth of 2
+    /// (e.g. <c>properties[].id</c>, <c>metadata.type</c>). The most deeply-nested
+    /// structure produced by the SDK is depth 3 (e.g. data-binding configuration's
+    /// <c>sourceTableProperties.workspaceId</c>). A limit of 10 gives roughly 3× that
+    /// maximum, providing comfortable headroom for future schema additions while still
+    /// rejecting pathologically deep payloads that would indicate malformed data.
+    /// </para>
+    /// </remarks>
     internal static readonly JsonSerializerOptions JsonOptions = new()
     {
         PropertyNamingPolicy = JsonNamingPolicy.CamelCase,
         PropertyNameCaseInsensitive = true,
         DefaultIgnoreCondition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull,
-        WriteIndented = false
+        WriteIndented = false,
+        MaxDepth = 10
     };
 
     /// <summary>

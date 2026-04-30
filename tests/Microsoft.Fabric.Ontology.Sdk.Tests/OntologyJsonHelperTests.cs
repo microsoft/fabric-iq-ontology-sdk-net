@@ -40,6 +40,30 @@ public class OntologyJsonHelperTests
     }
 
     [Test]
+    public void JsonOptions_MaxDepth_Is_10()
+    {
+        Assert.That(OntologyJsonHelper.JsonOptions.MaxDepth, Is.EqualTo(10));
+    }
+
+    [Test]
+    public void JsonOptions_MaxDepth_Throws_On_Payloads_Deeper_Than_10()
+    {
+        // Build a JSON string that is 11 levels deep.
+        string tooDeep = new string('[', 11) + "1" + new string(']', 11);
+        Assert.That(
+            () => JsonDocument.Parse(tooDeep, new JsonDocumentOptions { MaxDepth = OntologyJsonHelper.JsonOptions.MaxDepth }),
+            Throws.InstanceOf<JsonException>());
+    }
+
+    [Test]
+    public void JsonOptions_Accepts_Payloads_At_Depth_10_Or_Less()
+    {
+        // Build a JSON string that is exactly 10 levels deep.
+        string atLimit = new string('[', 10) + "1" + new string(']', 10);
+        Assert.DoesNotThrow(() => JsonDocument.Parse(atLimit, new JsonDocumentOptions { MaxDepth = OntologyJsonHelper.JsonOptions.MaxDepth }));
+    }
+
+    [Test]
     public void JsonOptions_Serializes_Properties_In_CamelCase()
     {
         var model = new { MyProperty = "value", AnotherField = 42 };
