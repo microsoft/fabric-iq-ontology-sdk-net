@@ -1319,7 +1319,7 @@ public class OntologyClient
         JsonElement sourceKeyRefBindings = OntologyJsonHelper.BuildJsonArray(relationshipDataBinding.SourceKeyBindings, SerializePropertyBinding);
         JsonElement targetKeyRefBindings = OntologyJsonHelper.BuildJsonArray(relationshipDataBinding.TargetKeyBindings, SerializePropertyBinding);
 
-        object? dataBindingTableEl = null;
+        object? dataBindingTableElement = null;
         if (relationshipDataBinding.DataSource != null)
         {
             var lakehouseModel = new
@@ -1331,13 +1331,13 @@ public class OntologyClient
                 sourceType = relationshipDataBinding.DataSource.SourceType
             };
             using var tableDoc = JsonDocument.Parse(OntologyJsonHelper.MergeWithRaw(lakehouseModel, relationshipDataBinding.DataSource.RawJson, _knownLakehouseTablePropertiesFields));
-            dataBindingTableEl = tableDoc.RootElement.Clone();
+            dataBindingTableElement = tableDoc.RootElement.Clone();
         }
 
         var knownModel = new
         {
             id = relationshipDataBinding.Id?.ToString("D"),
-            dataBindingTable = dataBindingTableEl,
+            dataBindingTable = dataBindingTableElement,
             sourceKeyRefBindings,
             targetKeyRefBindings
         };
