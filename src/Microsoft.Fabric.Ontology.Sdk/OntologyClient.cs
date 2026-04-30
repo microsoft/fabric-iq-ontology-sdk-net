@@ -615,10 +615,10 @@ public class OntologyClient
 
             fabricParts.Add(CreateFabricPart($"EntityTypes/{entityTypeIdStr}/definition.json", SerializeEntityTypeDefinition(entityType)));
 
-            foreach (DataBinding db in entityType.DataBindings)
+            foreach (DataBinding dataBinding in entityType.DataBindings)
             {
-                string dbId = db.Id?.ToString("D") ?? Guid.NewGuid().ToString("D");
-                fabricParts.Add(CreateFabricPart($"EntityTypes/{entityTypeIdStr}/DataBindings/{dbId}.json", SerializeDataBinding(db)));
+                string dataBindingId = dataBinding.Id?.ToString("D") ?? Guid.NewGuid().ToString("D");
+                fabricParts.Add(CreateFabricPart($"EntityTypes/{entityTypeIdStr}/DataBindings/{dataBindingId}.json", SerializeDataBinding(dataBinding)));
             }
         }
 
@@ -1204,66 +1204,66 @@ public class OntologyClient
         return OntologyJsonHelper.MergeWithRaw(knownModel, prop.RawJson, _knownEntityTypePropertyFields);
     }
 
-    private static string SerializeDataBinding(DataBinding db)
+    private static string SerializeDataBinding(DataBinding dataBinding)
     {
-        JsonElement propertyBindings = OntologyJsonHelper.BuildJsonArray(db.PropertyBindings, SerializePropertyBinding);
+        JsonElement propertyBindings = OntologyJsonHelper.BuildJsonArray(dataBinding.PropertyBindings, SerializePropertyBinding);
 
         object? sourceTablePropertiesEl = null;
-        if (db.SourceTableProperties != null)
+        if (dataBinding.SourceTableProperties != null)
         {
-            using var stpDoc = JsonDocument.Parse(SerializeDataSourceProperties(db.SourceTableProperties));
+            using var stpDoc = JsonDocument.Parse(SerializeDataSourceProperties(dataBinding.SourceTableProperties));
             sourceTablePropertiesEl = stpDoc.RootElement.Clone();
         }
 
         var configKnownModel = new
         {
-            dataBindingType = db.DataBindingType?.ToString(),
-            timestampColumnName = db.TimestampColumnName,
+            dataBindingType = dataBinding.DataBindingType?.ToString(),
+            timestampColumnName = dataBinding.TimestampColumnName,
             propertyBindings,
             sourceTableProperties = sourceTablePropertiesEl
         };
 
-        JsonElement configEl;
-        using (var configDoc = JsonDocument.Parse(OntologyJsonHelper.MergeWithRaw(configKnownModel, db.ConfigRawJson, _knownDataBindingConfigFields)))
+        JsonElement configElement;
+        using (var configDoc = JsonDocument.Parse(OntologyJsonHelper.MergeWithRaw(configKnownModel, dataBinding.ConfigRawJson, _knownDataBindingConfigFields)))
         {
-            configEl = configDoc.RootElement.Clone();
+            configElement = configDoc.RootElement.Clone();
         }
 
         var knownModel = new
         {
-            id = db.Id?.ToString("D"),
-            dataBindingConfiguration = configEl
+            id = dataBinding.Id?.ToString("D"),
+            dataBindingConfiguration = configElement
         };
 
-        return OntologyJsonHelper.MergeWithRaw(knownModel, db.RawJson, _knownDataBindingFields);
+        return OntologyJsonHelper.MergeWithRaw(knownModel, dataBinding.RawJson, _knownDataBindingFields);
     }
 
-    private static string SerializePropertyBinding(PropertyBinding pb)
+    private static string SerializePropertyBinding(PropertyBinding propertyBinding)
     {
         var knownModel = new
         {
-            sourceColumnName = pb.SourceColumnName,
-            targetPropertyId = pb.TargetPropertyId
+            sourceColumnName = propertyBinding.SourceColumnName,
+            targetPropertyId = propertyBinding.TargetPropertyId
         };
 
-        return OntologyJsonHelper.MergeWithRaw(knownModel, pb.RawJson, _knownPropertyBindingFields);
+        return OntologyJsonHelper.MergeWithRaw(knownModel, propertyBinding.RawJson, _knownPropertyBindingFields);
     }
 
     private static string SerializeDataSourceProperties(DataSourceProperties props)
     {
         switch (props)
         {
-            case EventhouseTableProperties eh:
-                var ehModel = new
+            case EventhouseTableProperties eventhouseTableProperties:
+                var eventhouseTablePropertiesModel = new
                 {
-                    sourceType = eh.SourceType,
-                    workspaceId = eh.WorkspaceId?.ToString("D"),
-                    itemId = eh.ItemId?.ToString("D"),
-                    clusterUri = eh.ClusterUri,
-                    databaseName = eh.DatabaseName,
-                    sourceTableName = eh.SourceTableName
+                    sourceType = eventhouseTableProperties.SourceType,
+                    workspaceId = eventhouseTableProperties.WorkspaceId?.ToString("D"),
+                    itemId = eventhouseTableProperties.ItemId?.ToString("D"),
+                    clusterUri = eventhouseTableProperties.ClusterUri,
+                    databaseName = eventhouseTableProperties.DatabaseName,
+                    sourceTableName = eventhouseTableProperties.SourceTableName
                 };
-                return OntologyJsonHelper.MergeWithRaw(ehModel, props.RawJson, _knownEventhouseTablePropertiesFields);
+                return OntologyJsonHelper.MergeWithRaw(eventhouseTablePropertiesModel, props.RawJson, _knownEventhouseTablePropertiesFields);
 
             case LakehouseTableProperties lh:
                 var lhModel = new
