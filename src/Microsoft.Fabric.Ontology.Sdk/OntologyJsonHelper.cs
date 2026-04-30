@@ -54,14 +54,13 @@ internal static class OntologyJsonHelper
 
     /// <summary>
     /// Serializes <paramref name="knownModel"/> to JSON, then appends any properties from
-    /// <paramref name="rawJson"/> whose names are NOT in <paramref name="knownFields"/>.
+    /// <paramref name="rawJson"/> that are not defined on <paramref name="knownModel"/>'s type.
     /// This preserves service-added unknown properties during round-trips (prevents property shearing).
+    /// The set of "known" fields is derived automatically from <paramref name="knownModel"/>'s
+    /// reflected property names using the shared camel-case naming policy, so it stays in sync
+    /// with the anonymous object without any manually-maintained lists.
     /// </summary>
-    /// <remarks>
-    /// <paramref name="knownFields"/> must use the exact casing that the service returns for each
-    /// field name. JSON property names are case-sensitive, so the set uses ordinal comparison.
-    /// </remarks>
-    internal static string MergeWithRaw(object knownModel, string? rawJson, HashSet<string> knownFields)
+    internal static string MergeWithRaw(object knownModel, string? rawJson)
     {
         string modelJson = JsonSerializer.Serialize(knownModel, JsonOptions);
 
@@ -70,7 +69,17 @@ internal static class OntologyJsonHelper
             return modelJson;
         }
 
-        var ms = new MemoryStream();
+        // Derive known field names from the model's reflected properties using the same camel-case
+        // naming policy applied during serialization. Reflection returns all properties regardless of
+        // their runtime value, so null-valued fields are correctly treated as "owned by the model"
+        // and are not re-injected from rawJson.
+        var knownFields = new HashSet<string>(StringComparer.Ordinal);
+        foreach (System.Reflection.PropertyInfo prop in knownModel.GetType().GetProperties())
+        {
+            knownFields.Add(JsonNamingPolicy.CamelCase.ConvertName(prop.Name));
+        }
+
+        using var ms = new MemoryStream();
         using var writer = new Utf8JsonWriter(ms);
 
         writer.WriteStartObject();

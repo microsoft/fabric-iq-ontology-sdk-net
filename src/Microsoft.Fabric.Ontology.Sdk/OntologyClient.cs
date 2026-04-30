@@ -1109,59 +1109,6 @@ public class OntologyClient
 
     // ─── Serialization helpers ────────────────────────────────────────────
 
-    // Sets of known JSON property names for each model type, used to identify
-    // which properties are "extra" (service-added) and must be preserved during round-trips.
-    private static readonly HashSet<string> _knownEntityTypeDefinitionFields = new HashSet<string>(StringComparer.Ordinal)
-    {
-        "id", "namespace", "baseEntityTypeId", "name", "entityIdParts",
-        "displayNamePropertyId", "namespaceType", "visibility", "properties", "timeseriesProperties"
-    };
-
-    private static readonly HashSet<string> _knownEntityTypePropertyFields = new HashSet<string>(StringComparer.Ordinal)
-    {
-        "id", "name", "redefines", "baseTypeNamespaceType", "valueType"
-    };
-
-    private static readonly HashSet<string> _knownDataBindingFields = new HashSet<string>(StringComparer.Ordinal)
-    {
-        "id", "dataBindingConfiguration"
-    };
-
-    private static readonly HashSet<string> _knownDataBindingConfigFields = new HashSet<string>(StringComparer.Ordinal)
-    {
-        "dataBindingType", "timestampColumnName", "propertyBindings", "sourceTableProperties"
-    };
-
-    private static readonly HashSet<string> _knownPropertyBindingFields = new HashSet<string>(StringComparer.Ordinal)
-    {
-        "sourceColumnName", "targetPropertyId"
-    };
-
-    private static readonly HashSet<string> _knownLakehouseTablePropertiesFields = new HashSet<string>(StringComparer.Ordinal)
-    {
-        "sourceType", "workspaceId", "itemId", "sourceTableName", "sourceSchema"
-    };
-
-    private static readonly HashSet<string> _knownEventhouseTablePropertiesFields = new HashSet<string>(StringComparer.Ordinal)
-    {
-        "sourceType", "workspaceId", "itemId", "sourceTableName", "clusterUri", "databaseName"
-    };
-
-    private static readonly HashSet<string> _knownRelationshipTypeDefinitionFields = new HashSet<string>(StringComparer.Ordinal)
-    {
-        "namespace", "id", "name", "namespaceType", "source", "target"
-    };
-
-    private static readonly HashSet<string> _knownRelationshipSourceTargetFields = new HashSet<string>(StringComparer.Ordinal)
-    {
-        "entityTypeId"
-    };
-
-    private static readonly HashSet<string> _knownRelationshipDataBindingFields = new HashSet<string>(StringComparer.Ordinal)
-    {
-        "id", "dataBindingTable", "sourceKeyRefBindings", "targetKeyRefBindings"
-    };
-
     private static string SerializeEntityTypeDefinition(EntityType entityType)
     {
         JsonElement properties = OntologyJsonHelper.BuildJsonArray(entityType.Properties, SerializeEntityTypeProperty);
@@ -1187,7 +1134,7 @@ public class OntologyClient
             timeseriesProperties
         };
 
-        return OntologyJsonHelper.MergeWithRaw(knownModel, entityType.RawJson, _knownEntityTypeDefinitionFields);
+        return OntologyJsonHelper.MergeWithRaw(knownModel, entityType.RawJson);
     }
 
     private static string SerializeEntityTypeProperty(EntityTypeProperty prop)
@@ -1201,7 +1148,7 @@ public class OntologyClient
             valueType = prop.ValueType?.ToString()
         };
 
-        return OntologyJsonHelper.MergeWithRaw(knownModel, prop.RawJson, _knownEntityTypePropertyFields);
+        return OntologyJsonHelper.MergeWithRaw(knownModel, prop.RawJson);
     }
 
     private static string SerializeDataBinding(DataBinding dataBinding)
@@ -1224,7 +1171,7 @@ public class OntologyClient
         };
 
         JsonElement configElement;
-        using (var configDoc = JsonDocument.Parse(OntologyJsonHelper.MergeWithRaw(configKnownModel, dataBinding.ConfigRawJson, _knownDataBindingConfigFields)))
+        using (var configDoc = JsonDocument.Parse(OntologyJsonHelper.MergeWithRaw(configKnownModel, dataBinding.ConfigRawJson)))
         {
             configElement = configDoc.RootElement.Clone();
         }
@@ -1235,7 +1182,7 @@ public class OntologyClient
             dataBindingConfiguration = configElement
         };
 
-        return OntologyJsonHelper.MergeWithRaw(knownModel, dataBinding.RawJson, _knownDataBindingFields);
+        return OntologyJsonHelper.MergeWithRaw(knownModel, dataBinding.RawJson);
     }
 
     private static string SerializePropertyBinding(PropertyBinding propertyBinding)
@@ -1246,7 +1193,7 @@ public class OntologyClient
             targetPropertyId = propertyBinding.TargetPropertyId
         };
 
-        return OntologyJsonHelper.MergeWithRaw(knownModel, propertyBinding.RawJson, _knownPropertyBindingFields);
+        return OntologyJsonHelper.MergeWithRaw(knownModel, propertyBinding.RawJson);
     }
 
     private static string SerializeDataSourceProperties(DataSourceProperties props)
@@ -1263,7 +1210,7 @@ public class OntologyClient
                     databaseName = eventhouseTableProperties.DatabaseName,
                     sourceTableName = eventhouseTableProperties.SourceTableName
                 };
-                return OntologyJsonHelper.MergeWithRaw(eventhouseModel, props.RawJson, _knownEventhouseTablePropertiesFields);
+                return OntologyJsonHelper.MergeWithRaw(eventhouseModel, props.RawJson);
 
             case LakehouseTableProperties lakehouseTableProperties:
                 var lakehouseModel = new
@@ -1274,7 +1221,7 @@ public class OntologyClient
                     sourceTableName = lakehouseTableProperties.SourceTableName,
                     sourceSchema = lakehouseTableProperties.SourceSchema
                 };
-                return OntologyJsonHelper.MergeWithRaw(lakehouseModel, props.RawJson, _knownLakehouseTablePropertiesFields);
+                return OntologyJsonHelper.MergeWithRaw(lakehouseModel, props.RawJson);
 
             default:
                 return "{}";
@@ -1286,8 +1233,7 @@ public class OntologyClient
         JsonElement sourceElement;
         using (var sourceDoc = JsonDocument.Parse(OntologyJsonHelper.MergeWithRaw(
             new { entityTypeId = relationshipType.SourceEntityTypeId?.ToString(CultureInfo.InvariantCulture) },
-            relationshipType.SourceRawJson,
-            _knownRelationshipSourceTargetFields)))
+            relationshipType.SourceRawJson)))
         {
             sourceElement = sourceDoc.RootElement.Clone();
         }
@@ -1295,8 +1241,7 @@ public class OntologyClient
         JsonElement targetElement;
         using (var targetDoc = JsonDocument.Parse(OntologyJsonHelper.MergeWithRaw(
             new { entityTypeId = relationshipType.TargetEntityTypeId?.ToString(CultureInfo.InvariantCulture) },
-            relationshipType.TargetRawJson,
-            _knownRelationshipSourceTargetFields)))
+            relationshipType.TargetRawJson)))
         {
             targetElement = targetDoc.RootElement.Clone();
         }
@@ -1311,7 +1256,7 @@ public class OntologyClient
             target = targetElement
         };
 
-        return OntologyJsonHelper.MergeWithRaw(knownModel, relationshipType.RawJson, _knownRelationshipTypeDefinitionFields);
+        return OntologyJsonHelper.MergeWithRaw(knownModel, relationshipType.RawJson);
     }
 
     private static string SerializeRelationshipDataBinding(RelationshipDataBinding relationshipDataBinding)
@@ -1330,7 +1275,7 @@ public class OntologyClient
                 sourceSchema = relationshipDataBinding.DataSource.SourceSchema,
                 sourceType = relationshipDataBinding.DataSource.SourceType
             };
-            using var tableDoc = JsonDocument.Parse(OntologyJsonHelper.MergeWithRaw(lakehouseModel, relationshipDataBinding.DataSource.RawJson, _knownLakehouseTablePropertiesFields));
+            using var tableDoc = JsonDocument.Parse(OntologyJsonHelper.MergeWithRaw(lakehouseModel, relationshipDataBinding.DataSource.RawJson));
             dataBindingTableElement = tableDoc.RootElement.Clone();
         }
 
@@ -1342,7 +1287,7 @@ public class OntologyClient
             targetKeyRefBindings
         };
 
-        return OntologyJsonHelper.MergeWithRaw(knownModel, relationshipDataBinding.RawJson, _knownRelationshipDataBindingFields);
+        return OntologyJsonHelper.MergeWithRaw(knownModel, relationshipDataBinding.RawJson);
     }
 
     // ─── Helpers ──────────────────────────────────────────────────────────────
