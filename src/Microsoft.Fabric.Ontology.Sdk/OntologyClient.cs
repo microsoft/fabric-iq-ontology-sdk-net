@@ -623,16 +623,16 @@ public class OntologyClient
         }
 
         // Relationship types
-        foreach (RelationshipType rt in definition.RelationshipTypes)
+        foreach (RelationshipType relationshipType in definition.RelationshipTypes)
         {
-            string rtIdStr = rt.Id.ToString(CultureInfo.InvariantCulture);
+            string relationshipTypeIdStr = relationshipType.Id.ToString(CultureInfo.InvariantCulture);
 
-            fabricParts.Add(CreateFabricPart($"RelationshipTypes/{rtIdStr}/definition.json", SerializeRelationshipTypeDefinition(rt)));
+            fabricParts.Add(CreateFabricPart($"RelationshipTypes/{relationshipTypeIdStr}/definition.json", SerializeRelationshipTypeDefinition(relationshipType)));
 
-            foreach (RelationshipDataBinding rdb in rt.DataBindings)
+            foreach (RelationshipDataBinding relationshipDataBinding in relationshipType.DataBindings)
             {
-                string rdbId = rdb.Id?.ToString("D") ?? Guid.NewGuid().ToString("D");
-                fabricParts.Add(CreateFabricPart($"RelationshipTypes/{rtIdStr}/Contextualizations/{rdbId}.json", SerializeRelationshipDataBinding(rdb)));
+                string relationshipDataBindingId = relationshipDataBinding.Id?.ToString("D") ?? Guid.NewGuid().ToString("D");
+                fabricParts.Add(CreateFabricPart($"RelationshipTypes/{relationshipTypeIdStr}/Contextualizations/{relationshipDataBindingId}.json", SerializeRelationshipDataBinding(relationshipDataBinding)));
             }
         }
 
@@ -1254,7 +1254,7 @@ public class OntologyClient
         switch (props)
         {
             case EventhouseTableProperties eventhouseTableProperties:
-                var eventhouseTablePropertiesModel = new
+                var eventhouseModel = new
                 {
                     sourceType = eventhouseTableProperties.SourceType,
                     workspaceId = eventhouseTableProperties.WorkspaceId?.ToString("D"),
@@ -1263,86 +1263,86 @@ public class OntologyClient
                     databaseName = eventhouseTableProperties.DatabaseName,
                     sourceTableName = eventhouseTableProperties.SourceTableName
                 };
-                return OntologyJsonHelper.MergeWithRaw(eventhouseTablePropertiesModel, props.RawJson, _knownEventhouseTablePropertiesFields);
+                return OntologyJsonHelper.MergeWithRaw(eventhouseModel, props.RawJson, _knownEventhouseTablePropertiesFields);
 
-            case LakehouseTableProperties lh:
-                var lhModel = new
+            case LakehouseTableProperties lakehouseTableProperties:
+                var lakehouseModel = new
                 {
-                    sourceType = lh.SourceType,
-                    workspaceId = lh.WorkspaceId?.ToString("D"),
-                    itemId = lh.ItemId?.ToString("D"),
-                    sourceTableName = lh.SourceTableName,
-                    sourceSchema = lh.SourceSchema
+                    sourceType = lakehouseTableProperties.SourceType,
+                    workspaceId = lakehouseTableProperties.WorkspaceId?.ToString("D"),
+                    itemId = lakehouseTableProperties.ItemId?.ToString("D"),
+                    sourceTableName = lakehouseTableProperties.SourceTableName,
+                    sourceSchema = lakehouseTableProperties.SourceSchema
                 };
-                return OntologyJsonHelper.MergeWithRaw(lhModel, props.RawJson, _knownLakehouseTablePropertiesFields);
+                return OntologyJsonHelper.MergeWithRaw(lakehouseModel, props.RawJson, _knownLakehouseTablePropertiesFields);
 
             default:
                 return "{}";
         }
     }
 
-    private static string SerializeRelationshipTypeDefinition(RelationshipType rt)
+    private static string SerializeRelationshipTypeDefinition(RelationshipType relationshipType)
     {
-        JsonElement sourceEl;
-        using (var srcDoc = JsonDocument.Parse(OntologyJsonHelper.MergeWithRaw(
-            new { entityTypeId = rt.SourceEntityTypeId?.ToString(CultureInfo.InvariantCulture) },
-            rt.SourceRawJson,
+        JsonElement sourceElement;
+        using (var sourceDoc = JsonDocument.Parse(OntologyJsonHelper.MergeWithRaw(
+            new { entityTypeId = relationshipType.SourceEntityTypeId?.ToString(CultureInfo.InvariantCulture) },
+            relationshipType.SourceRawJson,
             _knownRelationshipSourceTargetFields)))
         {
-            sourceEl = srcDoc.RootElement.Clone();
+            sourceElement = sourceDoc.RootElement.Clone();
         }
 
-        JsonElement targetEl;
-        using (var tgtDoc = JsonDocument.Parse(OntologyJsonHelper.MergeWithRaw(
-            new { entityTypeId = rt.TargetEntityTypeId?.ToString(CultureInfo.InvariantCulture) },
-            rt.TargetRawJson,
+        JsonElement targetElement;
+        using (var targetDoc = JsonDocument.Parse(OntologyJsonHelper.MergeWithRaw(
+            new { entityTypeId = relationshipType.TargetEntityTypeId?.ToString(CultureInfo.InvariantCulture) },
+            relationshipType.TargetRawJson,
             _knownRelationshipSourceTargetFields)))
         {
-            targetEl = tgtDoc.RootElement.Clone();
+            targetElement = targetDoc.RootElement.Clone();
         }
 
         var knownModel = new
         {
-            @namespace = rt.Namespace,
-            id = rt.Id.ToString(CultureInfo.InvariantCulture),
-            name = rt.Name,
-            namespaceType = rt.NamespaceType,
-            source = sourceEl,
-            target = targetEl
+            @namespace = relationshipType.Namespace,
+            id = relationshipType.Id.ToString(CultureInfo.InvariantCulture),
+            name = relationshipType.Name,
+            namespaceType = relationshipType.NamespaceType,
+            source = sourceElement,
+            target = targetElement
         };
 
-        return OntologyJsonHelper.MergeWithRaw(knownModel, rt.RawJson, _knownRelationshipTypeDefinitionFields);
+        return OntologyJsonHelper.MergeWithRaw(knownModel, relationshipType.RawJson, _knownRelationshipTypeDefinitionFields);
     }
 
-    private static string SerializeRelationshipDataBinding(RelationshipDataBinding rdb)
+    private static string SerializeRelationshipDataBinding(RelationshipDataBinding relationshipDataBinding)
     {
-        JsonElement sourceKeyRefBindings = OntologyJsonHelper.BuildJsonArray(rdb.SourceKeyBindings, SerializePropertyBinding);
-        JsonElement targetKeyRefBindings = OntologyJsonHelper.BuildJsonArray(rdb.TargetKeyBindings, SerializePropertyBinding);
+        JsonElement sourceKeyRefBindings = OntologyJsonHelper.BuildJsonArray(relationshipDataBinding.SourceKeyBindings, SerializePropertyBinding);
+        JsonElement targetKeyRefBindings = OntologyJsonHelper.BuildJsonArray(relationshipDataBinding.TargetKeyBindings, SerializePropertyBinding);
 
         object? dataBindingTableEl = null;
-        if (rdb.DataSource != null)
+        if (relationshipDataBinding.DataSource != null)
         {
-            var lhModel = new
+            var lakehouseModel = new
             {
-                workspaceId = rdb.DataSource.WorkspaceId?.ToString("D"),
-                itemId = rdb.DataSource.ItemId?.ToString("D"),
-                sourceTableName = rdb.DataSource.SourceTableName,
-                sourceSchema = rdb.DataSource.SourceSchema,
-                sourceType = rdb.DataSource.SourceType
+                workspaceId = relationshipDataBinding.DataSource.WorkspaceId?.ToString("D"),
+                itemId = relationshipDataBinding.DataSource.ItemId?.ToString("D"),
+                sourceTableName = relationshipDataBinding.DataSource.SourceTableName,
+                sourceSchema = relationshipDataBinding.DataSource.SourceSchema,
+                sourceType = relationshipDataBinding.DataSource.SourceType
             };
-            using var tableDoc = JsonDocument.Parse(OntologyJsonHelper.MergeWithRaw(lhModel, rdb.DataSource.RawJson, _knownLakehouseTablePropertiesFields));
+            using var tableDoc = JsonDocument.Parse(OntologyJsonHelper.MergeWithRaw(lakehouseModel, relationshipDataBinding.DataSource.RawJson, _knownLakehouseTablePropertiesFields));
             dataBindingTableEl = tableDoc.RootElement.Clone();
         }
 
         var knownModel = new
         {
-            id = rdb.Id?.ToString("D"),
+            id = relationshipDataBinding.Id?.ToString("D"),
             dataBindingTable = dataBindingTableEl,
             sourceKeyRefBindings,
             targetKeyRefBindings
         };
 
-        return OntologyJsonHelper.MergeWithRaw(knownModel, rdb.RawJson, _knownRelationshipDataBindingFields);
+        return OntologyJsonHelper.MergeWithRaw(knownModel, relationshipDataBinding.RawJson, _knownRelationshipDataBindingFields);
     }
 
     // ─── Helpers ──────────────────────────────────────────────────────────────
