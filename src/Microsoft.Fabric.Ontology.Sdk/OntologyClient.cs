@@ -1224,7 +1224,7 @@ public class OntologyClient
                 return OntologyJsonHelper.MergeWithRaw(lakehouseModel, props.RawJson);
 
             default:
-                return "{}";
+                throw new NotSupportedException($"Unsupported data source properties type: {props.GetType().FullName}");
         }
     }
 
