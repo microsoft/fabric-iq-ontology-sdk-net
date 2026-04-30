@@ -609,16 +609,16 @@ public class OntologyClient
         fabricParts.Add(CreateFabricPart("definition.json", JsonSerializer.Serialize(new object(), OntologyJsonHelper.JsonOptions)));
 
         // Entity types
-        foreach (EntityType et in definition.EntityTypes)
+        foreach (EntityType entityType in definition.EntityTypes)
         {
-            string etIdStr = et.Id.ToString(CultureInfo.InvariantCulture);
+            string entityTypeIdStr = entityType.Id.ToString(CultureInfo.InvariantCulture);
 
-            fabricParts.Add(CreateFabricPart($"EntityTypes/{etIdStr}/definition.json", SerializeEntityTypeDefinition(et)));
+            fabricParts.Add(CreateFabricPart($"EntityTypes/{entityTypeIdStr}/definition.json", SerializeEntityTypeDefinition(entityType)));
 
-            foreach (DataBinding db in et.DataBindings)
+            foreach (DataBinding db in entityType.DataBindings)
             {
                 string dbId = db.Id?.ToString("D") ?? Guid.NewGuid().ToString("D");
-                fabricParts.Add(CreateFabricPart($"EntityTypes/{etIdStr}/DataBindings/{dbId}.json", SerializeDataBinding(db)));
+                fabricParts.Add(CreateFabricPart($"EntityTypes/{entityTypeIdStr}/DataBindings/{dbId}.json", SerializeDataBinding(db)));
             }
         }
 
@@ -1162,32 +1162,32 @@ public class OntologyClient
         "id", "dataBindingTable", "sourceKeyRefBindings", "targetKeyRefBindings"
     };
 
-    private static string SerializeEntityTypeDefinition(EntityType et)
+    private static string SerializeEntityTypeDefinition(EntityType entityType)
     {
-        JsonElement properties = OntologyJsonHelper.BuildJsonArray(et.Properties, SerializeEntityTypeProperty);
-        JsonElement timeseriesProperties = OntologyJsonHelper.BuildJsonArray(et.TimeSeriesProperties, SerializeEntityTypeProperty);
+        JsonElement properties = OntologyJsonHelper.BuildJsonArray(entityType.Properties, SerializeEntityTypeProperty);
+        JsonElement timeseriesProperties = OntologyJsonHelper.BuildJsonArray(entityType.TimeSeriesProperties, SerializeEntityTypeProperty);
 
         var entityIdParts = new List<string>();
-        foreach (long id in et.EntityIdParts)
+        foreach (long id in entityType.EntityIdParts)
         {
             entityIdParts.Add(id.ToString(CultureInfo.InvariantCulture));
         }
 
         var knownModel = new
         {
-            id = et.Id.ToString(CultureInfo.InvariantCulture),
-            @namespace = et.Namespace,
-            baseEntityTypeId = et.BaseEntityTypeId?.ToString(CultureInfo.InvariantCulture),
-            name = et.Name,
+            id = entityType.Id.ToString(CultureInfo.InvariantCulture),
+            @namespace = entityType.Namespace,
+            baseEntityTypeId = entityType.BaseEntityTypeId?.ToString(CultureInfo.InvariantCulture),
+            name = entityType.Name,
             entityIdParts,
-            displayNamePropertyId = et.DisplayNamePropertyId?.ToString(CultureInfo.InvariantCulture),
-            namespaceType = et.NamespaceType,
-            visibility = et.Visibility,
+            displayNamePropertyId = entityType.DisplayNamePropertyId?.ToString(CultureInfo.InvariantCulture),
+            namespaceType = entityType.NamespaceType,
+            visibility = entityType.Visibility,
             properties,
             timeseriesProperties
         };
 
-        return OntologyJsonHelper.MergeWithRaw(knownModel, et.RawJson, _knownEntityTypeDefinitionFields);
+        return OntologyJsonHelper.MergeWithRaw(knownModel, entityType.RawJson, _knownEntityTypeDefinitionFields);
     }
 
     private static string SerializeEntityTypeProperty(EntityTypeProperty prop)
