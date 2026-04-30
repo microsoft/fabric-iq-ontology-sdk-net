@@ -87,7 +87,7 @@ public sealed class OntologyScaleEndToEndTests
             ontology.AddEntityType(entity);
             entityNames.Add(entityName);
             entityIds.Add(entity.Id);
-            
+
             if ((i + 1) % 25 == 0)
             {
                 TestContext.Progress.WriteLine($"[{DateTime.UtcNow:HH:mm:ss.fff}]   Created {i + 1}/100 entities");
@@ -108,7 +108,7 @@ public sealed class OntologyScaleEndToEndTests
 
             ontology.AddRelationshipType(relationship);
             relationshipNames.Add(relationshipName);
-            
+
             if ((i + 1) % 25 == 0)
             {
                 TestContext.Progress.WriteLine($"[{DateTime.UtcNow:HH:mm:ss.fff}]   Created {i + 1}/100 relationships");
@@ -125,17 +125,17 @@ public sealed class OntologyScaleEndToEndTests
         TestContext.Progress.WriteLine($"[{DateTime.UtcNow:HH:mm:ss.fff}] Fetching updated ontology to verify persisted state...");
         var updated = (await Fixture.Client.GetOntologyAsync(Fixture.Configuration.WorkspaceId, itemId)).Value;
         TestContext.Progress.WriteLine($"[{DateTime.UtcNow:HH:mm:ss.fff}] Updated ontology fetched. Checking entity/relationship counts...");
-        
+
         var entitiesInResponse = updated.EntityTypes.Count;
         var relationshipsInResponse = updated.RelationshipTypes.Count;
         TestContext.Progress.WriteLine($"[{DateTime.UtcNow:HH:mm:ss.fff}] Ontology contains {entitiesInResponse} entities and {relationshipsInResponse} relationships");
-        
+
         Assert.That(
             entityNames.All(name => updated.EntityTypes.Any(e => string.Equals(e.Name, name, StringComparison.Ordinal))),
             Is.True,
             "Expected all 100 generated entities to exist after update.");
         TestContext.Progress.WriteLine($"[{DateTime.UtcNow:HH:mm:ss.fff}] ✓ All 100 entities verified");
-        
+
         Assert.That(
             relationshipNames.All(name => updated.RelationshipTypes.Any(r => string.Equals(r.Name, name, StringComparison.Ordinal))),
             Is.True,
@@ -198,7 +198,7 @@ public sealed class OntologyScaleEndToEndTests
             ontology.AddEntityType(entity);
             entityNames.Add(entityName);
             entityIds.Add(entity.Id);
-            
+
             if ((i + 1) % 75 == 0)
             {
                 TestContext.Progress.WriteLine($"[{DateTime.UtcNow:HH:mm:ss.fff}]   Created {i + 1}/300 entities");
@@ -219,7 +219,7 @@ public sealed class OntologyScaleEndToEndTests
 
             ontology.AddRelationshipType(relationship);
             relationshipNames.Add(relationshipName);
-            
+
             if ((i + 1) % 75 == 0)
             {
                 TestContext.Progress.WriteLine($"[{DateTime.UtcNow:HH:mm:ss.fff}]   Created {i + 1}/300 relationships");
@@ -236,17 +236,17 @@ public sealed class OntologyScaleEndToEndTests
         TestContext.Progress.WriteLine($"[{DateTime.UtcNow:HH:mm:ss.fff}] Fetching updated ontology to verify persisted state...");
         var updated = (await Fixture.Client.GetOntologyAsync(Fixture.Configuration.WorkspaceId, itemId)).Value;
         TestContext.Progress.WriteLine($"[{DateTime.UtcNow:HH:mm:ss.fff}] Updated ontology fetched. Checking entity/relationship counts...");
-        
+
         var entitiesInResponse = updated.EntityTypes.Count;
         var relationshipsInResponse = updated.RelationshipTypes.Count;
         TestContext.Progress.WriteLine($"[{DateTime.UtcNow:HH:mm:ss.fff}] Ontology contains {entitiesInResponse} entities and {relationshipsInResponse} relationships");
-        
+
         Assert.That(
             entityNames.All(name => updated.EntityTypes.Any(e => string.Equals(e.Name, name, StringComparison.Ordinal))),
             Is.True,
             "Expected all 300 generated entities to exist after update.");
         TestContext.Progress.WriteLine($"[{DateTime.UtcNow:HH:mm:ss.fff}] ✓ All 300 entities verified");
-        
+
         Assert.That(
             relationshipNames.All(name => updated.RelationshipTypes.Any(r => string.Equals(r.Name, name, StringComparison.Ordinal))),
             Is.True,
@@ -323,7 +323,7 @@ public sealed class OntologyScaleEndToEndTests
             ontology.AddEntityType(entity);
             entityNames.Add(entityName);
             entityIds.Add(entity.Id);
-            
+
             if ((i + 1) % 125 == 0)
             {
                 TestContext.Progress.WriteLine($"[{DateTime.UtcNow:HH:mm:ss.fff}]   Created {i + 1}/500 entities");
@@ -344,7 +344,7 @@ public sealed class OntologyScaleEndToEndTests
 
             ontology.AddRelationshipType(relationship);
             relationshipNames.Add(relationshipName);
-            
+
             if ((i + 1) % 125 == 0)
             {
                 TestContext.Progress.WriteLine($"[{DateTime.UtcNow:HH:mm:ss.fff}]   Created {i + 1}/500 relationships");
@@ -361,17 +361,17 @@ public sealed class OntologyScaleEndToEndTests
         TestContext.Progress.WriteLine($"[{DateTime.UtcNow:HH:mm:ss.fff}] Fetching updated ontology to verify persisted state...");
         var updated = (await Fixture.Client.GetOntologyAsync(Fixture.Configuration.WorkspaceId, itemId)).Value;
         TestContext.Progress.WriteLine($"[{DateTime.UtcNow:HH:mm:ss.fff}] Updated ontology fetched. Checking entity/relationship counts...");
-        
+
         var entitiesInResponse = updated.EntityTypes.Count;
         var relationshipsInResponse = updated.RelationshipTypes.Count;
         TestContext.Progress.WriteLine($"[{DateTime.UtcNow:HH:mm:ss.fff}] Ontology contains {entitiesInResponse} entities and {relationshipsInResponse} relationships");
-        
+
         Assert.That(
             entityNames.All(name => updated.EntityTypes.Any(e => string.Equals(e.Name, name, StringComparison.Ordinal))),
             Is.True,
             "Expected all 500 generated entities to exist after update.");
         TestContext.Progress.WriteLine($"[{DateTime.UtcNow:HH:mm:ss.fff}] ✓ All 500 entities verified");
-        
+
         Assert.That(
             relationshipNames.All(name => updated.RelationshipTypes.Any(r => string.Equals(r.Name, name, StringComparison.Ordinal))),
             Is.True,
@@ -524,7 +524,7 @@ public sealed class OntologyScaleEndToEndTests
         }
 
         TestContext.Progress.WriteLine($"[{DateTime.UtcNow:HH:mm:ss.fff}] Loading existing ontology: {existingOntologyId}");
-        
+
         var ontology = (await Fixture.Client.GetOntologyAsync(Fixture.Configuration.WorkspaceId, existingOntologyId)).Value;
         TestContext.Progress.WriteLine($"[{DateTime.UtcNow:HH:mm:ss.fff}] Loaded ontology. Entity count: {ontology.EntityTypes.Count}, Relationship count: {ontology.RelationshipTypes.Count}");
 
@@ -539,7 +539,7 @@ public sealed class OntologyScaleEndToEndTests
         TestContext.Progress.WriteLine($"[{DateTime.UtcNow:HH:mm:ss.fff}] *** CALLING UpdateOntologyAsync with {updateCount} entity modifications ***");
 
         var updateStart = DateTime.UtcNow;
-        
+
         // Add a new property to each of the target entities
         foreach (var entity in entitiesToUpdate)
         {
@@ -567,7 +567,7 @@ public sealed class OntologyScaleEndToEndTests
 
         TestContext.Progress.WriteLine($"[{DateTime.UtcNow:HH:mm:ss.fff}] ✓ Found {entitiesWithNewProperty} entities with UpdatedMarker property (expected {updateCount})");
 
-        Assert.That(entitiesWithNewProperty, Is.EqualTo(updateCount), 
+        Assert.That(entitiesWithNewProperty, Is.EqualTo(updateCount),
             $"Expected {updateCount} entities to have the UpdatedMarker property after update.");
 
         TestContext.Progress.WriteLine($"[{DateTime.UtcNow:HH:mm:ss.fff}] Ontology ID: {existingOntologyId}");
