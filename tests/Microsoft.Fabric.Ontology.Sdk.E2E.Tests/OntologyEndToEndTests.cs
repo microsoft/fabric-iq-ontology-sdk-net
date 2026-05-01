@@ -199,13 +199,8 @@ public sealed class OntologyEndToEndTests
     public async Task CreateOntologyWithEntityAndRelationshipBindings_WorksEndToEnd()
     {
         var lakehouseId = Fixture.Configuration.LakehouseId;
-        if (string.IsNullOrWhiteSpace(lakehouseId))
-        {
-            Assert.Ignore("LakehouseId not configured in runsettings. Skipping binding E2E test.");
-        }
-
         var workspaceGuid = Guid.Parse(Fixture.Configuration.WorkspaceId);
-        var lakehouseGuid = Guid.Parse(lakehouseId);
+        var lakehouseGuid = Guid.Parse(lakehouseId!);
 
         var target = await Fixture.AcquireUpdateTargetAsync("E2E_Bindings");
 
