@@ -19,4 +19,10 @@ public class PropertyBinding
     /// This is a string representation of the BigInt property ID.
     /// </summary>
     public virtual string? TargetPropertyId { get; set; }
+
+    /// <summary>
+    /// Gets or sets the raw JSON of this property binding element as received from the service.
+    /// Used internally to preserve unknown properties during round-trips.
+    /// </summary>
+    internal string? RawJson { get; set; }
 }

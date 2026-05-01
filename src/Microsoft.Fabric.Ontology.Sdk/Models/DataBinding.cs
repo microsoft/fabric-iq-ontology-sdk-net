@@ -45,4 +45,16 @@ public class DataBinding
     /// Eventhouse sources can only be used with <see cref="DataBindingType.TimeSeries"/> bindings.
     /// </summary>
     public virtual DataSourceProperties? SourceTableProperties { get; set; }
+
+    /// <summary>
+    /// Gets or sets the raw JSON of this data binding as received from the service.
+    /// Used internally to preserve unknown top-level properties during round-trips.
+    /// </summary>
+    internal string? RawJson { get; set; }
+
+    /// <summary>
+    /// Gets or sets the raw JSON of the <c>dataBindingConfiguration</c> sub-object as received from the service.
+    /// Used internally to preserve unknown configuration-level properties during round-trips.
+    /// </summary>
+    internal string? ConfigRawJson { get; set; }
 }

@@ -52,6 +52,24 @@ public class RelationshipType
     public virtual IList<RelationshipDataBinding> DataBindings { get; } = new List<RelationshipDataBinding>();
 
     /// <summary>
+    /// Gets or sets the raw JSON of this relationship type definition as received from the service.
+    /// Used internally to preserve unknown top-level properties during round-trips.
+    /// </summary>
+    internal string? RawJson { get; set; }
+
+    /// <summary>
+    /// Gets or sets the raw JSON of the <c>source</c> sub-object as received from the service.
+    /// Used internally to preserve unknown source-endpoint properties during round-trips.
+    /// </summary>
+    internal string? SourceRawJson { get; set; }
+
+    /// <summary>
+    /// Gets or sets the raw JSON of the <c>target</c> sub-object as received from the service.
+    /// Used internally to preserve unknown target-endpoint properties during round-trips.
+    /// </summary>
+    internal string? TargetRawJson { get; set; }
+
+    /// <summary>
     /// Adds a data binding to this relationship type.
     /// </summary>
     /// <param name="dataBinding">The data binding to add.</param>

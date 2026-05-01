@@ -38,4 +38,10 @@ public class EntityTypeProperty
     /// Only applicable when <see cref="Redefines"/> is set.
     /// </summary>
     public virtual string? BaseTypeNamespaceType { get; set; }
+
+    /// <summary>
+    /// Gets or sets the raw JSON of this property element as received from the service.
+    /// Used internally to preserve unknown properties during round-trips.
+    /// </summary>
+    internal string? RawJson { get; set; }
 }
