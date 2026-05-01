@@ -473,6 +473,61 @@ public class OntologyClientTests
     }
 
     [Test]
+    public void BuildUpdateRequest_Assigns_Id_To_DataBinding_When_Null()
+    {
+        var definition = new OntologyModel();
+        var et = new EntityType { Id = 100, Name = "Sensor" };
+        var dataBinding = new DataBinding
+        {
+            DataBindingType = DataBindingType.NonTimeSeries,
+            SourceTableProperties = new LakehouseTableProperties
+            {
+                WorkspaceId = Guid.NewGuid(),
+                ItemId = Guid.NewGuid(),
+                SourceTableName = "readings"
+            }
+        };
+        Assert.That(dataBinding.Id, Is.Null, "Precondition: DataBinding.Id should start as null");
+        et.DataBindings.Add(dataBinding);
+        definition.EntityTypes.Add(et);
+
+        Fabric.Api.Ontology.Models.UpdateOntologyDefinitionRequest request = OntologyClient.BuildUpdateRequest(definition);
+
+        Assert.That(dataBinding.Id, Is.Not.Null, "BuildUpdateRequest should assign an Id to the DataBinding when null");
+
+        string expectedPath = $"EntityTypes/100/DataBindings/{dataBinding.Id!.Value:D}.json";
+        bool foundPart = request.Definition.Parts.Any(p => p.Path == expectedPath);
+        Assert.That(foundPart, Is.True, $"Expected part path '{expectedPath}' matching the assigned DataBinding.Id");
+    }
+
+    [Test]
+    public void BuildUpdateRequest_Assigns_Id_To_RelationshipDataBinding_When_Null()
+    {
+        var definition = new OntologyModel();
+        var rt = new RelationshipType { Id = 200, Name = "ConnectedTo", SourceEntityTypeId = 100, TargetEntityTypeId = 101 };
+        var rdb = new RelationshipDataBinding
+        {
+            DataSource = new LakehouseTableProperties
+            {
+                WorkspaceId = Guid.NewGuid(),
+                ItemId = Guid.NewGuid(),
+                SourceTableName = "relationships"
+            }
+        };
+        Assert.That(rdb.Id, Is.Null, "Precondition: RelationshipDataBinding.Id should start as null");
+        rt.DataBindings.Add(rdb);
+        definition.RelationshipTypes.Add(rt);
+
+        Fabric.Api.Ontology.Models.UpdateOntologyDefinitionRequest request = OntologyClient.BuildUpdateRequest(definition);
+
+        Assert.That(rdb.Id, Is.Not.Null, "BuildUpdateRequest should assign an Id to the RelationshipDataBinding when null");
+
+        string expectedPath = $"RelationshipTypes/200/Contextualizations/{rdb.Id!.Value:D}.json";
+        bool foundPart = request.Definition.Parts.Any(p => p.Path == expectedPath);
+        Assert.That(foundPart, Is.True, $"Expected part path '{expectedPath}' matching the assigned RelationshipDataBinding.Id");
+    }
+
+    [Test]
     public void DeserializeFromFabricParts_Parses_EntityType_With_Properties()
     {
         IList<FabricOntologyDefinitionPart> parts = BuildFabricParts(
