@@ -15,6 +15,7 @@ internal sealed class E2EConfiguration
     public required string Scope { get; init; }
     public bool IncludeDefinitionOnCreate { get; init; } = true;
     public string? ExistingOntologyId { get; init; }
+    public string? LakehouseId { get; init; }
 
     public static E2EConfiguration Load(RecordedTestMode mode, IReadOnlyDictionary<string, string>? playbackVariables = null)
     {
@@ -41,7 +42,8 @@ internal sealed class E2EConfiguration
             Endpoint = endpoint.TrimEnd('/'),
             Scope = scope,
             IncludeDefinitionOnCreate = ReadBooleanParameter("IncludeDefinitionOnCreate", defaultValue: true),
-            ExistingOntologyId = TestContext.Parameters.Get("ExistingOntologyId", default(string))
+            ExistingOntologyId = TestContext.Parameters.Get("ExistingOntologyId", default(string)),
+            LakehouseId = TestContext.Parameters.Get("LakehouseId", default(string))
         };
     }
 

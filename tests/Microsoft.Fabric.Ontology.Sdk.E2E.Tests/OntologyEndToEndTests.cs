@@ -1,3 +1,4 @@
+using System.Globalization;
 using Azure;
 using Microsoft.Fabric.Ontology.Sdk.Models;
 
@@ -187,6 +188,111 @@ public sealed class OntologyEndToEndTests
                 updatedEntity!.Properties.Any(p => string.Equals(p.Name, extraPropertyName, StringComparison.Ordinal)),
                 Is.True,
                 "Expected extra property to be present after second update.");
+        }
+        finally
+        {
+            await Fixture.DeleteIfOwnedAsync(target);
+        }
+    }
+
+    [Test]
+    public async Task CreateOntologyWithEntityAndRelationshipBindings_WorksEndToEnd()
+    {
+        var lakehouseId = Fixture.Configuration.LakehouseId;
+        var workspaceGuid = Guid.Parse(Fixture.Configuration.WorkspaceId);
+        var lakehouseGuid = Guid.Parse(lakehouseId!);
+
+        var target = await Fixture.AcquireUpdateTargetAsync("E2E_Bindings");
+
+        try
+        {
+            var ontology = (await Fixture.Client.GetOntologyAsync(Fixture.Configuration.WorkspaceId, target.ItemId)).Value;
+
+            // --- Entity type: Holiday ---
+            var entity = new EntityType { Name = "Holiday" };
+            var keyProperty = new EntityTypeProperty
+            {
+                Name = "CountryOrRegion",
+                ValueType = PropertyValueType.String
+            };
+            entity.AddProperty(keyProperty);
+            entity.SetEntityKey(keyProperty.Id);
+            entity.DisplayNamePropertyId = keyProperty.Id;
+
+            string keyPropertyIdStr = keyProperty.Id.ToString(CultureInfo.InvariantCulture);
+
+            var entityDataBinding = new DataBinding
+            {
+                DataBindingType = DataBindingType.NonTimeSeries,
+                SourceTableProperties = new LakehouseTableProperties
+                {
+                    WorkspaceId = workspaceGuid,
+                    ItemId = lakehouseGuid,
+                    SourceTableName = "publicholidays",
+                    SourceSchema = "dbo"
+                }
+            };
+            entityDataBinding.PropertyBindings.Add(new PropertyBinding
+            {
+                SourceColumnName = "countryOrRegion",
+                TargetPropertyId = keyPropertyIdStr
+            });
+            entity.AddDataBinding(entityDataBinding);
+            ontology.AddEntityType(entity);
+
+            // --- Relationship type: RelatedHoliday (self-referential) ---
+            var relationship = new RelationshipType
+            {
+                Name = "RelatedHoliday",
+                SourceEntityTypeId = entity.Id,
+                TargetEntityTypeId = entity.Id
+            };
+
+            var relationshipDataBinding = new RelationshipDataBinding
+            {
+                DataSource = new LakehouseTableProperties
+                {
+                    WorkspaceId = workspaceGuid,
+                    ItemId = lakehouseGuid,
+                    SourceTableName = "publicholidays",
+                    SourceSchema = "dbo"
+                }
+            };
+            relationshipDataBinding.SourceKeyBindings.Add(new PropertyBinding
+            {
+                SourceColumnName = "countryOrRegion",
+                TargetPropertyId = keyPropertyIdStr
+            });
+            relationshipDataBinding.TargetKeyBindings.Add(new PropertyBinding
+            {
+                SourceColumnName = "countryOrRegion",
+                TargetPropertyId = keyPropertyIdStr
+            });
+            relationship.AddDataBinding(relationshipDataBinding);
+            ontology.AddRelationshipType(relationship);
+
+            // --- Update ---
+            await Fixture.Client.UpdateOntologyAsync(Fixture.Configuration.WorkspaceId, target.ItemId, ontology);
+
+            // --- Verify round-trip ---
+            var result = (await Fixture.Client.GetOntologyAsync(Fixture.Configuration.WorkspaceId, target.ItemId)).Value;
+
+            var resultEntity = result.EntityTypes.FirstOrDefault(e => string.Equals(e.Name, "Holiday", StringComparison.Ordinal));
+            Assert.That(resultEntity, Is.Not.Null, "Expected Holiday entity type after update.");
+            Assert.That(resultEntity!.DataBindings, Has.Count.GreaterThanOrEqualTo(1), "Expected at least one DataBinding on Holiday entity.");
+
+            var resultBinding = resultEntity.DataBindings[0];
+            Assert.That(resultBinding.Id, Is.Not.Null, "DataBinding.Id should be non-null after round-trip (bug fix verification).");
+            Assert.That(resultBinding.DataBindingType, Is.EqualTo(DataBindingType.NonTimeSeries));
+
+            var resultRelationship = result.RelationshipTypes.FirstOrDefault(r => string.Equals(r.Name, "RelatedHoliday", StringComparison.Ordinal));
+            Assert.That(resultRelationship, Is.Not.Null, "Expected RelatedHoliday relationship type after update.");
+            Assert.That(resultRelationship!.DataBindings, Has.Count.GreaterThanOrEqualTo(1), "Expected at least one RelationshipDataBinding.");
+
+            var resultRelBinding = resultRelationship.DataBindings[0];
+            Assert.That(resultRelBinding.Id, Is.Not.Null, "RelationshipDataBinding.Id should be non-null after round-trip (bug fix verification).");
+            Assert.That(resultRelBinding.SourceKeyBindings, Has.Count.EqualTo(1));
+            Assert.That(resultRelBinding.TargetKeyBindings, Has.Count.EqualTo(1));
         }
         finally
         {
