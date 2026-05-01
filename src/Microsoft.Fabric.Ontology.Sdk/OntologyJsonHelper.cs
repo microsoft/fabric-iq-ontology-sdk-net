@@ -48,19 +48,19 @@ internal static class OntologyJsonHelper
     /// </remarks>
     internal static JsonElement BuildJsonArray<T>(IList<T> items, Func<T, string> serializeItem)
     {
-        var sb = new StringBuilder("[");
+        var stringBuilder = new StringBuilder("[");
         for (int i = 0; i < items.Count; i++)
         {
             if (i > 0)
             {
-                sb.Append(',');
+                stringBuilder.Append(',');
             }
 
-            sb.Append(serializeItem(items[i]));
+            stringBuilder.Append(serializeItem(items[i]));
         }
 
-        sb.Append(']');
-        using var doc = JsonDocument.Parse(sb.ToString());
+        stringBuilder.Append(']');
+        using var doc = JsonDocument.Parse(stringBuilder.ToString());
         return doc.RootElement.Clone();
     }
 
