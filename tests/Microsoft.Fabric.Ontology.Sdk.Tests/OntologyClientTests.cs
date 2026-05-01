@@ -1,7 +1,9 @@
 // Copyright (c) Microsoft Corporation. All rights reserved.
 // Licensed under the MIT License.
 
+using System.Linq;
 using System.Text;
+using System.Text.Json;
 using Azure;
 using Azure.Core;
 using Microsoft.Fabric.Api.Core.Models;
@@ -708,6 +710,360 @@ public class OntologyClientTests
         var eh = (EventhouseTableProperties)stp!;
         Assert.That(eh.ClusterUri, Is.EqualTo("https://cluster.kusto.windows.net"));
         Assert.That(eh.DatabaseName, Is.EqualTo("sensordb"));
+    }
+
+
+    // ─── Property shearing prevention tests ─────────────────────────────
+
+    [Test]
+    public void RoundTrip_Preserves_Unknown_TopLevel_Properties_In_EntityTypeDefinition()
+    {
+        // Entity type definition JSON that contains an extra field the SDK does not know about.
+        const string etJson = """
+            {
+              "id": "100",
+              "name": "Sensor",
+              "namespace": "usertypes",
+              "namespaceType": "Custom",
+              "visibility": "Visible",
+              "entityIdParts": [],
+              "properties": [],
+              "timeseriesProperties": [],
+              "futureFeatureField": "preserved-value"
+            }
+            """;
+
+        IList<FabricOntologyDefinitionPart> parts = BuildFabricParts(
+        [
+            ("EntityTypes/100/definition.json", etJson)
+        ]);
+
+        // Deserialize
+        OntologyModel ontology = OntologyClient.DeserializeFromFabricParts(parts);
+
+        // Re-serialize via BuildUpdateRequest
+        Fabric.Api.Ontology.Models.UpdateOntologyDefinitionRequest request = OntologyClient.BuildUpdateRequest(ontology);
+
+        // Decode the entity type definition part
+        FabricOntologyDefinitionPart etPart = request.Definition.Parts.First(p => p.Path == "EntityTypes/100/definition.json");
+        string outputJson = Encoding.UTF8.GetString(Convert.FromBase64String(etPart.Payload));
+
+        using var doc = JsonDocument.Parse(outputJson);
+        Assert.That(doc.RootElement.TryGetProperty("futureFeatureField", out JsonElement val), Is.True,
+            "Unknown top-level field should be preserved in the round-tripped entity type definition.");
+        Assert.That(val.GetString(), Is.EqualTo("preserved-value"));
+    }
+
+    [Test]
+    public void RoundTrip_Preserves_Unknown_Properties_In_EntityTypeProperty()
+    {
+        // Entity type property element with an extra field the SDK does not know about.
+        const string etJson = """
+            {
+              "id": "100",
+              "name": "Sensor",
+              "namespace": "usertypes",
+              "namespaceType": "Custom",
+              "entityIdParts": [],
+              "properties": [
+                {
+                  "id": "1001",
+                  "name": "Temperature",
+                  "valueType": "Double",
+                  "futurePropertyMeta": "preserved-prop"
+                }
+              ],
+              "timeseriesProperties": []
+            }
+            """;
+
+        IList<FabricOntologyDefinitionPart> parts = BuildFabricParts(
+        [
+            ("EntityTypes/100/definition.json", etJson)
+        ]);
+
+        OntologyModel ontology = OntologyClient.DeserializeFromFabricParts(parts);
+        Fabric.Api.Ontology.Models.UpdateOntologyDefinitionRequest request = OntologyClient.BuildUpdateRequest(ontology);
+
+        FabricOntologyDefinitionPart etPart = request.Definition.Parts.First(p => p.Path == "EntityTypes/100/definition.json");
+        string outputJson = Encoding.UTF8.GetString(Convert.FromBase64String(etPart.Payload));
+
+        using var doc = JsonDocument.Parse(outputJson);
+        JsonElement firstProp = doc.RootElement.GetProperty("properties").EnumerateArray().First();
+        Assert.That(firstProp.TryGetProperty("futurePropertyMeta", out JsonElement val), Is.True,
+            "Unknown property field should be preserved in the round-tripped entity type property.");
+        Assert.That(val.GetString(), Is.EqualTo("preserved-prop"));
+    }
+
+    [Test]
+    public void RoundTrip_Preserves_Unknown_Properties_In_DataBinding()
+    {
+        var dbId = Guid.Parse("aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa");
+        string dbJson = $$"""
+            {
+              "id": "{{dbId:D}}",
+              "dataBindingConfiguration": {
+                "dataBindingType": "NonTimeSeries",
+                "propertyBindings": []
+              },
+              "futureBindingField": "preserved-binding"
+            }
+            """;
+
+        IList<FabricOntologyDefinitionPart> parts = BuildFabricParts(
+        [
+            ("EntityTypes/100/definition.json", """{"id":"100","name":"Sensor","entityIdParts":[],"properties":[],"timeseriesProperties":[]}"""),
+            ($"EntityTypes/100/DataBindings/{dbId:D}.json", dbJson)
+        ]);
+
+        OntologyModel ontology = OntologyClient.DeserializeFromFabricParts(parts);
+        Fabric.Api.Ontology.Models.UpdateOntologyDefinitionRequest request = OntologyClient.BuildUpdateRequest(ontology);
+
+        FabricOntologyDefinitionPart dbPart = request.Definition.Parts
+            .First(p => p.Path == $"EntityTypes/100/DataBindings/{dbId:D}.json");
+        string outputJson = Encoding.UTF8.GetString(Convert.FromBase64String(dbPart.Payload));
+
+        using var doc = JsonDocument.Parse(outputJson);
+        Assert.That(doc.RootElement.TryGetProperty("futureBindingField", out JsonElement val), Is.True,
+            "Unknown top-level field should be preserved in the round-tripped data binding.");
+        Assert.That(val.GetString(), Is.EqualTo("preserved-binding"));
+    }
+
+    [Test]
+    public void RoundTrip_Preserves_Unknown_Properties_In_DataBindingConfiguration()
+    {
+        var dbId = Guid.Parse("aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa");
+        string dbJson = $$"""
+            {
+              "id": "{{dbId:D}}",
+              "dataBindingConfiguration": {
+                "dataBindingType": "NonTimeSeries",
+                "propertyBindings": [],
+                "futureConfigField": "preserved-config"
+              }
+            }
+            """;
+
+        IList<FabricOntologyDefinitionPart> parts = BuildFabricParts(
+        [
+            ("EntityTypes/100/definition.json", """{"id":"100","name":"Sensor","entityIdParts":[],"properties":[],"timeseriesProperties":[]}"""),
+            ($"EntityTypes/100/DataBindings/{dbId:D}.json", dbJson)
+        ]);
+
+        OntologyModel ontology = OntologyClient.DeserializeFromFabricParts(parts);
+        Fabric.Api.Ontology.Models.UpdateOntologyDefinitionRequest request = OntologyClient.BuildUpdateRequest(ontology);
+
+        FabricOntologyDefinitionPart dbPart = request.Definition.Parts
+            .First(p => p.Path == $"EntityTypes/100/DataBindings/{dbId:D}.json");
+        string outputJson = Encoding.UTF8.GetString(Convert.FromBase64String(dbPart.Payload));
+
+        using var doc = JsonDocument.Parse(outputJson);
+        JsonElement config = doc.RootElement.GetProperty("dataBindingConfiguration");
+        Assert.That(config.TryGetProperty("futureConfigField", out JsonElement val), Is.True,
+            "Unknown field inside dataBindingConfiguration should be preserved in the round-tripped data binding.");
+        Assert.That(val.GetString(), Is.EqualTo("preserved-config"));
+    }
+
+    [Test]
+    public void RoundTrip_Preserves_Unknown_Properties_In_PropertyBinding()
+    {
+        var dbId = Guid.Parse("aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa");
+        string dbJson = $$"""
+            {
+              "id": "{{dbId:D}}",
+              "dataBindingConfiguration": {
+                "dataBindingType": "NonTimeSeries",
+                "propertyBindings": [
+                  {
+                    "sourceColumnName": "col1",
+                    "targetPropertyId": "1001",
+                    "futurePbField": "preserved-pb"
+                  }
+                ]
+              }
+            }
+            """;
+
+        IList<FabricOntologyDefinitionPart> parts = BuildFabricParts(
+        [
+            ("EntityTypes/100/definition.json", """{"id":"100","name":"Sensor","entityIdParts":[],"properties":[],"timeseriesProperties":[]}"""),
+            ($"EntityTypes/100/DataBindings/{dbId:D}.json", dbJson)
+        ]);
+
+        OntologyModel ontology = OntologyClient.DeserializeFromFabricParts(parts);
+        Fabric.Api.Ontology.Models.UpdateOntologyDefinitionRequest request = OntologyClient.BuildUpdateRequest(ontology);
+
+        FabricOntologyDefinitionPart dbPart = request.Definition.Parts
+            .First(p => p.Path == $"EntityTypes/100/DataBindings/{dbId:D}.json");
+        string outputJson = Encoding.UTF8.GetString(Convert.FromBase64String(dbPart.Payload));
+
+        using var doc = JsonDocument.Parse(outputJson);
+        JsonElement firstPb = doc.RootElement
+            .GetProperty("dataBindingConfiguration")
+            .GetProperty("propertyBindings")
+            .EnumerateArray()
+            .First();
+        Assert.That(firstPb.TryGetProperty("futurePbField", out JsonElement val), Is.True,
+            "Unknown field inside a property binding should be preserved in the round-tripped data binding.");
+        Assert.That(val.GetString(), Is.EqualTo("preserved-pb"));
+    }
+
+    [Test]
+    public void RoundTrip_Preserves_Unknown_Properties_In_SourceTableProperties()
+    {
+        var dbId = Guid.Parse("aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa");
+        var wsId = Guid.NewGuid();
+        var itemId = Guid.NewGuid();
+        string dbJson = $$"""
+            {
+              "id": "{{dbId:D}}",
+              "dataBindingConfiguration": {
+                "dataBindingType": "NonTimeSeries",
+                "propertyBindings": [],
+                "sourceTableProperties": {
+                  "sourceType": "LakehouseTable",
+                  "workspaceId": "{{wsId:D}}",
+                  "itemId": "{{itemId:D}}",
+                  "sourceTableName": "myTable",
+                  "futureSourceField": "preserved-source"
+                }
+              }
+            }
+            """;
+
+        IList<FabricOntologyDefinitionPart> parts = BuildFabricParts(
+        [
+            ("EntityTypes/100/definition.json", """{"id":"100","name":"Sensor","entityIdParts":[],"properties":[],"timeseriesProperties":[]}"""),
+            ($"EntityTypes/100/DataBindings/{dbId:D}.json", dbJson)
+        ]);
+
+        OntologyModel ontology = OntologyClient.DeserializeFromFabricParts(parts);
+        Fabric.Api.Ontology.Models.UpdateOntologyDefinitionRequest request = OntologyClient.BuildUpdateRequest(ontology);
+
+        FabricOntologyDefinitionPart dbPart = request.Definition.Parts
+            .First(p => p.Path == $"EntityTypes/100/DataBindings/{dbId:D}.json");
+        string outputJson = Encoding.UTF8.GetString(Convert.FromBase64String(dbPart.Payload));
+
+        using var doc = JsonDocument.Parse(outputJson);
+        JsonElement stp = doc.RootElement
+            .GetProperty("dataBindingConfiguration")
+            .GetProperty("sourceTableProperties");
+        Assert.That(stp.TryGetProperty("futureSourceField", out JsonElement val), Is.True,
+            "Unknown field inside sourceTableProperties should be preserved in the round-tripped data binding.");
+        Assert.That(val.GetString(), Is.EqualTo("preserved-source"));
+    }
+
+    [Test]
+    public void RoundTrip_Preserves_Unknown_Properties_In_RelationshipTypeDefinition()
+    {
+        const string rtJson = """
+            {
+              "id": "200",
+              "name": "ConnectedTo",
+              "namespace": "usertypes",
+              "namespaceType": "Custom",
+              "source": {"entityTypeId": "100"},
+              "target": {"entityTypeId": "101"},
+              "futureRelField": "preserved-rel"
+            }
+            """;
+
+        IList<FabricOntologyDefinitionPart> parts = BuildFabricParts(
+        [
+            ("RelationshipTypes/200/definition.json", rtJson)
+        ]);
+
+        OntologyModel ontology = OntologyClient.DeserializeFromFabricParts(parts);
+        Fabric.Api.Ontology.Models.UpdateOntologyDefinitionRequest request = OntologyClient.BuildUpdateRequest(ontology);
+
+        FabricOntologyDefinitionPart rtPart = request.Definition.Parts
+            .First(p => p.Path == "RelationshipTypes/200/definition.json");
+        string outputJson = Encoding.UTF8.GetString(Convert.FromBase64String(rtPart.Payload));
+
+        using var doc = JsonDocument.Parse(outputJson);
+        Assert.That(doc.RootElement.TryGetProperty("futureRelField", out JsonElement val), Is.True,
+            "Unknown top-level field should be preserved in the round-tripped relationship type definition.");
+        Assert.That(val.GetString(), Is.EqualTo("preserved-rel"));
+    }
+
+    [Test]
+    public void RoundTrip_Preserves_Unknown_Properties_In_RelationshipEndpointObjects()
+    {
+        const string rtJson = """
+            {
+              "id": "200",
+              "name": "ConnectedTo",
+              "namespace": "usertypes",
+              "namespaceType": "Custom",
+              "source": {"entityTypeId": "100", "futureSourceEndpointField": "preserved-src"},
+              "target": {"entityTypeId": "101", "futureTargetEndpointField": "preserved-tgt"}
+            }
+            """;
+
+        IList<FabricOntologyDefinitionPart> parts = BuildFabricParts(
+        [
+            ("RelationshipTypes/200/definition.json", rtJson)
+        ]);
+
+        OntologyModel ontology = OntologyClient.DeserializeFromFabricParts(parts);
+        Fabric.Api.Ontology.Models.UpdateOntologyDefinitionRequest request = OntologyClient.BuildUpdateRequest(ontology);
+
+        FabricOntologyDefinitionPart rtPart = request.Definition.Parts
+            .First(p => p.Path == "RelationshipTypes/200/definition.json");
+        string outputJson = Encoding.UTF8.GetString(Convert.FromBase64String(rtPart.Payload));
+
+        using var doc = JsonDocument.Parse(outputJson);
+        Assert.That(doc.RootElement.GetProperty("source").TryGetProperty("futureSourceEndpointField", out JsonElement srcVal), Is.True,
+            "Unknown field in 'source' sub-object should be preserved.");
+        Assert.That(srcVal.GetString(), Is.EqualTo("preserved-src"));
+
+        Assert.That(doc.RootElement.GetProperty("target").TryGetProperty("futureTargetEndpointField", out JsonElement tgtVal), Is.True,
+            "Unknown field in 'target' sub-object should be preserved.");
+        Assert.That(tgtVal.GetString(), Is.EqualTo("preserved-tgt"));
+    }
+
+    [Test]
+    public void RoundTrip_Preserves_Unknown_Properties_In_RelationshipDataBinding()
+    {
+        var ctxId = Guid.Parse("bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb");
+        var wsId = Guid.NewGuid();
+        var itemId = Guid.NewGuid();
+        string ctxJson = $$"""
+            {
+              "id": "{{ctxId:D}}",
+              "dataBindingTable": {
+                "workspaceId": "{{wsId:D}}",
+                "itemId": "{{itemId:D}}",
+                "sourceTableName": "rels",
+                "futureTableField": "preserved-table"
+              },
+              "sourceKeyRefBindings": [],
+              "targetKeyRefBindings": [],
+              "futureCtxField": "preserved-ctx"
+            }
+            """;
+
+        IList<FabricOntologyDefinitionPart> parts = BuildFabricParts(
+        [
+            ("RelationshipTypes/200/definition.json", """{"id":"200","name":"ConnectedTo","source":{"entityTypeId":"100"},"target":{"entityTypeId":"101"}}"""),
+            ($"RelationshipTypes/200/Contextualizations/{ctxId:D}.json", ctxJson)
+        ]);
+
+        OntologyModel ontology = OntologyClient.DeserializeFromFabricParts(parts);
+        Fabric.Api.Ontology.Models.UpdateOntologyDefinitionRequest request = OntologyClient.BuildUpdateRequest(ontology);
+
+        FabricOntologyDefinitionPart ctxPart = request.Definition.Parts
+            .First(p => p.Path == $"RelationshipTypes/200/Contextualizations/{ctxId:D}.json");
+        string outputJson = Encoding.UTF8.GetString(Convert.FromBase64String(ctxPart.Payload));
+
+        using var doc = JsonDocument.Parse(outputJson);
+        Assert.That(doc.RootElement.TryGetProperty("futureCtxField", out JsonElement ctxVal), Is.True,
+            "Unknown top-level field should be preserved in the round-tripped relationship data binding.");
+        Assert.That(ctxVal.GetString(), Is.EqualTo("preserved-ctx"));
+
+        Assert.That(doc.RootElement.GetProperty("dataBindingTable").TryGetProperty("futureTableField", out JsonElement tableVal), Is.True,
+            "Unknown field inside dataBindingTable should be preserved in the round-tripped relationship data binding.");
+        Assert.That(tableVal.GetString(), Is.EqualTo("preserved-table"));
     }
 
     // ─── Helper to build Fabric SDK definition parts ────────────────────

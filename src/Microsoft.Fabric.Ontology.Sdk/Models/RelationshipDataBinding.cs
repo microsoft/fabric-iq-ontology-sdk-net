@@ -36,4 +36,10 @@ public class RelationshipDataBinding
     /// These map columns in the data table to key properties on the target entity type.
     /// </summary>
     public virtual IList<PropertyBinding> TargetKeyBindings { get; } = new List<PropertyBinding>();
+
+    /// <summary>
+    /// Gets or sets the raw JSON of this relationship data binding as received from the service.
+    /// Used internally to preserve unknown top-level properties during round-trips.
+    /// </summary>
+    internal string? RawJson { get; set; }
 }

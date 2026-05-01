@@ -22,4 +22,10 @@ public abstract class DataSourceProperties
     /// Gets or sets the artifact ID of the data source item (lakehouse or eventhouse).
     /// </summary>
     public virtual Guid? ItemId { get; set; }
+
+    /// <summary>
+    /// Gets or sets the raw JSON of this data source properties object as received from the service.
+    /// Used internally to preserve unknown properties during round-trips.
+    /// </summary>
+    internal string? RawJson { get; set; }
 }
