@@ -624,7 +624,11 @@ public class OntologyClient
 
             foreach (DataBinding db in et.DataBindings)
             {
-                string dbId = db.Id?.ToString("D") ?? Guid.NewGuid().ToString("D");
+                if (db.Id is null)
+                {
+                    db.Id = Guid.NewGuid();
+                }
+                string dbId = db.Id.Value.ToString("D");
                 fabricParts.Add(CreateFabricPart($"EntityTypes/{etIdStr}/DataBindings/{dbId}.json", SerializeDataBinding(db)));
             }
         }
@@ -638,7 +642,11 @@ public class OntologyClient
 
             foreach (RelationshipDataBinding rdb in rt.DataBindings)
             {
-                string rdbId = rdb.Id?.ToString("D") ?? Guid.NewGuid().ToString("D");
+                if (rdb.Id is null)
+                {
+                    rdb.Id = Guid.NewGuid();
+                }
+                string rdbId = rdb.Id.Value.ToString("D");
                 fabricParts.Add(CreateFabricPart($"RelationshipTypes/{rtIdStr}/Contextualizations/{rdbId}.json", SerializeRelationshipDataBinding(rdb)));
             }
         }
