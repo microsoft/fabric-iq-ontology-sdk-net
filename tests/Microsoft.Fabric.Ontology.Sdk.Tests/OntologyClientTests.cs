@@ -145,7 +145,10 @@ public class OntologyClientTests
 
         Assert.That(method, Is.Not.Null, "CreateFabricClientOptions method not found via reflection.");
 
-        return (Microsoft.Fabric.Api.Ontology.OntologyClientOptions)method!.Invoke(null, [options])!;
+        var result = method!.Invoke(null, [options]);
+        Assert.That(result, Is.Not.Null, "CreateFabricClientOptions returned null unexpectedly.");
+
+        return (Microsoft.Fabric.Api.Ontology.OntologyClientOptions)result!;
     }
 
     /// <summary>
