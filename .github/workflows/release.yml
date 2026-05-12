@@ -1,0 +1,89 @@
+name: Create GitHub Release
+
+on:
+  push:
+    tags:
+      - 'Microsoft.Fabric.Ontology.Sdk_*'
+
+permissions:
+  contents: write
+
+jobs:
+  create-release:
+    name: Create Draft Release
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v6
+
+      - name: Extract version from tag
+        id: version
+        shell: bash
+        run: |
+          TAG="${GITHUB_REF#refs/tags/}"
+          VERSION="${TAG#Microsoft.Fabric.Ontology.Sdk_}"
+          echo "tag=$TAG" >> "$GITHUB_OUTPUT"
+          echo "version=$VERSION" >> "$GITHUB_OUTPUT"
+
+          # Detect prerelease from version string
+          if [[ "$VERSION" == *-* ]]; then
+            echo "prerelease=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "prerelease=false" >> "$GITHUB_OUTPUT"
+          fi
+
+          echo "Tag: $TAG"
+          echo "Version: $VERSION"
+          echo "Prerelease: $(if [[ "$VERSION" == *-* ]]; then echo true; else echo false; fi)"
+
+      - name: Extract changelog for version
+        id: changelog
+        shell: bash
+        run: |
+          VERSION="${{ steps.version.outputs.version }}"
+
+          # Extract the section for this version from CHANGELOG.md
+          # Matches "## {version}" exactly (with optional trailing date in parentheses)
+          BODY=$(awk -v ver="$VERSION" '
+            /^## / {
+              if (found) exit
+              # Extract version from heading: "## 1.0.0-beta.2 (date)" or "## 1.0.0-beta.2"
+              heading = $0
+              sub(/^## /, "", heading)
+              sub(/ .*/, "", heading)
+              if (heading == ver) { found=1; next }
+            }
+            found { print }
+          ' CHANGELOG.md)
+
+          if [ -z "$BODY" ]; then
+            echo "No changelog entry found for version $VERSION — using auto-generated notes."
+            echo "found=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "found=true" >> "$GITHUB_OUTPUT"
+            # Write body to a temp file to avoid escaping issues
+            echo "$BODY" > /tmp/release-notes.md
+          fi
+
+      - name: Create draft release (with changelog)
+        if: steps.changelog.outputs.found == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "${{ steps.version.outputs.tag }}" \
+            --title "Microsoft.Fabric.Ontology.Sdk ${{ steps.version.outputs.version }}" \
+            --notes-file /tmp/release-notes.md \
+            --draft \
+            ${{ steps.version.outputs.prerelease == 'true' && '--prerelease' || '' }}
+
+      - name: Create draft release (auto-generated notes)
+        if: steps.changelog.outputs.found == 'false'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "${{ steps.version.outputs.tag }}" \
+            --title "Microsoft.Fabric.Ontology.Sdk ${{ steps.version.outputs.version }}" \
+            --generate-notes \
+            --draft \
+            ${{ steps.version.outputs.prerelease == 'true' && '--prerelease' || '' }}
