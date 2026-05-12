@@ -1,0 +1,56 @@
+# yaml-language-server: $schema=https://json.schemastore.org/github-issue-forms.json
+---
+name: 🚀 Feature Request
+description: Suggest a feature idea for this project
+title: "[FEAT] "
+labels: ["enhancement"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for taking the time to suggest a new feature or enhancement!
+
+  - type: textarea
+    id: description
+    attributes:
+      label: 🚀 Feature description
+      description: A clear and concise description of the feature or enhancement proposal.
+      placeholder: A clear and concise description of the feature or enhancement proposal.
+    validations:
+      required: true
+
+  - type: textarea
+    id: motivation
+    attributes:
+      label: 🔈 Motivation
+      description: Please describe the motivation for this proposal. What problem does it solve?
+      placeholder: Why is this feature needed?
+    validations:
+      required: false
+
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: 🛰 Alternatives
+      description: A clear and concise description of any alternative solutions or features you've considered.
+      placeholder: What alternatives have you considered?
+    validations:
+      required: false
+
+  - type: textarea
+    id: additional-context
+    attributes:
+      label: 📎 Additional context
+      description: Add any other context or screenshots about the feature request here.
+      placeholder: Add any other context about the feature request here.
+    validations:
+      required: false
+
+  - type: checkboxes
+    id: terms
+    attributes:
+      label: 🔰 Code of Conduct
+      description: By submitting this issue, you agree to follow our [Code of Conduct](../blob/main/CODE_OF_CONDUCT.md)
+      options:
+        - label: I agree to follow this project's Code of Conduct.
+          required: true
