@@ -6,6 +6,7 @@ using System.Text;
 using System.Text.Json;
 using Azure;
 using Azure.Core;
+using Azure.Core.Pipeline;
 using Microsoft.Fabric.Api.Core.Models;
 using Microsoft.Fabric.Ontology.Sdk.Models;
 using Moq;
@@ -73,7 +74,117 @@ public class OntologyClientTests
             "Update the FabricApiVersion constant in OntologyClient.cs to match the new version.");
     }
 
-    // ─── Async mocking tests ────────────────────────────────────────────
+    // ─── Custom policy forwarding tests ─────────────────────────────────
+
+    [Test]
+    public void CreateFabricClientOptions_Forwards_PerCall_Policy()
+    {
+        var options = new OntologyClientOptions();
+        var policy = new Mock<HttpPipelinePolicy>().Object;
+        options.AddPolicy(policy, HttpPipelinePosition.PerCall);
+
+        var fabricOptions = InvokeCreateFabricClientOptions(options);
+
+        var policies = GetClientOptionsPolicies(fabricOptions);
+        Assert.That(policies.Any(p => ReferenceEquals(p.policy, policy) && p.position == HttpPipelinePosition.PerCall),
+            Is.True,
+            "PerCall policy was not forwarded to the Fabric client options.");
+    }
+
+    [Test]
+    public void CreateFabricClientOptions_Forwards_PerRetry_Policy()
+    {
+        var options = new OntologyClientOptions();
+        var policy = new Mock<HttpPipelinePolicy>().Object;
+        options.AddPolicy(policy, HttpPipelinePosition.PerRetry);
+
+        var fabricOptions = InvokeCreateFabricClientOptions(options);
+
+        var policies = GetClientOptionsPolicies(fabricOptions);
+        Assert.That(policies.Any(p => ReferenceEquals(p.policy, policy) && p.position == HttpPipelinePosition.PerRetry),
+            Is.True,
+            "PerRetry policy was not forwarded to the Fabric client options.");
+    }
+
+    [Test]
+    public void CreateFabricClientOptions_Forwards_Multiple_Policies()
+    {
+        var options = new OntologyClientOptions();
+        var perCallPolicy = new Mock<HttpPipelinePolicy>().Object;
+        var perRetryPolicy = new Mock<HttpPipelinePolicy>().Object;
+        options.AddPolicy(perCallPolicy, HttpPipelinePosition.PerCall);
+        options.AddPolicy(perRetryPolicy, HttpPipelinePosition.PerRetry);
+
+        var fabricOptions = InvokeCreateFabricClientOptions(options);
+
+        var policies = GetClientOptionsPolicies(fabricOptions);
+        Assert.That(policies.Any(p => ReferenceEquals(p.policy, perCallPolicy) && p.position == HttpPipelinePosition.PerCall),
+            Is.True, "PerCall policy was not forwarded.");
+        Assert.That(policies.Any(p => ReferenceEquals(p.policy, perRetryPolicy) && p.position == HttpPipelinePosition.PerRetry),
+            Is.True, "PerRetry policy was not forwarded.");
+    }
+
+    [Test]
+    public void CreateFabricClientOptions_No_Policies_Does_Not_Throw()
+    {
+        var options = new OntologyClientOptions();
+
+        var fabricOptions = InvokeCreateFabricClientOptions(options);
+
+        Assert.That(fabricOptions, Is.Not.Null);
+    }
+
+    /// <summary>
+    /// Invokes the private static <c>CreateFabricClientOptions</c> method via reflection.
+    /// </summary>
+    private static Microsoft.Fabric.Api.Ontology.OntologyClientOptions InvokeCreateFabricClientOptions(OntologyClientOptions options)
+    {
+        var method = typeof(OntologyClient).GetMethod(
+            "CreateFabricClientOptions",
+            System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Static);
+
+        Assert.That(method, Is.Not.Null, "CreateFabricClientOptions method not found via reflection.");
+
+        var result = method!.Invoke(null, [options]);
+        Assert.That(result, Is.Not.Null, "CreateFabricClientOptions returned null unexpectedly.");
+
+        return (Microsoft.Fabric.Api.Ontology.OntologyClientOptions)result!;
+    }
+
+    /// <summary>
+    /// Reads the internal <c>Policies</c> property from an <see cref="Azure.Core.ClientOptions"/>
+    /// instance via reflection to verify policies were forwarded.
+    /// </summary>
+    private static List<(HttpPipelinePosition position, HttpPipelinePolicy policy)> GetClientOptionsPolicies(Azure.Core.ClientOptions clientOptions)
+    {
+        var policiesProp = typeof(Azure.Core.ClientOptions).GetProperty(
+            "Policies",
+            System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Public);
+
+        if (policiesProp == null)
+        {
+            Assert.Inconclusive(
+                "Azure.Core.ClientOptions.Policies property not found via reflection. " +
+                "This test may need to be updated for the current Azure.Core version.");
+        }
+
+        var rawList = policiesProp!.GetValue(clientOptions) as System.Collections.IEnumerable;
+        var result = new List<(HttpPipelinePosition position, HttpPipelinePolicy policy)>();
+        if (rawList != null)
+        {
+            foreach (var item in rawList)
+            {
+                var posField = item.GetType().GetField("Item1");
+                var polField = item.GetType().GetField("Item2");
+                if (posField != null && polField != null)
+                {
+                    result.Add(((HttpPipelinePosition)posField.GetValue(item)!, (HttpPipelinePolicy)polField.GetValue(item)!));
+                }
+            }
+        }
+
+        return result;
+    }
 
     [Test]
     public async Task GetOntologyAsync_Is_Virtual_And_Mockable()

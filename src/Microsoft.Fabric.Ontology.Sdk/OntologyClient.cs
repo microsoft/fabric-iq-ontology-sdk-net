@@ -134,6 +134,12 @@ public class OntologyClient
             }
         }
 
+        // Forward custom pipeline policies added via AddPolicy().
+        foreach (var (policy, position) in options.CustomPolicies)
+        {
+            fabricOptions.AddPolicy(policy, position);
+        }
+
         return fabricOptions;
     }
 
