@@ -1,0 +1,72 @@
+{
+  "description": "Cold-chain ontology (explicit form): two entities with properties, keys, display names, and an entity relationship.",
+  "compatibilityLevel": 1700,
+  "model": {
+    "tables": [
+      {
+        "name": "Freezer",
+        "lineageTag": "tbl-freezer",
+        "columns": [
+          { "name": "FreezerId", "dataType": "string", "isKey": true, "lineageTag": "col-freezer-id", "sourceColumn": "FreezerId" },
+          { "name": "Location", "dataType": "string", "lineageTag": "col-freezer-loc", "sourceColumn": "Location" }
+        ],
+        "partitions": [
+          { "name": "Freezer-partition", "mode": "directQuery", "source": { "type": "entity", "entityName": "Freezer", "expressionSource": "DirectQuery to AS" } }
+        ]
+      },
+      {
+        "name": "Sensor",
+        "lineageTag": "tbl-sensor",
+        "columns": [
+          { "name": "SensorId", "dataType": "string", "isKey": true, "lineageTag": "col-sensor-id", "sourceColumn": "SensorId" },
+          { "name": "FreezerId", "dataType": "string", "lineageTag": "col-sensor-freezer", "sourceColumn": "FreezerId" },
+          { "name": "Model", "dataType": "string", "lineageTag": "col-sensor-model", "sourceColumn": "Model" }
+        ],
+        "partitions": [
+          { "name": "Sensor-partition", "mode": "directQuery", "source": { "type": "entity", "entityName": "Sensor", "expressionSource": "DirectQuery to AS" } }
+        ]
+      }
+    ],
+    "relationships": [
+      { "name": "rel-sensor-freezer", "fromTable": "Sensor", "fromColumn": "FreezerId", "toTable": "Freezer", "toColumn": "FreezerId" }
+    ],
+    "expressions": [
+      { "name": "DirectQuery to AS", "kind": "m", "expression": "let\n    Source = AnalysisServices.Database(\"powerbi://api.powerbi.com/v1.0/myorg/MyWorkspace\", \"MySemanticModel\")\nin\n    Source" }
+    ],
+    "entities": [
+      {
+        "name": "Freezer",
+        "lineageTag": "ent-freezer",
+        "description": "A refrigeration unit.",
+        "backingTable": "Freezer",
+        "keyProperties": [ "FreezerId" ],
+        "displayNameProperties": [ "Location" ],
+        "properties": [
+          { "name": "FreezerId", "dataType": "string", "propertyType": "Default", "backingTable": "Freezer", "backingColumn": "FreezerId" },
+          { "name": "Location", "dataType": "string", "propertyType": "Default", "backingTable": "Freezer", "backingColumn": "Location" }
+        ]
+      },
+      {
+        "name": "Sensor",
+        "lineageTag": "ent-sensor",
+        "description": "A temperature sensor mounted in a freezer.",
+        "backingTable": "Sensor",
+        "keyProperties": [ "SensorId" ],
+        "displayNameProperties": [ "SensorId" ],
+        "properties": [
+          { "name": "SensorId", "dataType": "string", "propertyType": "Default", "backingTable": "Sensor", "backingColumn": "SensorId" },
+          { "name": "Model", "dataType": "string", "propertyType": "Default", "backingTable": "Sensor", "backingColumn": "Model" }
+        ]
+      }
+    ],
+    "entityRelationships": [
+      {
+        "name": "SensorMonitorsFreezer",
+        "lineageTag": "entrel-sensor-freezer",
+        "fromEntity": "Sensor",
+        "toEntity": "Freezer",
+        "backingConfiguration": { "backingType": "relationship", "backingSource": "rel-sensor-freezer" }
+      }
+    ]
+  }
+}
