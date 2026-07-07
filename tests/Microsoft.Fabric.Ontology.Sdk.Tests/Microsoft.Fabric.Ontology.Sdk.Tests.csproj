@@ -18,4 +18,8 @@
     <ProjectReference Include="..\..\src\Microsoft.Fabric.Ontology.Sdk\Microsoft.Fabric.Ontology.Sdk.csproj" />
   </ItemGroup>
 
+  <ItemGroup>
+    <None Include="TestData\**\*" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+
 </Project>
