@@ -4,9 +4,9 @@ This sample shows how to load an existing ontology, inspect its current model, a
 
 The sample focuses on a common maintenance scenario:
 
-- Load an ontology that already contains `Equipment` and `Site` entity types
+- Load an ontology that already contains `Equipment` and `Site` entities
 - Add a new property to `Equipment` if it does not already exist
-- Add a new `MaintainedAt` relationship from `Equipment` to `Site` if it does not already exist
+- Add a new `MaintainedAt` relationship between the backing tables if it does not already exist
 - Persist the entire updated definition with a single `UpdateOntologyAsync()` call
 
 ## Code
@@ -27,53 +27,47 @@ var client = new OntologyClient(new Uri("https://api.fabric.microsoft.com"), cre
 Response<Ontology> ontologyResponse = await client.GetOntologyAsync(workspaceId, ontologyItemId);
 Ontology ontology = ontologyResponse.Value;
 
-EntityType equipment = ontology.EntityTypes.Single(entityType => entityType.Name == "Equipment");
-EntityType site = ontology.EntityTypes.Single(entityType => entityType.Name == "Site");
+OntologyTable equipmentTable = ontology.Tables.Single(table => table.Name == "Equipment");
+OntologyEntity equipment = ontology.Entities.Single(entity => entity.Name == "Equipment");
 
-EntityTypeProperty? maintenanceCategory = equipment.Properties
-    .FirstOrDefault(property => property.Name == "MaintenanceCategory");
-
-if (maintenanceCategory is null)
+// Add a new backing column + property if it does not already exist.
+if (!equipment.Properties.Any(property => property.Name == "MaintenanceCategory"))
 {
-    maintenanceCategory = new EntityTypeProperty
+    equipmentTable.AddColumn(new OntologyColumn { Name = "MaintenanceCategory", DataType = "string" });
+    equipment.AddProperty(new OntologyEntityProperty
     {
         Name = "MaintenanceCategory",
-        ValueType = PropertyValueType.String
-    };
-
-    equipment.AddProperty(maintenanceCategory);
+        DataType = "string",
+        BackingColumn = new OntologyColumnReference { Table = "Equipment", Column = "MaintenanceCategory" }
+    });
 }
 
-bool relationshipExists = ontology.RelationshipTypes.Any(
-    relationshipType =>
-        relationshipType.Name == "MaintainedAt" &&
-        relationshipType.SourceEntityTypeId == equipment.Id &&
-        relationshipType.TargetEntityTypeId == site.Id);
-
-if (!relationshipExists)
+// Add a new relationship if it does not already exist.
+if (!ontology.Relationships.Any(relationship => relationship.Name == "MaintainedAt"))
 {
-    var maintainedAt = new RelationshipType
+    ontology.AddRelationship(new OntologyRelationship
     {
         Name = "MaintainedAt",
-        SourceEntityTypeId = equipment.Id,
-        TargetEntityTypeId = site.Id
-    };
-
-    ontology.AddRelationshipType(maintainedAt);
+        FromTable = "Equipment",
+        FromColumn = "SiteId",
+        ToTable = "Site",
+        ToColumn = "SiteId"
+    });
 }
 
 await client.UpdateOntologyAsync(workspaceId, ontology);
 
 Console.WriteLine(
-    $"Updated ontology {ontology.DisplayName} with {ontology.EntityTypes.Count} entity types and {ontology.RelationshipTypes.Count} relationship types.");
+    $"Updated ontology {ontology.DisplayName} with {ontology.Entities.Count} entities and {ontology.Relationships.Count} relationships.");
 ```
 
 ## What To Notice
 
 - The SDK returns the complete ontology model, so updates are standard in-memory collection and object mutations.
-- `UpdateOntologyAsync()` replaces the full ontology definition, which makes it important to start from the latest service state using `GetOntologyAsync()`.
-- The sample uses simple existence checks before adding new members so it can be rerun without duplicating the same property or relationship type.
-- If the required entity types are missing, `Single(...)` throws immediately. In production code, you may prefer `SingleOrDefault(...)` with custom error handling.
+- Everything is referenced by **name** — properties bind to a `{table, column}` reference, relationships join tables by column name. There are no client-generated IDs.
+- `UpdateOntologyAsync()` replaces the full ontology definition, which makes it important to start from the latest service state using `GetOntologyAsync()`. The SDK preserves service-managed members (lineage tags and other TMSL details) that were present on load, so your edits merge cleanly.
+- The sample uses simple existence checks before adding new members so it can be rerun without duplicating the same property or relationship.
+- If the required members are missing, `Single(...)` throws immediately. In production code, you may prefer `SingleOrDefault(...)` with custom error handling.
 
 ## When To Use This Pattern
 

@@ -43,11 +43,13 @@ Other supported credential types:
 
 ## Key Concepts
 
-This SDK is a **control-plane** library for managing ontologies:
+This SDK is a **control-plane** library for managing ontologies. An ontology (TMSL++ / "ontology v2") is defined by:
 
-- **Entity Types** — define the types of entities in your ontology
-- **Relationship Types** — define relationships between entity types
-- **Bindings** — configure data source bindings for entity types
+- **Tables** — the backing data tables, each with columns and a partition (query) source
+- **Entities** — the ontology entity types, backed by a table, with named properties bound to columns
+- **Relationships** — table relationships joining columns across tables
+
+Everything is referenced by **name**: entities reference their backing table by name, properties reference their backing column by table and column name, and relationships reference tables and columns by name. The service assigns and manages internal lineage tags, which the SDK preserves across load/modify/save round-trips.
 
 Key design principles:
 
@@ -56,7 +58,7 @@ Key design principles:
 - **Upsert semantics** — `UpdateOntology()` replaces the entire ontology definition; it is idempotent when no changes are made
 - **Backend-first validation** — the SDK relies on service-side validation rather than duplicating rules client-side
 - **Azure SDK conventions** — follows [Azure SDK for .NET design guidelines](https://azure.github.io/azure-sdk/dotnet_introduction.html) for authentication, error handling, and mocking support
-- **Mockable** — all service methods and properties are `virtual`; an `OntologyModelFactory` is provided for test scenarios
+- **Mockable** — all service methods and properties are `virtual` for easy mocking in tests
 
 ## Examples
 
@@ -83,12 +85,32 @@ var created = await client.CreateOntologyAsync(workspaceId, "Ontology_1");
 Response<Ontology> ontologyResponse = await client.GetOntologyAsync(workspaceId, created.Value.Id!);
 Ontology ontology = ontologyResponse.Value;
 
-// Modify entity types
-ontology.AddEntityType(new EntityType
+// Add a backing table and an entity (everything is referenced by name)
+var pumpTable = new OntologyTable { Name = "Pumps" };
+pumpTable.AddColumn(new OntologyColumn { Name = "PumpId", DataType = "string" });
+pumpTable.AddColumn(new OntologyColumn { Name = "PumpName", DataType = "string" });
+ontology.AddTable(pumpTable);
+
+var pump = new OntologyEntity
 {
     Name = "Pump",
-    Description = "A mechanical pump device"
+    BackingTable = "Pumps",
+    DisplayNameProperty = "PumpName"
+};
+pump.KeyProperties.Add("PumpId");
+pump.AddProperty(new OntologyEntityProperty
+{
+    Name = "PumpId",
+    DataType = "string",
+    BackingColumn = new OntologyColumnReference { Table = "Pumps", Column = "PumpId" }
 });
+pump.AddProperty(new OntologyEntityProperty
+{
+    Name = "PumpName",
+    DataType = "string",
+    BackingColumn = new OntologyColumnReference { Table = "Pumps", Column = "PumpName" }
+});
+ontology.AddEntity(pump);
 
 // Persist changes (full definition update)
 await client.UpdateOntologyAsync(workspaceId, ontology);

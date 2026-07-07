@@ -6,7 +6,7 @@ This sample shows the basic synchronous workflow for the SDK:
 - List existing ontology items in a workspace
 - Create a new ontology item
 - Load the full ontology definition
-- Add an entity type and persist the updated model
+- Add a backing table and an entity, then persist the updated model
 
 ## Prerequisites
 
@@ -44,29 +44,38 @@ Response<OntologyReference> created = client.CreateOntology(
 Response<Ontology> ontologyResponse = client.GetOntology(workspaceId, created.Value.Id!);
 Ontology ontology = ontologyResponse.Value;
 
-var equipmentId = new EntityTypeProperty
-{
-    Name = "EquipmentId",
-    ValueType = PropertyValueType.String
-};
-
-var equipmentName = new EntityTypeProperty
-{
-    Name = "EquipmentName",
-    ValueType = PropertyValueType.String
-};
-
-var equipment = new EntityType
+var equipmentTable = new OntologyTable { Name = "Equipment" };
+equipmentTable.AddColumn(new OntologyColumn { Name = "EquipmentId", DataType = "string" });
+equipmentTable.AddColumn(new OntologyColumn { Name = "EquipmentName", DataType = "string" });
+equipmentTable.AddPartition(new OntologyPartition
 {
     Name = "Equipment",
-    DisplayNamePropertyId = equipmentName.Id
+    SourceExpression = "let Source = Lakehouse.Contents(){[Name=\"EquipmentCatalog\"]}[Data] in Source"
+});
+
+var equipment = new OntologyEntity
+{
+    Name = "Equipment",
+    BackingTable = "Equipment",
+    DisplayNameProperty = "EquipmentName"
 };
 
-equipment.AddProperty(equipmentId);
-equipment.AddProperty(equipmentName);
-equipment.SetEntityKey(equipmentId.Id);
+equipment.KeyProperties.Add("EquipmentId");
+equipment.AddProperty(new OntologyEntityProperty
+{
+    Name = "EquipmentId",
+    DataType = "string",
+    BackingColumn = new OntologyColumnReference { Table = "Equipment", Column = "EquipmentId" }
+});
+equipment.AddProperty(new OntologyEntityProperty
+{
+    Name = "EquipmentName",
+    DataType = "string",
+    BackingColumn = new OntologyColumnReference { Table = "Equipment", Column = "EquipmentName" }
+});
 
-ontology.AddEntityType(equipment);
+ontology.AddTable(equipmentTable);
+ontology.AddEntity(equipment);
 
 client.UpdateOntology(workspaceId, ontology);
 
@@ -77,5 +86,5 @@ Console.WriteLine($"Updated ontology {ontology.DisplayName} ({ontology.Id}).");
 
 - `ListOntologies()` returns lightweight references, not the full definition.
 - `GetOntology()` returns `Response<Ontology>`, so the mutable model is in `response.Value`.
-- The SDK does not require a separate builder object. You mutate the `Ontology`, `EntityType`, and related model objects directly.
+- The SDK does not require a separate builder object. You mutate the `Ontology`, `OntologyTable`, `OntologyEntity`, and related model objects directly. Everything is referenced by name.
 - `UpdateOntology()` replaces the ontology definition stored in Fabric with the current in-memory state.

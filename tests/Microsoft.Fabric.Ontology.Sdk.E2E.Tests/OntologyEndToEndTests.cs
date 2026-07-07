@@ -1,4 +1,3 @@
-using System.Globalization;
 using Azure;
 using Microsoft.Fabric.Ontology.Sdk.Models;
 
@@ -85,11 +84,13 @@ public sealed class OntologyEndToEndTests
         }
     }
 
+
     [Test]
     public async Task GranularUpdates_WorkAcrossMultipleUpdateCalls()
     {
         var target = await Fixture.AcquireUpdateTargetAsync("E2E_Granular");
 
+        var tableName = "E2EGranularTable";
         var createdEntityName = "E2EGranularEntity";
         var renamedEntityName = "E2EGranularEntityRenamed";
         var primaryPropertyName = "Sku";
@@ -98,43 +99,53 @@ public sealed class OntologyEndToEndTests
         try
         {
             var step1 = (await Fixture.Client.GetOntologyAsync(Fixture.Configuration.WorkspaceId, target.ItemId)).Value;
-            var newEntity = new EntityType { Name = createdEntityName };
-            var primaryProperty = new EntityTypeProperty
+
+            var table = new OntologyTable { Name = tableName };
+            table.AddColumn(new OntologyColumn { Name = primaryPropertyName, DataType = "string" });
+            table.AddColumn(new OntologyColumn { Name = secondaryPropertyName, DataType = "string" });
+            step1.AddTable(table);
+
+            var newEntity = new OntologyEntity
+            {
+                Name = createdEntityName,
+                BackingTable = tableName,
+                DisplayNameProperty = primaryPropertyName,
+            };
+            newEntity.KeyProperties.Add(primaryPropertyName);
+            newEntity.AddProperty(new OntologyEntityProperty
             {
                 Name = primaryPropertyName,
-                ValueType = PropertyValueType.String
-            };
-
-            newEntity.AddProperty(primaryProperty);
-            newEntity.SetEntityKey(primaryProperty.Id);
-            newEntity.DisplayNamePropertyId = primaryProperty.Id;
-            step1.AddEntityType(newEntity);
+                DataType = "string",
+                BackingColumn = new OntologyColumnReference { Table = tableName, Column = primaryPropertyName },
+            });
+            step1.AddEntity(newEntity);
             await Fixture.Client.UpdateOntologyAsync(Fixture.Configuration.WorkspaceId, target.ItemId, step1);
 
             var step2 = (await Fixture.Client.GetOntologyAsync(Fixture.Configuration.WorkspaceId, target.ItemId)).Value;
-            var entityToMutate = step2.EntityTypes.First(e => string.Equals(e.Name, createdEntityName, StringComparison.Ordinal));
+            var entityToMutate = step2.Entities.First(e => string.Equals(e.Name, createdEntityName, StringComparison.Ordinal));
             entityToMutate.Name = renamedEntityName;
-            entityToMutate.AddProperty(new EntityTypeProperty
+            entityToMutate.AddProperty(new OntologyEntityProperty
             {
                 Name = secondaryPropertyName,
-                ValueType = PropertyValueType.String
+                DataType = "string",
+                BackingColumn = new OntologyColumnReference { Table = tableName, Column = secondaryPropertyName },
             });
             await Fixture.Client.UpdateOntologyAsync(Fixture.Configuration.WorkspaceId, target.ItemId, step2);
 
             var step3 = (await Fixture.Client.GetOntologyAsync(Fixture.Configuration.WorkspaceId, target.ItemId)).Value;
-            var entityWithSecondary = step3.EntityTypes.First(e => string.Equals(e.Name, renamedEntityName, StringComparison.Ordinal));
+            var entityWithSecondary = step3.Entities.First(e => string.Equals(e.Name, renamedEntityName, StringComparison.Ordinal));
             var secondary = entityWithSecondary.Properties.First(p => string.Equals(p.Name, secondaryPropertyName, StringComparison.Ordinal));
             entityWithSecondary.Properties.Remove(secondary);
             await Fixture.Client.UpdateOntologyAsync(Fixture.Configuration.WorkspaceId, target.ItemId, step3);
 
             var step4 = (await Fixture.Client.GetOntologyAsync(Fixture.Configuration.WorkspaceId, target.ItemId)).Value;
-            var entityToRemove = step4.EntityTypes.First(e => string.Equals(e.Name, renamedEntityName, StringComparison.Ordinal));
-            step4.EntityTypes.Remove(entityToRemove);
+            var entityToRemove = step4.Entities.First(e => string.Equals(e.Name, renamedEntityName, StringComparison.Ordinal));
+            step4.Entities.Remove(entityToRemove);
             await Fixture.Client.UpdateOntologyAsync(Fixture.Configuration.WorkspaceId, target.ItemId, step4);
 
             var finalState = (await Fixture.Client.GetOntologyAsync(Fixture.Configuration.WorkspaceId, target.ItemId)).Value;
             Assert.That(
-                finalState.EntityTypes.Any(e => string.Equals(e.Name, renamedEntityName, StringComparison.Ordinal)),
+                finalState.Entities.Any(e => string.Equals(e.Name, renamedEntityName, StringComparison.Ordinal)),
                 Is.False,
                 "Expected granular test entity to be removed in final state.");
         }
@@ -149,6 +160,7 @@ public sealed class OntologyEndToEndTests
     {
         var target = await Fixture.AcquireUpdateTargetAsync("E2E_MultiUpdateNoGet");
 
+        var tableName = "E2EBackToBackTable";
         var initialEntityName = "E2EBackToBackEntity";
         var renamedEntityName = "E2EBackToBackEntityRenamed";
         var keyPropertyName = "Code";
@@ -158,30 +170,39 @@ public sealed class OntologyEndToEndTests
         {
             var ontology = (await Fixture.Client.GetOntologyAsync(Fixture.Configuration.WorkspaceId, target.ItemId)).Value;
 
-            var entity = new EntityType { Name = initialEntityName };
-            var keyProperty = new EntityTypeProperty
+            var table = new OntologyTable { Name = tableName };
+            table.AddColumn(new OntologyColumn { Name = keyPropertyName, DataType = "string" });
+            table.AddColumn(new OntologyColumn { Name = extraPropertyName, DataType = "string" });
+            ontology.AddTable(table);
+
+            var entity = new OntologyEntity
+            {
+                Name = initialEntityName,
+                BackingTable = tableName,
+                DisplayNameProperty = keyPropertyName,
+            };
+            entity.KeyProperties.Add(keyPropertyName);
+            entity.AddProperty(new OntologyEntityProperty
             {
                 Name = keyPropertyName,
-                ValueType = PropertyValueType.String
-            };
-
-            entity.AddProperty(keyProperty);
-            entity.SetEntityKey(keyProperty.Id);
-            entity.DisplayNamePropertyId = keyProperty.Id;
-            ontology.AddEntityType(entity);
+                DataType = "string",
+                BackingColumn = new OntologyColumnReference { Table = tableName, Column = keyPropertyName },
+            });
+            ontology.AddEntity(entity);
             await Fixture.Client.UpdateOntologyAsync(Fixture.Configuration.WorkspaceId, target.ItemId, ontology);
 
-            var entityToMutate = ontology.EntityTypes.First(e => string.Equals(e.Name, initialEntityName, StringComparison.Ordinal));
+            var entityToMutate = ontology.Entities.First(e => string.Equals(e.Name, initialEntityName, StringComparison.Ordinal));
             entityToMutate.Name = renamedEntityName;
-            entityToMutate.AddProperty(new EntityTypeProperty
+            entityToMutate.AddProperty(new OntologyEntityProperty
             {
                 Name = extraPropertyName,
-                ValueType = PropertyValueType.String
+                DataType = "string",
+                BackingColumn = new OntologyColumnReference { Table = tableName, Column = extraPropertyName },
             });
             await Fixture.Client.UpdateOntologyAsync(Fixture.Configuration.WorkspaceId, target.ItemId, ontology);
 
             var finalState = (await Fixture.Client.GetOntologyAsync(Fixture.Configuration.WorkspaceId, target.ItemId)).Value;
-            var updatedEntity = finalState.EntityTypes.FirstOrDefault(e => string.Equals(e.Name, renamedEntityName, StringComparison.Ordinal));
+            var updatedEntity = finalState.Entities.FirstOrDefault(e => string.Equals(e.Name, renamedEntityName, StringComparison.Ordinal));
 
             Assert.That(updatedEntity, Is.Not.Null, "Expected renamed entity after consecutive updates without intermediate get.");
             Assert.That(
@@ -196,103 +217,69 @@ public sealed class OntologyEndToEndTests
     }
 
     [Test]
-    public async Task CreateOntologyWithEntityAndRelationshipBindings_WorksEndToEnd()
+    public async Task CreateOntologyWithEntitiesTablesAndRelationship_WorksEndToEnd()
     {
-        var lakehouseId = Fixture.Configuration.LakehouseId;
-        var workspaceGuid = Guid.Parse(Fixture.Configuration.WorkspaceId);
-        var lakehouseGuid = Guid.Parse(lakehouseId!);
-
         var target = await Fixture.AcquireUpdateTargetAsync("E2E_Bindings");
 
         try
         {
             var ontology = (await Fixture.Client.GetOntologyAsync(Fixture.Configuration.WorkspaceId, target.ItemId)).Value;
 
-            // --- Entity type: Holiday ---
-            var entity = new EntityType { Name = "Holiday" };
-            var keyProperty = new EntityTypeProperty
+            // --- Backing table: Holidays ---
+            var table = new OntologyTable { Name = "Holidays" };
+            table.AddColumn(new OntologyColumn { Name = "CountryOrRegion", DataType = "string" });
+            table.AddColumn(new OntologyColumn { Name = "RelatedCountryOrRegion", DataType = "string" });
+            table.AddPartition(new OntologyPartition
+            {
+                Name = "Holidays",
+                SourceExpression = "let Source = #table({\"CountryOrRegion\"}, {}) in Source",
+            });
+            ontology.AddTable(table);
+
+            // --- Entity: Holiday ---
+            var entity = new OntologyEntity
+            {
+                Name = "Holiday",
+                BackingTable = "Holidays",
+                DisplayNameProperty = "CountryOrRegion",
+            };
+            entity.KeyProperties.Add("CountryOrRegion");
+            entity.AddProperty(new OntologyEntityProperty
             {
                 Name = "CountryOrRegion",
-                ValueType = PropertyValueType.String
-            };
-            entity.AddProperty(keyProperty);
-            entity.SetEntityKey(keyProperty.Id);
-            entity.DisplayNamePropertyId = keyProperty.Id;
-
-            string keyPropertyIdStr = keyProperty.Id.ToString(CultureInfo.InvariantCulture);
-
-            var entityDataBinding = new DataBinding
-            {
-                DataBindingType = DataBindingType.NonTimeSeries,
-                SourceTableProperties = new LakehouseTableProperties
-                {
-                    WorkspaceId = workspaceGuid,
-                    ItemId = lakehouseGuid,
-                    SourceTableName = "publicholidays",
-                    SourceSchema = "dbo"
-                }
-            };
-            entityDataBinding.PropertyBindings.Add(new PropertyBinding
-            {
-                SourceColumnName = "countryOrRegion",
-                TargetPropertyId = keyPropertyIdStr
+                DataType = "string",
+                BackingColumn = new OntologyColumnReference { Table = "Holidays", Column = "CountryOrRegion" },
             });
-            entity.AddDataBinding(entityDataBinding);
-            ontology.AddEntityType(entity);
+            ontology.AddEntity(entity);
 
-            // --- Relationship type: RelatedHoliday (self-referential) ---
-            var relationship = new RelationshipType
+            // --- Relationship: self-referential on the backing table ---
+            ontology.AddRelationship(new OntologyRelationship
             {
                 Name = "RelatedHoliday",
-                SourceEntityTypeId = entity.Id,
-                TargetEntityTypeId = entity.Id
-            };
-
-            var relationshipDataBinding = new RelationshipDataBinding
-            {
-                DataSource = new LakehouseTableProperties
-                {
-                    WorkspaceId = workspaceGuid,
-                    ItemId = lakehouseGuid,
-                    SourceTableName = "publicholidays",
-                    SourceSchema = "dbo"
-                }
-            };
-            relationshipDataBinding.SourceKeyBindings.Add(new PropertyBinding
-            {
-                SourceColumnName = "countryOrRegion",
-                TargetPropertyId = keyPropertyIdStr
+                FromTable = "Holidays",
+                FromColumn = "RelatedCountryOrRegion",
+                ToTable = "Holidays",
+                ToColumn = "CountryOrRegion",
             });
-            relationshipDataBinding.TargetKeyBindings.Add(new PropertyBinding
-            {
-                SourceColumnName = "countryOrRegion",
-                TargetPropertyId = keyPropertyIdStr
-            });
-            relationship.AddDataBinding(relationshipDataBinding);
-            ontology.AddRelationshipType(relationship);
 
-            // --- Update ---
             await Fixture.Client.UpdateOntologyAsync(Fixture.Configuration.WorkspaceId, target.ItemId, ontology);
 
-            // --- Verify round-trip ---
             var result = (await Fixture.Client.GetOntologyAsync(Fixture.Configuration.WorkspaceId, target.ItemId)).Value;
 
-            var resultEntity = result.EntityTypes.FirstOrDefault(e => string.Equals(e.Name, "Holiday", StringComparison.Ordinal));
-            Assert.That(resultEntity, Is.Not.Null, "Expected Holiday entity type after update.");
-            Assert.That(resultEntity!.DataBindings, Has.Count.GreaterThanOrEqualTo(1), "Expected at least one DataBinding on Holiday entity.");
+            var resultEntity = result.Entities.FirstOrDefault(e => string.Equals(e.Name, "Holiday", StringComparison.Ordinal));
+            Assert.That(resultEntity, Is.Not.Null, "Expected Holiday entity after update.");
+            Assert.That(resultEntity!.BackingTable, Is.EqualTo("Holidays"));
+            Assert.That(
+                resultEntity.Properties.Any(p => string.Equals(p.Name, "CountryOrRegion", StringComparison.Ordinal)),
+                Is.True,
+                "Expected CountryOrRegion property on Holiday entity.");
 
-            var resultBinding = resultEntity.DataBindings[0];
-            Assert.That(resultBinding.Id, Is.Not.Null, "DataBinding.Id should be non-null after round-trip (bug fix verification).");
-            Assert.That(resultBinding.DataBindingType, Is.EqualTo(DataBindingType.NonTimeSeries));
+            var resultTable = result.Tables.FirstOrDefault(t => string.Equals(t.Name, "Holidays", StringComparison.Ordinal));
+            Assert.That(resultTable, Is.Not.Null, "Expected Holidays backing table after update.");
 
-            var resultRelationship = result.RelationshipTypes.FirstOrDefault(r => string.Equals(r.Name, "RelatedHoliday", StringComparison.Ordinal));
-            Assert.That(resultRelationship, Is.Not.Null, "Expected RelatedHoliday relationship type after update.");
-            Assert.That(resultRelationship!.DataBindings, Has.Count.GreaterThanOrEqualTo(1), "Expected at least one RelationshipDataBinding.");
-
-            var resultRelBinding = resultRelationship.DataBindings[0];
-            Assert.That(resultRelBinding.Id, Is.Not.Null, "RelationshipDataBinding.Id should be non-null after round-trip (bug fix verification).");
-            Assert.That(resultRelBinding.SourceKeyBindings, Has.Count.EqualTo(1));
-            Assert.That(resultRelBinding.TargetKeyBindings, Has.Count.EqualTo(1));
+            var resultRelationship = result.Relationships.FirstOrDefault(r => string.Equals(r.Name, "RelatedHoliday", StringComparison.Ordinal));
+            Assert.That(resultRelationship, Is.Not.Null, "Expected RelatedHoliday relationship after update.");
+            Assert.That(resultRelationship!.ToColumn, Is.EqualTo("CountryOrRegion"));
         }
         finally
         {

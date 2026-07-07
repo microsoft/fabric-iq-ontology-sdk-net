@@ -29,29 +29,38 @@ Response<OntologyReference> created = await client.CreateOntologyAsync(
 Response<Ontology> ontologyResponse = await client.GetOntologyAsync(workspaceId, created.Value.Id!);
 Ontology ontology = ontologyResponse.Value;
 
-var sensorId = new EntityTypeProperty
-{
-    Name = "SensorId",
-    ValueType = PropertyValueType.String
-};
-
-var sensorName = new EntityTypeProperty
-{
-    Name = "SensorName",
-    ValueType = PropertyValueType.String
-};
-
-var sensor = new EntityType
+var sensorTable = new OntologyTable { Name = "Sensor" };
+sensorTable.AddColumn(new OntologyColumn { Name = "SensorId", DataType = "string" });
+sensorTable.AddColumn(new OntologyColumn { Name = "SensorName", DataType = "string" });
+sensorTable.AddPartition(new OntologyPartition
 {
     Name = "Sensor",
-    DisplayNamePropertyId = sensorName.Id
+    SourceExpression = "let Source = Lakehouse.Contents(){[Name=\"Sensors\"]}[Data] in Source"
+});
+
+var sensor = new OntologyEntity
+{
+    Name = "Sensor",
+    BackingTable = "Sensor",
+    DisplayNameProperty = "SensorName"
 };
 
-sensor.AddProperty(sensorId);
-sensor.AddProperty(sensorName);
-sensor.SetEntityKey(sensorId.Id);
+sensor.KeyProperties.Add("SensorId");
+sensor.AddProperty(new OntologyEntityProperty
+{
+    Name = "SensorId",
+    DataType = "string",
+    BackingColumn = new OntologyColumnReference { Table = "Sensor", Column = "SensorId" }
+});
+sensor.AddProperty(new OntologyEntityProperty
+{
+    Name = "SensorName",
+    DataType = "string",
+    BackingColumn = new OntologyColumnReference { Table = "Sensor", Column = "SensorName" }
+});
 
-ontology.AddEntityType(sensor);
+ontology.AddTable(sensorTable);
+ontology.AddEntity(sensor);
 
 await client.UpdateOntologyAsync(workspaceId, ontology);
 

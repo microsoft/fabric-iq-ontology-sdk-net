@@ -164,21 +164,24 @@ internal sealed class OntologyE2EFixture : IDisposable
             Description = "Minimal E2E ontology"
         };
 
-        var entity = new EntityType
-        {
-            Name = "E2EPump"
-        };
+        var table = new OntologyTable { Name = "E2EPumps" };
+        table.AddColumn(new OntologyColumn { Name = "SerialNumber", DataType = "string" });
+        ontology.AddTable(table);
 
-        var key = new EntityTypeProperty
+        var entity = new OntologyEntity
+        {
+            Name = "E2EPump",
+            BackingTable = "E2EPumps",
+            DisplayNameProperty = "SerialNumber",
+        };
+        entity.KeyProperties.Add("SerialNumber");
+        entity.AddProperty(new OntologyEntityProperty
         {
             Name = "SerialNumber",
-            ValueType = PropertyValueType.String
-        };
-
-        entity.AddProperty(key);
-        entity.SetEntityKey(key.Id);
-        entity.DisplayNamePropertyId = key.Id;
-        ontology.AddEntityType(entity);
+            DataType = "string",
+            BackingColumn = new OntologyColumnReference { Table = "E2EPumps", Column = "SerialNumber" },
+        });
+        ontology.AddEntity(entity);
 
         return ontology;
     }

@@ -189,9 +189,7 @@ public class OntologyClientTests
     [Test]
     public async Task GetOntologyAsync_Is_Virtual_And_Mockable()
     {
-        OntologyModel ontology = OntologyModelFactory.Ontology(
-            id: "ont1",
-            displayName: "Test Ontology");
+        OntologyModel ontology = new() { Id = "ont1", DisplayName = "Test Ontology" };
 
         var mockResponse = new Mock<Response>();
         var mockClient = new Mock<OntologyClient>();
@@ -277,7 +275,7 @@ public class OntologyClientTests
     [Test]
     public async Task CreateOntologyAsync_Is_Virtual_And_Mockable()
     {
-        OntologyReference created = OntologyModelFactory.OntologyReference(id: "ont1", displayName: "New Ontology");
+        OntologyReference created = new() { Id = "ont1", DisplayName = "New Ontology" };
         var mockResponse = new Mock<Response>();
 
         var mockClient = new Mock<OntologyClient>();
@@ -322,8 +320,8 @@ public class OntologyClientTests
     {
         IReadOnlyList<OntologyReference> listed =
         [
-            OntologyModelFactory.OntologyReference(id: "ont1", displayName: "Ontology 1"),
-            OntologyModelFactory.OntologyReference(id: "ont2", displayName: "Ontology 2")
+            new OntologyReference { Id = "ont1", DisplayName = "Ontology 1" },
+            new OntologyReference { Id = "ont2", DisplayName = "Ontology 2" }
         ];
 
         var mockClient = new Mock<OntologyClient>();
@@ -414,7 +412,7 @@ public class OntologyClientTests
     public void BuildCreateRequest_Includes_Definition_When_Provided()
     {
         var definition = new OntologyModel { DisplayName = "Definition Name" };
-        definition.EntityTypes.Add(new EntityType { Id = 100, Name = "Sensor" });
+        definition.Entities.Add(new OntologyEntity { Name = "Sensor", BackingTable = "Sensors" });
 
         var options = new CreateOntologyOptions
         {
@@ -478,759 +476,256 @@ public class OntologyClientTests
         Assert.That(ex!.ParamName, Is.EqualTo("ontologyReference"));
     }
 
-    // ─── Serialization round-trip tests ─────────────────────────────────
+
+    // ─── Serialization round-trip tests (TMSL++ / model.bim) ────────────
 
     [Test]
-    public void BuildUpdateRequest_Produces_Platform_Part()
+    public void BuildUpdateRequest_Produces_Platform_And_ModelBim_Parts()
     {
         var definition = new OntologyModel { DisplayName = "My Ontology" };
 
         Fabric.Api.Ontology.Models.UpdateOntologyDefinitionRequest request = OntologyClient.BuildUpdateRequest(definition);
         IList<FabricOntologyDefinitionPart> parts = request.Definition.Parts;
 
-        // Should have .platform and definition.json
-        Assert.That(parts.Count, Is.GreaterThanOrEqualTo(2));
+        Assert.That(parts, Has.Count.EqualTo(2));
 
-        // Decode .platform part
-        FabricOntologyDefinitionPart platformPart = parts[0];
-        Assert.That(platformPart.Path, Is.EqualTo(".platform"));
+        FabricOntologyDefinitionPart platformPart = parts.First(p => p.Path == ".platform");
         Assert.That(platformPart.PayloadType, Is.EqualTo(PayloadType.InlineBase64));
         string platformPayload = Encoding.UTF8.GetString(Convert.FromBase64String(platformPart.Payload));
         Assert.That(platformPayload, Does.Contain("My Ontology"));
+
+        Assert.That(parts.Any(p => p.Path == "model.bim"), Is.True, "Expected a single model.bim part.");
     }
 
     [Test]
-    public void BuildUpdateRequest_Includes_EntityType_And_DataBinding()
+    public void BuildUpdateRequest_Writes_Entities_And_Tables_Into_ModelBim()
     {
-        var definition = new OntologyModel();
-        var et = new EntityType { Id = 100, Name = "Sensor" };
-        et.Properties.Add(new EntityTypeProperty { Id = 1001, Name = "Temperature", ValueType = PropertyValueType.Double });
-        et.DataBindings.Add(new DataBinding
+        var definition = new OntologyModel { DisplayName = "Ont" };
+        var table = new OntologyTable { Name = "Sensors" };
+        table.AddColumn(new OntologyColumn { Name = "Temperature", DataType = "double" });
+        definition.AddTable(table);
+
+        var entity = new OntologyEntity { Name = "Sensor", BackingTable = "Sensors", DisplayNameProperty = "Temperature" };
+        entity.AddProperty(new OntologyEntityProperty
         {
-            Id = Guid.Parse("aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa"),
-            DataBindingType = DataBindingType.TimeSeries,
-            TimestampColumnName = "ts",
-            SourceTableProperties = new LakehouseTableProperties
-            {
-                WorkspaceId = Guid.NewGuid(),
-                ItemId = Guid.NewGuid(),
-                SourceTableName = "sensordata"
-            }
+            Name = "Temperature",
+            DataType = "double",
+            BackingColumn = new OntologyColumnReference { Table = "Sensors", Column = "Temperature" },
         });
-        definition.EntityTypes.Add(et);
+        definition.AddEntity(entity);
 
         Fabric.Api.Ontology.Models.UpdateOntologyDefinitionRequest request = OntologyClient.BuildUpdateRequest(definition);
-        IList<FabricOntologyDefinitionPart> parts = request.Definition.Parts;
+        FabricOntologyDefinitionPart modelBim = request.Definition.Parts.First(p => p.Path == "model.bim");
+        string json = Encoding.UTF8.GetString(Convert.FromBase64String(modelBim.Payload));
 
-        bool foundEtDef = false, foundDbDef = false;
-        foreach (FabricOntologyDefinitionPart part in parts)
+        using var doc = JsonDocument.Parse(json);
+        JsonElement model = doc.RootElement.GetProperty("model");
+        Assert.That(model.GetProperty("tables")[0].GetProperty("name").GetString(), Is.EqualTo("Sensors"));
+        JsonElement entityEl = model.GetProperty("entities")[0];
+        Assert.That(entityEl.GetProperty("name").GetString(), Is.EqualTo("Sensor"));
+        Assert.That(entityEl.GetProperty("backingTable").GetString(), Is.EqualTo("Sensors"));
+        Assert.That(entityEl.GetProperty("displayNameProperty").GetString(), Is.EqualTo("Temperature"));
+        JsonElement propEl = entityEl.GetProperty("properties")[0];
+        Assert.That(propEl.GetProperty("backingColumn").GetProperty("table").GetString(), Is.EqualTo("Sensors"));
+        Assert.That(propEl.GetProperty("backingColumn").GetProperty("column").GetString(), Is.EqualTo("Temperature"));
+    }
+
+    [Test]
+    public void DeserializeFromFabricParts_Reads_Platform_And_ModelBim()
+    {
+        const string modelBim = /*lang=json,strict*/ """
         {
-            if (part.Path == "EntityTypes/100/definition.json")
-            {
-                foundEtDef = true;
-            }
-
-            if (part.Path == "EntityTypes/100/DataBindings/aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa.json")
-            {
-                foundDbDef = true;
-            }
+          "name": "MyModel",
+          "compatibilityLevel": 1700,
+          "model": {
+            "name": "Model",
+            "tables": [
+              { "name": "Sensors", "columns": [ { "name": "Temperature", "dataType": "double" } ] }
+            ],
+            "entities": [
+              {
+                "name": "Sensor",
+                "backingTable": "Sensors",
+                "displayNameProperty": "Temperature",
+                "keyProperties": [ "Temperature" ],
+                "properties": [
+                  { "name": "Temperature", "dataType": "double", "backingColumn": { "table": "Sensors", "column": "Temperature" } }
+                ]
+              }
+            ]
+          }
         }
+        """;
 
-        Assert.That(foundEtDef, Is.True, "Expected EntityTypes/100/definition.json part");
-        Assert.That(foundDbDef, Is.True, "Expected DataBindings part");
-    }
-
-    [Test]
-    public void BuildUpdateRequest_Includes_RelationshipType_And_Contextualization()
-    {
-        var definition = new OntologyModel();
-        var rt = new RelationshipType { Id = 200, Name = "ConnectedTo", SourceEntityTypeId = 100, TargetEntityTypeId = 101 };
-        rt.DataBindings.Add(new RelationshipDataBinding
-        {
-            Id = Guid.Parse("bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb"),
-            DataSource = new LakehouseTableProperties
-            {
-                WorkspaceId = Guid.NewGuid(),
-                ItemId = Guid.NewGuid(),
-                SourceTableName = "relationships"
-            }
-        });
-        definition.RelationshipTypes.Add(rt);
-
-        Fabric.Api.Ontology.Models.UpdateOntologyDefinitionRequest request = OntologyClient.BuildUpdateRequest(definition);
-        IList<FabricOntologyDefinitionPart> parts = request.Definition.Parts;
-
-        bool foundRtDef = false, foundCtx = false;
-        foreach (FabricOntologyDefinitionPart? part in parts)
-        {
-            if (part == null)
-            {
-                continue;
-            }
-
-            if (part.Path == "RelationshipTypes/200/definition.json")
-            {
-                foundRtDef = true;
-            }
-
-            if (part.Path == "RelationshipTypes/200/Contextualizations/bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb.json")
-            {
-                foundCtx = true;
-            }
-        }
-
-        Assert.That(foundRtDef, Is.True, "Expected RelationshipTypes/200/definition.json part");
-        Assert.That(foundCtx, Is.True, "Expected Contextualizations part");
-    }
-
-    [Test]
-    public void BuildUpdateRequest_Assigns_Id_To_DataBinding_When_Null()
-    {
-        var definition = new OntologyModel();
-        var et = new EntityType { Id = 100, Name = "Sensor" };
-        var dataBinding = new DataBinding
-        {
-            DataBindingType = DataBindingType.NonTimeSeries,
-            SourceTableProperties = new LakehouseTableProperties
-            {
-                WorkspaceId = Guid.NewGuid(),
-                ItemId = Guid.NewGuid(),
-                SourceTableName = "readings"
-            }
-        };
-        Assert.That(dataBinding.Id, Is.Null, "Precondition: DataBinding.Id should start as null");
-        et.DataBindings.Add(dataBinding);
-        definition.EntityTypes.Add(et);
-
-        Fabric.Api.Ontology.Models.UpdateOntologyDefinitionRequest request = OntologyClient.BuildUpdateRequest(definition);
-
-        Assert.That(dataBinding.Id, Is.Not.Null, "BuildUpdateRequest should assign an Id to the DataBinding when null");
-
-        string expectedPath = $"EntityTypes/100/DataBindings/{dataBinding.Id!.Value:D}.json";
-        bool foundPart = request.Definition.Parts.Any(p => p.Path == expectedPath);
-        Assert.That(foundPart, Is.True, $"Expected part path '{expectedPath}' matching the assigned DataBinding.Id");
-    }
-
-    [Test]
-    public void BuildUpdateRequest_Assigns_Id_To_RelationshipDataBinding_When_Null()
-    {
-        var definition = new OntologyModel();
-        var rt = new RelationshipType { Id = 200, Name = "ConnectedTo", SourceEntityTypeId = 100, TargetEntityTypeId = 101 };
-        var rdb = new RelationshipDataBinding
-        {
-            DataSource = new LakehouseTableProperties
-            {
-                WorkspaceId = Guid.NewGuid(),
-                ItemId = Guid.NewGuid(),
-                SourceTableName = "relationships"
-            }
-        };
-        Assert.That(rdb.Id, Is.Null, "Precondition: RelationshipDataBinding.Id should start as null");
-        rt.DataBindings.Add(rdb);
-        definition.RelationshipTypes.Add(rt);
-
-        Fabric.Api.Ontology.Models.UpdateOntologyDefinitionRequest request = OntologyClient.BuildUpdateRequest(definition);
-
-        Assert.That(rdb.Id, Is.Not.Null, "BuildUpdateRequest should assign an Id to the RelationshipDataBinding when null");
-
-        string expectedPath = $"RelationshipTypes/200/Contextualizations/{rdb.Id!.Value:D}.json";
-        bool foundPart = request.Definition.Parts.Any(p => p.Path == expectedPath);
-        Assert.That(foundPart, Is.True, $"Expected part path '{expectedPath}' matching the assigned RelationshipDataBinding.Id");
-    }
-
-    [Test]
-    public void DeserializeFromFabricParts_Parses_EntityType_With_Properties()
-    {
-        IList<FabricOntologyDefinitionPart> parts = BuildFabricParts(
+        List<FabricOntologyDefinitionPart> parts = BuildFabricParts(
         [
             (".platform", /*lang=json,strict*/ """{"metadata":{"type":"Ontology","displayName":"Test"}}"""),
-            ("EntityTypes/100/definition.json", /*lang=json,strict*/ """{"id":"100","name":"Sensor","namespace":"usertypes","namespaceType":"Custom","entityIdParts":["1001"],"displayNamePropertyId":"1001","properties":[{"id":"1001","name":"Temperature","valueType":"Double"}],"timeseriesProperties":[{"id":"2001","name":"Pressure","valueType":"Double"}]}""")
+            ("model.bim", modelBim),
         ]);
 
         OntologyModel result = OntologyClient.DeserializeFromFabricParts(parts);
 
         Assert.That(result.DisplayName, Is.EqualTo("Test"));
-        Assert.That(result.EntityTypes, Has.Count.EqualTo(1));
-
-        EntityType et = result.EntityTypes[0];
-        Assert.That(et.Id, Is.EqualTo(100));
-        Assert.That(et.Name, Is.EqualTo("Sensor"));
-        Assert.That(et.EntityIdParts, Has.Count.EqualTo(1));
-        Assert.That(et.EntityIdParts[0], Is.EqualTo(1001));
-        Assert.That(et.DisplayNamePropertyId, Is.EqualTo(1001));
-        Assert.That(et.Properties, Has.Count.EqualTo(1));
-        Assert.That(et.Properties[0].ValueType, Is.EqualTo(PropertyValueType.Double));
-        Assert.That(et.TimeSeriesProperties, Has.Count.EqualTo(1));
-        Assert.That(et.TimeSeriesProperties[0].Name, Is.EqualTo("Pressure"));
-    }
-
-    [Test]
-    public void DeserializeFromFabricParts_Parses_DataBinding_With_Lakehouse()
-    {
-        var wsId = Guid.NewGuid();
-        var itemId = Guid.NewGuid();
-        var dbId = Guid.NewGuid();
-
-        string dbPayload = "{\"id\":\"" + dbId.ToString("D") + "\",\"dataBindingConfiguration\":{\"dataBindingType\":\"TimeSeries\",\"timestampColumnName\":\"ts\",\"propertyBindings\":[{\"sourceColumnName\":\"temp_c\",\"targetPropertyId\":\"1001\"}],\"sourceTableProperties\":{\"sourceType\":\"LakehouseTable\",\"workspaceId\":\"" + wsId.ToString("D") + "\",\"itemId\":\"" + itemId.ToString("D") + "\",\"sourceTableName\":\"sensordata\"}}}";
-
-        IList<FabricOntologyDefinitionPart> parts = BuildFabricParts(
-        [
-            ("EntityTypes/100/definition.json", /*lang=json,strict*/ """{"id":"100","name":"Sensor"}"""),
-            ($"EntityTypes/100/DataBindings/{dbId:D}.json", dbPayload)
-        ]);
-
-        OntologyModel result = OntologyClient.DeserializeFromFabricParts(parts);
-
-        Assert.That(result.EntityTypes[0].DataBindings, Has.Count.EqualTo(1));
-        DataBinding db = result.EntityTypes[0].DataBindings[0];
-        Assert.That(db.Id, Is.EqualTo(dbId));
-        Assert.That(db.DataBindingType, Is.EqualTo(DataBindingType.TimeSeries));
-        Assert.That(db.TimestampColumnName, Is.EqualTo("ts"));
-        Assert.That(db.PropertyBindings, Has.Count.EqualTo(1));
-        Assert.That(db.PropertyBindings[0].SourceColumnName, Is.EqualTo("temp_c"));
-        Assert.That(db.SourceTableProperties, Is.InstanceOf<LakehouseTableProperties>());
-        var lh = (LakehouseTableProperties)db.SourceTableProperties!;
-        Assert.That(lh.SourceTableName, Is.EqualTo("sensordata"));
-    }
-
-    [Test]
-    public void DeserializeFromFabricParts_Parses_DataBinding_With_Eventhouse()
-    {
-        var dbId = Guid.NewGuid();
-        var ehWsId = Guid.NewGuid();
-        var ehItemId = Guid.NewGuid();
-
-        string dbPayload = "{\"id\":\"" + dbId.ToString("D") + "\",\"dataBindingConfiguration\":{\"dataBindingType\":\"NonTimeSeries\",\"propertyBindings\":[],\"sourceTableProperties\":{\"sourceType\":\"KustoTable\",\"workspaceId\":\"" + ehWsId.ToString("D") + "\",\"itemId\":\"" + ehItemId.ToString("D") + "\",\"sourceTableName\":\"events\",\"clusterUri\":\"https://cluster.kusto.windows.net\",\"databaseName\":\"sensordb\"}}}";
-
-        IList<FabricOntologyDefinitionPart> parts = BuildFabricParts(
-        [
-            ("EntityTypes/100/definition.json", /*lang=json,strict*/ """{"id":"100","name":"Sensor"}"""),
-            ($"EntityTypes/100/DataBindings/{dbId:D}.json", dbPayload)
-        ]);
-
-        OntologyModel result = OntologyClient.DeserializeFromFabricParts(parts);
-
-        DataBinding db = result.EntityTypes[0].DataBindings[0];
-        Assert.That(db.DataBindingType, Is.EqualTo(DataBindingType.NonTimeSeries));
-        Assert.That(db.SourceTableProperties, Is.InstanceOf<EventhouseTableProperties>());
-        var eh = (EventhouseTableProperties)db.SourceTableProperties!;
-        Assert.That(eh.ClusterUri, Is.EqualTo("https://cluster.kusto.windows.net"));
-        Assert.That(eh.DatabaseName, Is.EqualTo("sensordb"));
-    }
-
-    [Test]
-    public void DeserializeFromFabricParts_Parses_RelationshipType_With_Contextualization()
-    {
-        var ctxId = Guid.NewGuid();
-        var ctxWsId = Guid.NewGuid();
-        var ctxItemId = Guid.NewGuid();
-
-        string ctxPayload = "{\"id\":\"" + ctxId.ToString("D") + "\",\"dataBindingTable\":{\"workspaceId\":\"" + ctxWsId.ToString("D") + "\",\"itemId\":\"" + ctxItemId.ToString("D") + "\",\"sourceTableName\":\"rels\"},\"sourceKeyRefBindings\":[{\"sourceColumnName\":\"ParentId\",\"targetPropertyId\":\"1001\"}],\"targetKeyRefBindings\":[{\"sourceColumnName\":\"ChildId\",\"targetPropertyId\":\"2001\"}]}";
-
-        IList<FabricOntologyDefinitionPart> parts = BuildFabricParts(
-        [
-            ("RelationshipTypes/200/definition.json", /*lang=json,strict*/ """{"id":"200","name":"ConnectedTo","namespace":"usertypes","namespaceType":"Custom","source":{"entityTypeId":"100"},"target":{"entityTypeId":"101"}}"""),
-            ($"RelationshipTypes/200/Contextualizations/{ctxId:D}.json", ctxPayload)
-        ]);
-
-        OntologyModel result = OntologyClient.DeserializeFromFabricParts(parts);
-
-        Assert.That(result.RelationshipTypes, Has.Count.EqualTo(1));
-        RelationshipType rt = result.RelationshipTypes[0];
-        Assert.That(rt.Id, Is.EqualTo(200));
-        Assert.That(rt.SourceEntityTypeId, Is.EqualTo(100));
-        Assert.That(rt.TargetEntityTypeId, Is.EqualTo(101));
-        Assert.That(rt.DataBindings, Has.Count.EqualTo(1));
-
-        RelationshipDataBinding rdb = rt.DataBindings[0];
-        Assert.That(rdb.Id, Is.EqualTo(ctxId));
-        Assert.That(rdb.DataSource, Is.Not.Null);
-        Assert.That(rdb.SourceKeyBindings, Has.Count.EqualTo(1));
-        Assert.That(rdb.TargetKeyBindings, Has.Count.EqualTo(1));
+        Assert.That(result.CompatibilityLevel, Is.EqualTo(1700));
+        Assert.That(result.Tables, Has.Count.EqualTo(1));
+        Assert.That(result.Tables[0].Columns[0].DataType, Is.EqualTo("double"));
+        Assert.That(result.Entities, Has.Count.EqualTo(1));
+        OntologyEntity entity = result.Entities[0];
+        Assert.That(entity.BackingTable, Is.EqualTo("Sensors"));
+        Assert.That(entity.DisplayNameProperty, Is.EqualTo("Temperature"));
+        Assert.That(entity.KeyProperties, Does.Contain("Temperature"));
+        Assert.That(entity.Properties[0].BackingColumn!.Column, Is.EqualTo("Temperature"));
     }
 
     [Test]
     public void DeserializeFromFabricParts_Handles_Empty_Parts()
     {
-        var parts = new List<FabricOntologyDefinitionPart>();
+        List<FabricOntologyDefinitionPart> parts = [];
         OntologyModel result = OntologyClient.DeserializeFromFabricParts(parts);
 
-        Assert.That(result.EntityTypes, Is.Empty);
-        Assert.That(result.RelationshipTypes, Is.Empty);
+        Assert.That(result.Tables, Is.Empty);
+        Assert.That(result.Entities, Is.Empty);
+        Assert.That(result.Relationships, Is.Empty);
     }
 
     [Test]
-    public void RoundTrip_EntityType_With_DataBinding_Preserves_Data()
+    public void RoundTrip_Preserves_Entities_Tables_And_Relationships()
     {
-        var definition = new OntologyModel { DisplayName = "RoundTrip" };
-        var et = new EntityType
+        var definition = new OntologyModel { DisplayName = "Ont", Description = "desc" };
+
+        var table = new OntologyTable { Name = "Sensors" };
+        table.AddColumn(new OntologyColumn { Name = "SerialNumber", DataType = "string" });
+        table.AddPartition(new OntologyPartition { Name = "p", SourceExpression = "let Source = 1 in Source" });
+        definition.AddTable(table);
+
+        var entity = new OntologyEntity { Name = "Sensor", BackingTable = "Sensors", DisplayNameProperty = "SerialNumber" };
+        entity.KeyProperties.Add("SerialNumber");
+        entity.AddProperty(new OntologyEntityProperty
         {
-            Id = 500,
-            Name = "Equipment",
-            Namespace = "usertypes",
-            NamespaceType = "Custom",
-            DisplayNamePropertyId = 5001,
-            BaseEntityTypeId = 10
-        };
-        et.EntityIdParts.Add(5001);
-        et.Properties.Add(new EntityTypeProperty { Id = 5001, Name = "SerialNumber", ValueType = PropertyValueType.String });
-        et.TimeSeriesProperties.Add(new EntityTypeProperty { Id = 5002, Name = "Vibration", ValueType = PropertyValueType.Double });
-        et.DataBindings.Add(new DataBinding
-        {
-            Id = Guid.Parse("cccccccc-cccc-cccc-cccc-cccccccccccc"),
-            DataBindingType = DataBindingType.NonTimeSeries,
-            SourceTableProperties = new LakehouseTableProperties
-            {
-                WorkspaceId = Guid.Parse("11111111-1111-1111-1111-111111111111"),
-                ItemId = Guid.Parse("22222222-2222-2222-2222-222222222222"),
-                SourceTableName = "equipment"
-            }
+            Name = "SerialNumber",
+            DataType = "string",
+            BackingColumn = new OntologyColumnReference { Table = "Sensors", Column = "SerialNumber" },
         });
-        et.DataBindings[0].PropertyBindings.Add(new PropertyBinding { SourceColumnName = "serial", TargetPropertyId = "5001" });
-        definition.EntityTypes.Add(et);
+        definition.AddEntity(entity);
 
-        // Serialize via BuildUpdateRequest, then deserialize via DeserializeFromFabricParts
-        Fabric.Api.Ontology.Models.UpdateOntologyDefinitionRequest request = OntologyClient.BuildUpdateRequest(definition);
-        OntologyModel result = OntologyClient.DeserializeFromFabricParts(request.Definition.Parts);
-
-        Assert.That(result.DisplayName, Is.EqualTo("RoundTrip"));
-        Assert.That(result.EntityTypes, Has.Count.EqualTo(1));
-
-        EntityType resultEt = result.EntityTypes[0];
-        Assert.That(resultEt.Id, Is.EqualTo(500));
-        Assert.That(resultEt.Name, Is.EqualTo("Equipment"));
-        Assert.That(resultEt.DisplayNamePropertyId, Is.EqualTo(5001));
-        Assert.That(resultEt.BaseEntityTypeId, Is.EqualTo(10));
-        Assert.That(resultEt.EntityIdParts, Has.Count.EqualTo(1));
-        Assert.That(resultEt.Properties, Has.Count.EqualTo(1));
-        Assert.That(resultEt.Properties[0].ValueType, Is.EqualTo(PropertyValueType.String));
-        Assert.That(resultEt.TimeSeriesProperties, Has.Count.EqualTo(1));
-        Assert.That(resultEt.DataBindings, Has.Count.EqualTo(1));
-        Assert.That(resultEt.DataBindings[0].PropertyBindings, Has.Count.EqualTo(1));
-        Assert.That(resultEt.DataBindings[0].PropertyBindings[0].SourceColumnName, Is.EqualTo("serial"));
-    }
-
-    [Test]
-    public void RoundTrip_RelationshipType_With_DataBinding_Preserves_Data()
-    {
-        var definition = new OntologyModel { DisplayName = "RelRT" };
-        var rt = new RelationshipType
+        definition.AddRelationship(new OntologyRelationship
         {
-            Id = 300,
-            Name = "LocatedIn",
-            SourceEntityTypeId = 100,
-            TargetEntityTypeId = 101
-        };
-        rt.DataBindings.Add(new RelationshipDataBinding
-        {
-            Id = Guid.Parse("dddddddd-dddd-dddd-dddd-dddddddddddd"),
-            DataSource = new LakehouseTableProperties
-            {
-                WorkspaceId = Guid.Parse("33333333-3333-3333-3333-333333333333"),
-                ItemId = Guid.Parse("44444444-4444-4444-4444-444444444444"),
-                SourceTableName = "location_rels"
-            }
+            Name = "SensorToPlant",
+            FromTable = "Sensors",
+            FromColumn = "PlantId",
+            ToTable = "Plants",
+            ToColumn = "Id",
         });
-        rt.DataBindings[0].SourceKeyBindings.Add(new PropertyBinding { SourceColumnName = "src_id", TargetPropertyId = "1001" });
-        rt.DataBindings[0].TargetKeyBindings.Add(new PropertyBinding { SourceColumnName = "tgt_id", TargetPropertyId = "2001" });
-        definition.RelationshipTypes.Add(rt);
 
         Fabric.Api.Ontology.Models.UpdateOntologyDefinitionRequest request = OntologyClient.BuildUpdateRequest(definition);
         OntologyModel result = OntologyClient.DeserializeFromFabricParts(request.Definition.Parts);
 
-        Assert.That(result.RelationshipTypes, Has.Count.EqualTo(1));
-        RelationshipType resultRt = result.RelationshipTypes[0];
-        Assert.That(resultRt.Id, Is.EqualTo(300));
-        Assert.That(resultRt.SourceEntityTypeId, Is.EqualTo(100));
-        Assert.That(resultRt.TargetEntityTypeId, Is.EqualTo(101));
-        Assert.That(resultRt.DataBindings, Has.Count.EqualTo(1));
-        Assert.That(resultRt.DataBindings[0].SourceKeyBindings, Has.Count.EqualTo(1));
-        Assert.That(resultRt.DataBindings[0].TargetKeyBindings, Has.Count.EqualTo(1));
+        Assert.That(result.DisplayName, Is.EqualTo("Ont"));
+        Assert.That(result.Description, Is.EqualTo("desc"));
+        Assert.That(result.Tables, Has.Count.EqualTo(1));
+        Assert.That(result.Tables[0].Columns[0].Name, Is.EqualTo("SerialNumber"));
+        Assert.That(result.Tables[0].Partitions[0].SourceType, Is.EqualTo("m"));
+        Assert.That(result.Entities, Has.Count.EqualTo(1));
+        Assert.That(result.Entities[0].KeyProperties, Does.Contain("SerialNumber"));
+        Assert.That(result.Entities[0].Properties[0].BackingColumn!.Table, Is.EqualTo("Sensors"));
+        Assert.That(result.Relationships, Has.Count.EqualTo(1));
+        Assert.That(result.Relationships[0].ToTable, Is.EqualTo("Plants"));
     }
 
     [Test]
-    public void RoundTrip_Eventhouse_DataSource_Preserved()
+    public void RoundTrip_Preserves_Unknown_ModelBim_Members()
     {
-        var definition = new OntologyModel();
-        var et = new EntityType { Id = 100, Name = "Sensor" };
-        et.DataBindings.Add(new DataBinding
+        const string modelBim = /*lang=json,strict*/ """
         {
-            Id = Guid.NewGuid(),
-            DataBindingType = DataBindingType.TimeSeries,
-            SourceTableProperties = new EventhouseTableProperties
-            {
-                WorkspaceId = Guid.NewGuid(),
-                ItemId = Guid.NewGuid(),
-                SourceTableName = "events",
-                ClusterUri = "https://cluster.kusto.windows.net",
-                DatabaseName = "sensordb"
-            }
-        });
-        definition.EntityTypes.Add(et);
-
-        Fabric.Api.Ontology.Models.UpdateOntologyDefinitionRequest request = OntologyClient.BuildUpdateRequest(definition);
-        OntologyModel result = OntologyClient.DeserializeFromFabricParts(request.Definition.Parts);
-
-        DataSourceProperties? stp = result.EntityTypes[0].DataBindings[0].SourceTableProperties;
-        Assert.That(stp, Is.InstanceOf<EventhouseTableProperties>());
-        var eh = (EventhouseTableProperties)stp!;
-        Assert.That(eh.ClusterUri, Is.EqualTo("https://cluster.kusto.windows.net"));
-        Assert.That(eh.DatabaseName, Is.EqualTo("sensordb"));
-    }
-
-
-    // ─── Property shearing prevention tests ─────────────────────────────
-
-    [Test]
-    public void RoundTrip_Preserves_Unknown_TopLevel_Properties_In_EntityTypeDefinition()
-    {
-        // Entity type definition JSON that contains an extra field the SDK does not know about.
-        const string etJson = """
-            {
-              "id": "100",
-              "name": "Sensor",
-              "namespace": "usertypes",
-              "namespaceType": "Custom",
-              "visibility": "Visible",
-              "entityIdParts": [],
-              "properties": [],
-              "timeseriesProperties": [],
-              "futureFeatureField": "preserved-value"
-            }
-            """;
-
-        IList<FabricOntologyDefinitionPart> parts = BuildFabricParts(
-        [
-            ("EntityTypes/100/definition.json", etJson)
-        ]);
-
-        // Deserialize
-        OntologyModel ontology = OntologyClient.DeserializeFromFabricParts(parts);
-
-        // Re-serialize via BuildUpdateRequest
-        Fabric.Api.Ontology.Models.UpdateOntologyDefinitionRequest request = OntologyClient.BuildUpdateRequest(ontology);
-
-        // Decode the entity type definition part
-        FabricOntologyDefinitionPart etPart = request.Definition.Parts.First(p => p.Path == "EntityTypes/100/definition.json");
-        string outputJson = Encoding.UTF8.GetString(Convert.FromBase64String(etPart.Payload));
-
-        using var doc = JsonDocument.Parse(outputJson);
-        Assert.That(doc.RootElement.TryGetProperty("futureFeatureField", out JsonElement val), Is.True,
-            "Unknown top-level field should be preserved in the round-tripped entity type definition.");
-        Assert.That(val.GetString(), Is.EqualTo("preserved-value"));
-    }
-
-    [Test]
-    public void RoundTrip_Preserves_Unknown_Properties_In_EntityTypeProperty()
-    {
-        // Entity type property element with an extra field the SDK does not know about.
-        const string etJson = """
-            {
-              "id": "100",
-              "name": "Sensor",
-              "namespace": "usertypes",
-              "namespaceType": "Custom",
-              "entityIdParts": [],
-              "properties": [
-                {
-                  "id": "1001",
-                  "name": "Temperature",
-                  "valueType": "Double",
-                  "futurePropertyMeta": "preserved-prop"
-                }
-              ],
-              "timeseriesProperties": []
-            }
-            """;
-
-        IList<FabricOntologyDefinitionPart> parts = BuildFabricParts(
-        [
-            ("EntityTypes/100/definition.json", etJson)
-        ]);
-
-        OntologyModel ontology = OntologyClient.DeserializeFromFabricParts(parts);
-        Fabric.Api.Ontology.Models.UpdateOntologyDefinitionRequest request = OntologyClient.BuildUpdateRequest(ontology);
-
-        FabricOntologyDefinitionPart etPart = request.Definition.Parts.First(p => p.Path == "EntityTypes/100/definition.json");
-        string outputJson = Encoding.UTF8.GetString(Convert.FromBase64String(etPart.Payload));
-
-        using var doc = JsonDocument.Parse(outputJson);
-        JsonElement firstProp = doc.RootElement.GetProperty("properties").EnumerateArray().First();
-        Assert.That(firstProp.TryGetProperty("futurePropertyMeta", out JsonElement val), Is.True,
-            "Unknown property field should be preserved in the round-tripped entity type property.");
-        Assert.That(val.GetString(), Is.EqualTo("preserved-prop"));
-    }
-
-    [Test]
-    public void RoundTrip_Preserves_Unknown_Properties_In_DataBinding()
-    {
-        var dbId = Guid.Parse("aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa");
-        string dbJson = $$"""
-            {
-              "id": "{{dbId:D}}",
-              "dataBindingConfiguration": {
-                "dataBindingType": "NonTimeSeries",
-                "propertyBindings": []
-              },
-              "futureBindingField": "preserved-binding"
-            }
-            """;
-
-        IList<FabricOntologyDefinitionPart> parts = BuildFabricParts(
-        [
-            ("EntityTypes/100/definition.json", """{"id":"100","name":"Sensor","entityIdParts":[],"properties":[],"timeseriesProperties":[]}"""),
-            ($"EntityTypes/100/DataBindings/{dbId:D}.json", dbJson)
-        ]);
-
-        OntologyModel ontology = OntologyClient.DeserializeFromFabricParts(parts);
-        Fabric.Api.Ontology.Models.UpdateOntologyDefinitionRequest request = OntologyClient.BuildUpdateRequest(ontology);
-
-        FabricOntologyDefinitionPart dbPart = request.Definition.Parts
-            .First(p => p.Path == $"EntityTypes/100/DataBindings/{dbId:D}.json");
-        string outputJson = Encoding.UTF8.GetString(Convert.FromBase64String(dbPart.Payload));
-
-        using var doc = JsonDocument.Parse(outputJson);
-        Assert.That(doc.RootElement.TryGetProperty("futureBindingField", out JsonElement val), Is.True,
-            "Unknown top-level field should be preserved in the round-tripped data binding.");
-        Assert.That(val.GetString(), Is.EqualTo("preserved-binding"));
-    }
-
-    [Test]
-    public void RoundTrip_Preserves_Unknown_Properties_In_DataBindingConfiguration()
-    {
-        var dbId = Guid.Parse("aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa");
-        string dbJson = $$"""
-            {
-              "id": "{{dbId:D}}",
-              "dataBindingConfiguration": {
-                "dataBindingType": "NonTimeSeries",
-                "propertyBindings": [],
-                "futureConfigField": "preserved-config"
+          "name": "MyModel",
+          "model": {
+            "tables": [
+              {
+                "name": "Sensors",
+                "columns": [ { "name": "Temperature", "dataType": "double", "lineageTag": "col-lin-1" } ],
+                "measures": [ { "name": "AvgTemp", "expression": "AVERAGE(Sensors[Temperature])" } ]
               }
-            }
-            """;
-
-        IList<FabricOntologyDefinitionPart> parts = BuildFabricParts(
-        [
-            ("EntityTypes/100/definition.json", """{"id":"100","name":"Sensor","entityIdParts":[],"properties":[],"timeseriesProperties":[]}"""),
-            ($"EntityTypes/100/DataBindings/{dbId:D}.json", dbJson)
-        ]);
-
-        OntologyModel ontology = OntologyClient.DeserializeFromFabricParts(parts);
-        Fabric.Api.Ontology.Models.UpdateOntologyDefinitionRequest request = OntologyClient.BuildUpdateRequest(ontology);
-
-        FabricOntologyDefinitionPart dbPart = request.Definition.Parts
-            .First(p => p.Path == $"EntityTypes/100/DataBindings/{dbId:D}.json");
-        string outputJson = Encoding.UTF8.GetString(Convert.FromBase64String(dbPart.Payload));
-
-        using var doc = JsonDocument.Parse(outputJson);
-        JsonElement config = doc.RootElement.GetProperty("dataBindingConfiguration");
-        Assert.That(config.TryGetProperty("futureConfigField", out JsonElement val), Is.True,
-            "Unknown field inside dataBindingConfiguration should be preserved in the round-tripped data binding.");
-        Assert.That(val.GetString(), Is.EqualTo("preserved-config"));
-    }
-
-    [Test]
-    public void RoundTrip_Preserves_Unknown_Properties_In_PropertyBinding()
-    {
-        var dbId = Guid.Parse("aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa");
-        string dbJson = $$"""
-            {
-              "id": "{{dbId:D}}",
-              "dataBindingConfiguration": {
-                "dataBindingType": "NonTimeSeries",
-                "propertyBindings": [
-                  {
-                    "sourceColumnName": "col1",
-                    "targetPropertyId": "1001",
-                    "futurePbField": "preserved-pb"
-                  }
+            ],
+            "entities": [
+              {
+                "name": "Sensor",
+                "backingTable": "Sensors",
+                "lineageTag": "ent-lin-1",
+                "properties": [
+                  { "name": "Temperature", "dataType": "double", "lineageTag": "prop-lin-1", "backingColumn": { "table": "Sensors", "column": "Temperature" } }
                 ]
               }
-            }
-            """;
+            ]
+          }
+        }
+        """;
 
-        IList<FabricOntologyDefinitionPart> parts = BuildFabricParts(
+        List<FabricOntologyDefinitionPart> parts = BuildFabricParts(
         [
-            ("EntityTypes/100/definition.json", """{"id":"100","name":"Sensor","entityIdParts":[],"properties":[],"timeseriesProperties":[]}"""),
-            ($"EntityTypes/100/DataBindings/{dbId:D}.json", dbJson)
+            (".platform", /*lang=json,strict*/ """{"metadata":{"type":"Ontology","displayName":"Test"}}"""),
+            ("model.bim", modelBim),
         ]);
 
         OntologyModel ontology = OntologyClient.DeserializeFromFabricParts(parts);
         Fabric.Api.Ontology.Models.UpdateOntologyDefinitionRequest request = OntologyClient.BuildUpdateRequest(ontology);
-
-        FabricOntologyDefinitionPart dbPart = request.Definition.Parts
-            .First(p => p.Path == $"EntityTypes/100/DataBindings/{dbId:D}.json");
-        string outputJson = Encoding.UTF8.GetString(Convert.FromBase64String(dbPart.Payload));
+        FabricOntologyDefinitionPart modelBimPart = request.Definition.Parts.First(p => p.Path == "model.bim");
+        string outputJson = Encoding.UTF8.GetString(Convert.FromBase64String(modelBimPart.Payload));
 
         using var doc = JsonDocument.Parse(outputJson);
-        JsonElement firstPb = doc.RootElement
-            .GetProperty("dataBindingConfiguration")
-            .GetProperty("propertyBindings")
-            .EnumerateArray()
-            .First();
-        Assert.That(firstPb.TryGetProperty("futurePbField", out JsonElement val), Is.True,
-            "Unknown field inside a property binding should be preserved in the round-tripped data binding.");
-        Assert.That(val.GetString(), Is.EqualTo("preserved-pb"));
+        JsonElement model = doc.RootElement.GetProperty("model");
+        JsonElement table = model.GetProperty("tables")[0];
+        Assert.That(table.TryGetProperty("measures", out JsonElement measures), Is.True,
+            "Unknown table member 'measures' should round-trip via extension data.");
+        Assert.That(measures[0].GetProperty("name").GetString(), Is.EqualTo("AvgTemp"));
+        Assert.That(table.GetProperty("columns")[0].GetProperty("lineageTag").GetString(), Is.EqualTo("col-lin-1"));
+
+        JsonElement entity = model.GetProperty("entities")[0];
+        Assert.That(entity.GetProperty("lineageTag").GetString(), Is.EqualTo("ent-lin-1"));
+        Assert.That(entity.GetProperty("properties")[0].GetProperty("lineageTag").GetString(), Is.EqualTo("prop-lin-1"));
     }
 
     [Test]
-    public void RoundTrip_Preserves_Unknown_Properties_In_SourceTableProperties()
+    public void UpdateSurface_Preserves_LineageTags_On_Modified_Entity()
     {
-        var dbId = Guid.Parse("aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa");
-        var wsId = Guid.NewGuid();
-        var itemId = Guid.NewGuid();
-        string dbJson = $$"""
-            {
-              "id": "{{dbId:D}}",
-              "dataBindingConfiguration": {
-                "dataBindingType": "NonTimeSeries",
-                "propertyBindings": [],
-                "sourceTableProperties": {
-                  "sourceType": "LakehouseTable",
-                  "workspaceId": "{{wsId:D}}",
-                  "itemId": "{{itemId:D}}",
-                  "sourceTableName": "myTable",
-                  "futureSourceField": "preserved-source"
-                }
+        const string modelBim = /*lang=json,strict*/ """
+        {
+          "name": "MyModel",
+          "model": {
+            "tables": [ { "name": "Sensors", "columns": [ { "name": "Temperature", "dataType": "double", "lineageTag": "col-1" } ] } ],
+            "entities": [
+              {
+                "name": "Sensor",
+                "backingTable": "Sensors",
+                "lineageTag": "ent-1",
+                "properties": [
+                  { "name": "Temperature", "dataType": "double", "lineageTag": "prop-1", "backingColumn": { "table": "Sensors", "column": "Temperature" } }
+                ]
               }
-            }
-            """;
+            ]
+          }
+        }
+        """;
 
-        IList<FabricOntologyDefinitionPart> parts = BuildFabricParts(
+        List<FabricOntologyDefinitionPart> parts = BuildFabricParts(
         [
-            ("EntityTypes/100/definition.json", """{"id":"100","name":"Sensor","entityIdParts":[],"properties":[],"timeseriesProperties":[]}"""),
-            ($"EntityTypes/100/DataBindings/{dbId:D}.json", dbJson)
+            (".platform", /*lang=json,strict*/ """{"metadata":{"type":"Ontology","displayName":"Test"}}"""),
+            ("model.bim", modelBim),
         ]);
 
         OntologyModel ontology = OntologyClient.DeserializeFromFabricParts(parts);
-        Fabric.Api.Ontology.Models.UpdateOntologyDefinitionRequest request = OntologyClient.BuildUpdateRequest(ontology);
 
-        FabricOntologyDefinitionPart dbPart = request.Definition.Parts
-            .First(p => p.Path == $"EntityTypes/100/DataBindings/{dbId:D}.json");
-        string outputJson = Encoding.UTF8.GetString(Convert.FromBase64String(dbPart.Payload));
+        // Ergonomic edit: change the property data type by name.
+        ontology.Entities[0].Properties[0].DataType = "int64";
+
+        Fabric.Api.Ontology.Models.UpdateOntologyDefinitionRequest request = OntologyClient.BuildUpdateRequest(ontology);
+        string outputJson = Encoding.UTF8.GetString(Convert.FromBase64String(request.Definition.Parts.First(p => p.Path == "model.bim").Payload));
 
         using var doc = JsonDocument.Parse(outputJson);
-        JsonElement stp = doc.RootElement
-            .GetProperty("dataBindingConfiguration")
-            .GetProperty("sourceTableProperties");
-        Assert.That(stp.TryGetProperty("futureSourceField", out JsonElement val), Is.True,
-            "Unknown field inside sourceTableProperties should be preserved in the round-tripped data binding.");
-        Assert.That(val.GetString(), Is.EqualTo("preserved-source"));
+        JsonElement prop = doc.RootElement.GetProperty("model").GetProperty("entities")[0].GetProperty("properties")[0];
+        Assert.That(prop.GetProperty("dataType").GetString(), Is.EqualTo("int64"), "Ergonomic edit should be applied.");
+        Assert.That(prop.GetProperty("lineageTag").GetString(), Is.EqualTo("prop-1"), "Lineage tag should be preserved through the edit.");
     }
 
-    [Test]
-    public void RoundTrip_Preserves_Unknown_Properties_In_RelationshipTypeDefinition()
-    {
-        const string rtJson = """
-            {
-              "id": "200",
-              "name": "ConnectedTo",
-              "namespace": "usertypes",
-              "namespaceType": "Custom",
-              "source": {"entityTypeId": "100"},
-              "target": {"entityTypeId": "101"},
-              "futureRelField": "preserved-rel"
-            }
-            """;
-
-        IList<FabricOntologyDefinitionPart> parts = BuildFabricParts(
-        [
-            ("RelationshipTypes/200/definition.json", rtJson)
-        ]);
-
-        OntologyModel ontology = OntologyClient.DeserializeFromFabricParts(parts);
-        Fabric.Api.Ontology.Models.UpdateOntologyDefinitionRequest request = OntologyClient.BuildUpdateRequest(ontology);
-
-        FabricOntologyDefinitionPart rtPart = request.Definition.Parts
-            .First(p => p.Path == "RelationshipTypes/200/definition.json");
-        string outputJson = Encoding.UTF8.GetString(Convert.FromBase64String(rtPart.Payload));
-
-        using var doc = JsonDocument.Parse(outputJson);
-        Assert.That(doc.RootElement.TryGetProperty("futureRelField", out JsonElement val), Is.True,
-            "Unknown top-level field should be preserved in the round-tripped relationship type definition.");
-        Assert.That(val.GetString(), Is.EqualTo("preserved-rel"));
-    }
-
-    [Test]
-    public void RoundTrip_Preserves_Unknown_Properties_In_RelationshipEndpointObjects()
-    {
-        const string rtJson = """
-            {
-              "id": "200",
-              "name": "ConnectedTo",
-              "namespace": "usertypes",
-              "namespaceType": "Custom",
-              "source": {"entityTypeId": "100", "futureSourceEndpointField": "preserved-src"},
-              "target": {"entityTypeId": "101", "futureTargetEndpointField": "preserved-tgt"}
-            }
-            """;
-
-        IList<FabricOntologyDefinitionPart> parts = BuildFabricParts(
-        [
-            ("RelationshipTypes/200/definition.json", rtJson)
-        ]);
-
-        OntologyModel ontology = OntologyClient.DeserializeFromFabricParts(parts);
-        Fabric.Api.Ontology.Models.UpdateOntologyDefinitionRequest request = OntologyClient.BuildUpdateRequest(ontology);
-
-        FabricOntologyDefinitionPart rtPart = request.Definition.Parts
-            .First(p => p.Path == "RelationshipTypes/200/definition.json");
-        string outputJson = Encoding.UTF8.GetString(Convert.FromBase64String(rtPart.Payload));
-
-        using var doc = JsonDocument.Parse(outputJson);
-        Assert.That(doc.RootElement.GetProperty("source").TryGetProperty("futureSourceEndpointField", out JsonElement srcVal), Is.True,
-            "Unknown field in 'source' sub-object should be preserved.");
-        Assert.That(srcVal.GetString(), Is.EqualTo("preserved-src"));
-
-        Assert.That(doc.RootElement.GetProperty("target").TryGetProperty("futureTargetEndpointField", out JsonElement tgtVal), Is.True,
-            "Unknown field in 'target' sub-object should be preserved.");
-        Assert.That(tgtVal.GetString(), Is.EqualTo("preserved-tgt"));
-    }
-
-    [Test]
-    public void RoundTrip_Preserves_Unknown_Properties_In_RelationshipDataBinding()
-    {
-        var ctxId = Guid.Parse("bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb");
-        var wsId = Guid.NewGuid();
-        var itemId = Guid.NewGuid();
-        string ctxJson = $$"""
-            {
-              "id": "{{ctxId:D}}",
-              "dataBindingTable": {
-                "workspaceId": "{{wsId:D}}",
-                "itemId": "{{itemId:D}}",
-                "sourceTableName": "rels",
-                "futureTableField": "preserved-table"
-              },
-              "sourceKeyRefBindings": [],
-              "targetKeyRefBindings": [],
-              "futureCtxField": "preserved-ctx"
-            }
-            """;
-
-        IList<FabricOntologyDefinitionPart> parts = BuildFabricParts(
-        [
-            ("RelationshipTypes/200/definition.json", """{"id":"200","name":"ConnectedTo","source":{"entityTypeId":"100"},"target":{"entityTypeId":"101"}}"""),
-            ($"RelationshipTypes/200/Contextualizations/{ctxId:D}.json", ctxJson)
-        ]);
-
-        OntologyModel ontology = OntologyClient.DeserializeFromFabricParts(parts);
-        Fabric.Api.Ontology.Models.UpdateOntologyDefinitionRequest request = OntologyClient.BuildUpdateRequest(ontology);
-
-        FabricOntologyDefinitionPart ctxPart = request.Definition.Parts
-            .First(p => p.Path == $"RelationshipTypes/200/Contextualizations/{ctxId:D}.json");
-        string outputJson = Encoding.UTF8.GetString(Convert.FromBase64String(ctxPart.Payload));
-
-        using var doc = JsonDocument.Parse(outputJson);
-        Assert.That(doc.RootElement.TryGetProperty("futureCtxField", out JsonElement ctxVal), Is.True,
-            "Unknown top-level field should be preserved in the round-tripped relationship data binding.");
-        Assert.That(ctxVal.GetString(), Is.EqualTo("preserved-ctx"));
-
-        Assert.That(doc.RootElement.GetProperty("dataBindingTable").TryGetProperty("futureTableField", out JsonElement tableVal), Is.True,
-            "Unknown field inside dataBindingTable should be preserved in the round-tripped relationship data binding.");
-        Assert.That(tableVal.GetString(), Is.EqualTo("preserved-table"));
-    }
 
     // ─── Helper to build Fabric SDK definition parts ────────────────────
 

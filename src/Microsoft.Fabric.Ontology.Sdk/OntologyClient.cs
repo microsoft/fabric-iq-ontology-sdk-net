@@ -1,12 +1,12 @@
 // Copyright (c) Microsoft Corporation. All rights reserved.
 // Licensed under the MIT License.
 
-using System.Globalization;
 using System.Text;
 using System.Text.Json;
 using Azure;
 using Azure.Core;
 using Microsoft.Fabric.Ontology.Sdk.Models;
+using Microsoft.Fabric.Ontology.Sdk.Tmsl;
 using FabricCreateOntologyRequest = Microsoft.Fabric.Api.Ontology.Models.CreateOntologyRequest;
 using FabricItemsClient = Microsoft.Fabric.Api.Ontology.ItemsClient;
 using FabricOntology = Microsoft.Fabric.Api.Ontology.Models.Ontology;
@@ -43,7 +43,7 @@ namespace Microsoft.Fabric.Ontology.Sdk;
 /// var client = new OntologyClient(new Uri("https://api.fabric.microsoft.com"), credential);
 ///
 /// var ontology = await client.GetOntologyAsync(workspaceId, itemId);
-/// ontology.AddEntityType(new EntityType { Name = "Sensor" });
+/// ontology.AddEntity(new OntologyEntity { Name = "Sensor", BackingTable = "Sensors" });
 /// await client.UpdateOntologyAsync(workspaceId, itemId, ontology);
 /// </code>
 /// </example>
@@ -60,6 +60,9 @@ public class OntologyClient
     // not introduced a new LatestVersion; if it has, update this constant accordingly.
     // The unit test FabricApiVersion_Matches_Package_LatestVersion will fail to flag this.
     internal const string FabricApiVersion = "v1";
+
+    // The single item-definition part that carries the whole TMSL++ (ontology v2) document.
+    private const string ModelBimPartPath = "model.bim";
 
 
     /// <summary>
@@ -607,48 +610,16 @@ public class OntologyClient
     {
         var fabricParts = new List<FabricOntologyDefinitionPart>();
 
-        // .platform
+        // .platform — item metadata (display name + item type).
         var platformObj = new { metadata = new { type = "Ontology", displayName = definition.DisplayName ?? string.Empty } };
         fabricParts.Add(CreateFabricPart(".platform", JsonSerializer.Serialize(platformObj, OntologyJsonHelper.JsonOptions)));
 
-        // definition.json (empty)
-        fabricParts.Add(CreateFabricPart("definition.json", JsonSerializer.Serialize(new object(), OntologyJsonHelper.JsonOptions)));
-
-        // Entity types
-        foreach (EntityType entityType in definition.EntityTypes)
-        {
-            string entityTypeIdStr = entityType.Id.ToString(CultureInfo.InvariantCulture);
-
-            fabricParts.Add(CreateFabricPart($"EntityTypes/{entityTypeIdStr}/definition.json", SerializeEntityTypeDefinition(entityType)));
-
-            foreach (DataBinding dataBinding in entityType.DataBindings)
-            {
-                if (dataBinding.Id is null)
-                {
-                    dataBinding.Id = Guid.NewGuid();
-                }
-                string dataBindingId = dataBinding.Id.Value.ToString("D");
-                fabricParts.Add(CreateFabricPart($"EntityTypes/{entityTypeIdStr}/DataBindings/{dataBindingId}.json", SerializeDataBinding(dataBinding)));
-            }
-        }
-
-        // Relationship types
-        foreach (RelationshipType relationshipType in definition.RelationshipTypes)
-        {
-            string relationshipTypeIdStr = relationshipType.Id.ToString(CultureInfo.InvariantCulture);
-
-            fabricParts.Add(CreateFabricPart($"RelationshipTypes/{relationshipTypeIdStr}/definition.json", SerializeRelationshipTypeDefinition(relationshipType)));
-
-            foreach (RelationshipDataBinding relationshipDataBinding in relationshipType.DataBindings)
-            {
-                if (relationshipDataBinding.Id is null)
-                {
-                    relationshipDataBinding.Id = Guid.NewGuid();
-                }
-                string relationshipDataBindingId = relationshipDataBinding.Id.Value.ToString("D");
-                fabricParts.Add(CreateFabricPart($"RelationshipTypes/{relationshipTypeIdStr}/Contextualizations/{relationshipDataBindingId}.json", SerializeRelationshipDataBinding(relationshipDataBinding)));
-            }
-        }
+        // model.bim — the single canonical TMSL++ (ontology v2) document. The ergonomic model is
+        // merged back onto the originally decoded document (when present) so server-managed lineage
+        // tags and not-yet-modeled TMSL members are preserved across load/modify/save.
+        TmslDocument document = OntologyTmslMapper.ToDocument(definition);
+        string modelBim = TmslPlusPlusCodec.Instance.Encode(document);
+        fabricParts.Add(CreateFabricPart(ModelBimPartPath, modelBim));
 
         var fabricDefinition = new FabricOntologyDefinition(fabricParts);
         return new FabricUpdateOntologyDefinitionRequest(fabricDefinition);
@@ -666,10 +637,8 @@ public class OntologyClient
     internal static Models.Ontology DeserializeFromFabricParts(IList<FabricOntologyDefinitionPart> fabricParts)
     {
         var definition = new Models.Ontology();
-
-        // Temporary dictionaries to build nested structure
-        var entityTypesById = new Dictionary<string, EntityType>();
-        var relationshipTypesById = new Dictionary<string, RelationshipType>();
+        string? platformJson = null;
+        string? modelBimJson = null;
 
         foreach (FabricOntologyDefinitionPart part in fabricParts)
         {
@@ -685,42 +654,23 @@ public class OntologyClient
 
             if (path == ".platform")
             {
-                DeserializePlatform(json, definition);
+                platformJson = json;
             }
-            else if (path.StartsWith("EntityTypes/", StringComparison.Ordinal) && path.EndsWith("/definition.json", StringComparison.Ordinal))
+            else if (string.Equals(path, ModelBimPartPath, StringComparison.Ordinal))
             {
-                string entityTypeIdStr = ExtractIdFromPath(path, "EntityTypes/", "/definition.json");
-                EntityType entityType = DeserializeEntityType(json);
-                entityTypesById[entityTypeIdStr] = entityType;
-                definition.EntityTypes.Add(entityType);
+                modelBimJson = json;
             }
-            else if (path.StartsWith("EntityTypes/", StringComparison.Ordinal) && path.IndexOf("/DataBindings/", StringComparison.Ordinal) >= 0)
-            {
-                string entityTypeIdStr = ExtractIdFromPath(path, "EntityTypes/", "/DataBindings/");
-                DataBinding dataBinding = DeserializeDataBinding(json);
+        }
 
-                if (entityTypesById.TryGetValue(entityTypeIdStr, out EntityType? ownerET))
-                {
-                    ownerET.DataBindings.Add(dataBinding);
-                }
-            }
-            else if (path.StartsWith("RelationshipTypes/", StringComparison.Ordinal) && path.EndsWith("/definition.json", StringComparison.Ordinal))
-            {
-                string relTypeIdStr = ExtractIdFromPath(path, "RelationshipTypes/", "/definition.json");
-                RelationshipType relType = DeserializeRelationshipType(json);
-                relationshipTypesById[relTypeIdStr] = relType;
-                definition.RelationshipTypes.Add(relType);
-            }
-            else if (path.StartsWith("RelationshipTypes/", StringComparison.Ordinal) && path.IndexOf("/Contextualizations/", StringComparison.Ordinal) >= 0)
-            {
-                string relTypeIdStr = ExtractIdFromPath(path, "RelationshipTypes/", "/Contextualizations/");
-                RelationshipDataBinding relDataBinding = DeserializeRelationshipDataBinding(json);
+        if (modelBimJson is not null)
+        {
+            TmslDocument document = TmslPlusPlusCodec.Instance.Decode(modelBimJson);
+            definition = OntologyTmslMapper.ToOntology(document);
+        }
 
-                if (relationshipTypesById.TryGetValue(relTypeIdStr, out RelationshipType? ownerRT))
-                {
-                    ownerRT.DataBindings.Add(relDataBinding);
-                }
-            }
+        if (platformJson is not null)
+        {
+            DeserializePlatform(platformJson, definition);
         }
 
         return definition;
@@ -740,569 +690,6 @@ public class OntologyClient
         }
     }
 
-    private static EntityType DeserializeEntityType(string json)
-    {
-        using var doc = JsonDocument.Parse(json);
-        JsonElement root = doc.RootElement;
-
-        var entityType = new EntityType();
-        entityType.RawJson = json;
-
-        if (root.TryGetProperty("id", out JsonElement idElement))
-        {
-            long? parsedId = OntologyJsonHelper.ParseBigIntId(idElement);
-            if (parsedId.HasValue)
-            {
-                entityType.Id = parsedId.Value;
-            }
-        }
-
-        if (root.TryGetProperty("name", out JsonElement nameElement))
-        {
-            entityType.Name = nameElement.GetString();
-        }
-
-        if (root.TryGetProperty("namespace", out JsonElement namespaceElement))
-        {
-            entityType.Namespace = namespaceElement.GetString() ?? "usertypes";
-        }
-
-        if (root.TryGetProperty("namespaceType", out JsonElement namespaceTypeElement))
-        {
-            entityType.NamespaceType = namespaceTypeElement.GetString() ?? "Custom";
-        }
-
-        if (root.TryGetProperty("visibility", out JsonElement visibilityElement))
-        {
-            entityType.Visibility = visibilityElement.GetString();
-        }
-
-        if (root.TryGetProperty("baseEntityTypeId", out JsonElement baseEntityTypeIdElement) && baseEntityTypeIdElement.ValueKind != JsonValueKind.Null)
-        {
-            entityType.BaseEntityTypeId = OntologyJsonHelper.ParseBigIntId(baseEntityTypeIdElement);
-        }
-
-        if (root.TryGetProperty("displayNamePropertyId", out JsonElement displayNamePropertyIdElement))
-        {
-            entityType.DisplayNamePropertyId = OntologyJsonHelper.ParseBigIntId(displayNamePropertyIdElement);
-        }
-
-        if (root.TryGetProperty("entityIdParts", out JsonElement entityIdPartsElement))
-        {
-            foreach (JsonElement part in entityIdPartsElement.EnumerateArray())
-            {
-                long? val = OntologyJsonHelper.ParseBigIntId(part);
-                if (val.HasValue)
-                {
-                    entityType.EntityIdParts.Add(val.Value);
-                }
-            }
-        }
-
-        if (root.TryGetProperty("properties", out JsonElement propertiesElement))
-        {
-            foreach (JsonElement propertyElement in propertiesElement.EnumerateArray())
-            {
-                entityType.Properties.Add(DeserializeEntityTypeProperty(propertyElement));
-            }
-        }
-
-        if (root.TryGetProperty("timeseriesProperties", out JsonElement timeseriesPropertiesElement))
-        {
-            foreach (JsonElement propertyElement in timeseriesPropertiesElement.EnumerateArray())
-            {
-                entityType.TimeSeriesProperties.Add(DeserializeEntityTypeProperty(propertyElement));
-            }
-        }
-
-        return entityType;
-    }
-
-    private static EntityTypeProperty DeserializeEntityTypeProperty(JsonElement element)
-    {
-        var prop = new EntityTypeProperty();
-        prop.RawJson = element.GetRawText();
-
-        if (element.TryGetProperty("id", out JsonElement idElement))
-        {
-            long? parsedId = OntologyJsonHelper.ParseBigIntId(idElement);
-            if (parsedId.HasValue)
-            {
-                prop.Id = parsedId.Value;
-            }
-        }
-
-        if (element.TryGetProperty("name", out JsonElement nameElement))
-        {
-            prop.Name = nameElement.GetString();
-        }
-
-        if (element.TryGetProperty("valueType", out JsonElement valueTypeElement))
-        {
-            string? valueType = valueTypeElement.GetString();
-            if (valueType != null)
-            {
-                prop.ValueType = new PropertyValueType(valueType);
-            }
-        }
-
-        if (element.TryGetProperty("redefines", out JsonElement redefinesElement) && redefinesElement.ValueKind != JsonValueKind.Null)
-        {
-            long? redefinesId = OntologyJsonHelper.ParseBigIntId(redefinesElement);
-            if (redefinesId.HasValue)
-            {
-                prop.Redefines = redefinesId.Value;
-            }
-        }
-
-        if (element.TryGetProperty("baseTypeNamespaceType", out JsonElement baseTypeNamespaceTypeElement) && baseTypeNamespaceTypeElement.ValueKind != JsonValueKind.Null)
-        {
-            prop.BaseTypeNamespaceType = baseTypeNamespaceTypeElement.GetString();
-        }
-
-        return prop;
-    }
-
-    private static DataBinding DeserializeDataBinding(string json)
-    {
-        using var doc = JsonDocument.Parse(json);
-        JsonElement root = doc.RootElement;
-
-        var binding = new DataBinding();
-        binding.RawJson = json;
-
-        if (root.TryGetProperty("id", out JsonElement idElement))
-        {
-            string? idStr = idElement.GetString();
-            if (idStr != null && Guid.TryParse(idStr, out Guid guid))
-            {
-                binding.Id = guid;
-            }
-        }
-
-        if (root.TryGetProperty("dataBindingConfiguration", out JsonElement dataBindingConfigElement))
-        {
-            binding.ConfigRawJson = dataBindingConfigElement.GetRawText();
-
-            if (dataBindingConfigElement.TryGetProperty("dataBindingType", out JsonElement dataBindingTypeElement))
-            {
-                string? dataBindingType = dataBindingTypeElement.GetString();
-                if (dataBindingType != null)
-                {
-                    binding.DataBindingType = new DataBindingType(dataBindingType);
-                }
-            }
-
-            if (dataBindingConfigElement.TryGetProperty("timestampColumnName", out JsonElement timestampColumnNameElement))
-            {
-                binding.TimestampColumnName = timestampColumnNameElement.GetString();
-            }
-
-            if (dataBindingConfigElement.TryGetProperty("propertyBindings", out JsonElement propertyBindingsElement))
-            {
-                foreach (JsonElement propertyBindingElement in propertyBindingsElement.EnumerateArray())
-                {
-                    binding.PropertyBindings.Add(DeserializePropertyBinding(propertyBindingElement));
-                }
-            }
-
-            if (dataBindingConfigElement.TryGetProperty("sourceTableProperties", out JsonElement sourceTablePropertiesElement))
-            {
-                binding.SourceTableProperties = DeserializeDataSourceProperties(sourceTablePropertiesElement);
-            }
-        }
-
-        return binding;
-    }
-
-    private static RelationshipType DeserializeRelationshipType(string json)
-    {
-        using var doc = JsonDocument.Parse(json);
-        JsonElement root = doc.RootElement;
-
-        var relType = new RelationshipType();
-        relType.RawJson = json;
-
-        if (root.TryGetProperty("id", out JsonElement idElement))
-        {
-            long? parsedId = OntologyJsonHelper.ParseBigIntId(idElement);
-            if (parsedId.HasValue)
-            {
-                relType.Id = parsedId.Value;
-            }
-        }
-
-        if (root.TryGetProperty("name", out JsonElement nameElement))
-        {
-            relType.Name = nameElement.GetString();
-        }
-
-        if (root.TryGetProperty("namespace", out JsonElement namespaceElement))
-        {
-            relType.Namespace = namespaceElement.GetString() ?? "usertypes";
-        }
-
-        if (root.TryGetProperty("namespaceType", out JsonElement namespaceTypeElement))
-        {
-            relType.NamespaceType = namespaceTypeElement.GetString() ?? "Custom";
-        }
-
-        if (root.TryGetProperty("source", out JsonElement sourceEndpointElement) && sourceEndpointElement.ValueKind == JsonValueKind.Object)
-        {
-            relType.SourceRawJson = sourceEndpointElement.GetRawText();
-            if (sourceEndpointElement.TryGetProperty("entityTypeId", out JsonElement entityTypeIdElement))
-            {
-                relType.SourceEntityTypeId = OntologyJsonHelper.ParseBigIntId(entityTypeIdElement);
-            }
-        }
-
-        if (root.TryGetProperty("target", out JsonElement targetEndpointElement) && targetEndpointElement.ValueKind == JsonValueKind.Object)
-        {
-            relType.TargetRawJson = targetEndpointElement.GetRawText();
-            if (targetEndpointElement.TryGetProperty("entityTypeId", out JsonElement targetEntityTypeIdElement))
-            {
-                relType.TargetEntityTypeId = OntologyJsonHelper.ParseBigIntId(targetEntityTypeIdElement);
-            }
-        }
-
-        return relType;
-    }
-
-    private static RelationshipDataBinding DeserializeRelationshipDataBinding(string json)
-    {
-        using var doc = JsonDocument.Parse(json);
-        JsonElement root = doc.RootElement;
-
-        var binding = new RelationshipDataBinding();
-        binding.RawJson = json;
-
-        if (root.TryGetProperty("id", out JsonElement idElement))
-        {
-            string? idStr = idElement.GetString();
-            if (idStr != null && Guid.TryParse(idStr, out Guid guid))
-            {
-                binding.Id = guid;
-            }
-        }
-
-        if (root.TryGetProperty("dataBindingTable", out JsonElement dataBindingTableElement))
-        {
-            binding.DataSource = DeserializeLakehouseTableProperties(dataBindingTableElement);
-        }
-
-        if (root.TryGetProperty("sourceKeyRefBindings", out JsonElement sourceKeyRefBindingsElement))
-        {
-            foreach (JsonElement propertyBindingElement in sourceKeyRefBindingsElement.EnumerateArray())
-            {
-                binding.SourceKeyBindings.Add(DeserializePropertyBinding(propertyBindingElement));
-            }
-        }
-
-        if (root.TryGetProperty("targetKeyRefBindings", out JsonElement targetKeyRefBindingsElement))
-        {
-            foreach (JsonElement propertyBindingElement in targetKeyRefBindingsElement.EnumerateArray())
-            {
-                binding.TargetKeyBindings.Add(DeserializePropertyBinding(propertyBindingElement));
-            }
-        }
-
-        return binding;
-    }
-
-    private static PropertyBinding DeserializePropertyBinding(JsonElement element)
-    {
-        var pb = new PropertyBinding();
-        pb.RawJson = element.GetRawText();
-
-        if (element.TryGetProperty("sourceColumnName", out JsonElement sourceColumnNameElement))
-        {
-            pb.SourceColumnName = sourceColumnNameElement.GetString();
-        }
-
-        if (element.TryGetProperty("targetPropertyId", out JsonElement targetPropertyIdElement))
-        {
-            pb.TargetPropertyId = targetPropertyIdElement.GetString();
-        }
-
-        return pb;
-    }
-
-    private static DataSourceProperties DeserializeDataSourceProperties(JsonElement element)
-    {
-        string? sourceType = null;
-        if (element.TryGetProperty("sourceType", out JsonElement sourceTypeElement))
-        {
-            sourceType = sourceTypeElement.GetString();
-        }
-
-        if (sourceType == "KustoTable")
-        {
-            return DeserializeEventhouseTableProperties(element);
-        }
-
-        // Default to Lakehouse
-        return DeserializeLakehouseTableProperties(element);
-    }
-
-    private static LakehouseTableProperties DeserializeLakehouseTableProperties(JsonElement element)
-    {
-        var props = new LakehouseTableProperties();
-        props.RawJson = element.GetRawText();
-
-        if (element.TryGetProperty("workspaceId", out JsonElement workspaceIdElement))
-        {
-            string? workspaceIdStr = workspaceIdElement.GetString();
-            if (workspaceIdStr != null && Guid.TryParse(workspaceIdStr, out Guid parsedGuid))
-            {
-                props.WorkspaceId = parsedGuid;
-            }
-        }
-
-        if (element.TryGetProperty("itemId", out JsonElement itemIdElement))
-        {
-            string? itemIdStr = itemIdElement.GetString();
-            if (itemIdStr != null && Guid.TryParse(itemIdStr, out Guid parsedGuid))
-            {
-                props.ItemId = parsedGuid;
-            }
-        }
-
-        if (element.TryGetProperty("sourceTableName", out JsonElement sourceTableNameElement))
-        {
-            props.SourceTableName = sourceTableNameElement.GetString();
-        }
-
-        if (element.TryGetProperty("sourceSchema", out JsonElement sourceSchemaElement))
-        {
-            props.SourceSchema = sourceSchemaElement.GetString();
-        }
-
-        return props;
-    }
-
-    private static EventhouseTableProperties DeserializeEventhouseTableProperties(JsonElement element)
-    {
-        var props = new EventhouseTableProperties();
-        props.RawJson = element.GetRawText();
-
-        if (element.TryGetProperty("workspaceId", out JsonElement workspaceIdElement))
-        {
-            string? workspaceIdStr = workspaceIdElement.GetString();
-            if (workspaceIdStr != null && Guid.TryParse(workspaceIdStr, out Guid parsedGuid))
-            {
-                props.WorkspaceId = parsedGuid;
-            }
-        }
-
-        if (element.TryGetProperty("itemId", out JsonElement itemIdElement))
-        {
-            string? itemIdStr = itemIdElement.GetString();
-            if (itemIdStr != null && Guid.TryParse(itemIdStr, out Guid parsedGuid))
-            {
-                props.ItemId = parsedGuid;
-            }
-        }
-
-        if (element.TryGetProperty("sourceTableName", out JsonElement sourceTableNameElement))
-        {
-            props.SourceTableName = sourceTableNameElement.GetString();
-        }
-
-        if (element.TryGetProperty("clusterUri", out JsonElement clusterUriElement))
-        {
-            props.ClusterUri = clusterUriElement.GetString();
-        }
-
-        if (element.TryGetProperty("databaseName", out JsonElement databaseNameElement))
-        {
-            props.DatabaseName = databaseNameElement.GetString();
-        }
-
-        return props;
-    }
-
-    // ─── Serialization helpers ────────────────────────────────────────────
-
-    private static string SerializeEntityTypeDefinition(EntityType entityType)
-    {
-        JsonElement properties = OntologyJsonHelper.BuildJsonArray(entityType.Properties, SerializeEntityTypeProperty);
-        JsonElement timeseriesProperties = OntologyJsonHelper.BuildJsonArray(entityType.TimeSeriesProperties, SerializeEntityTypeProperty);
-
-        var entityIdParts = new List<string>();
-        foreach (long id in entityType.EntityIdParts)
-        {
-            entityIdParts.Add(id.ToString(CultureInfo.InvariantCulture));
-        }
-
-        var knownModel = new
-        {
-            id = entityType.Id.ToString(CultureInfo.InvariantCulture),
-            @namespace = entityType.Namespace,
-            baseEntityTypeId = entityType.BaseEntityTypeId?.ToString(CultureInfo.InvariantCulture),
-            name = entityType.Name,
-            entityIdParts,
-            displayNamePropertyId = entityType.DisplayNamePropertyId?.ToString(CultureInfo.InvariantCulture),
-            namespaceType = entityType.NamespaceType,
-            visibility = entityType.Visibility,
-            properties,
-            timeseriesProperties
-        };
-
-        return OntologyJsonHelper.MergeWithRaw(knownModel, entityType.RawJson);
-    }
-
-    private static string SerializeEntityTypeProperty(EntityTypeProperty prop)
-    {
-        var knownModel = new
-        {
-            id = prop.Id.ToString(CultureInfo.InvariantCulture),
-            name = prop.Name,
-            redefines = prop.Redefines?.ToString(CultureInfo.InvariantCulture),
-            baseTypeNamespaceType = prop.BaseTypeNamespaceType,
-            valueType = prop.ValueType?.ToString()
-        };
-
-        return OntologyJsonHelper.MergeWithRaw(knownModel, prop.RawJson);
-    }
-
-    private static string SerializeDataBinding(DataBinding dataBinding)
-    {
-        JsonElement propertyBindings = OntologyJsonHelper.BuildJsonArray(dataBinding.PropertyBindings, SerializePropertyBinding);
-
-        object? sourceTablePropertiesEl = null;
-        if (dataBinding.SourceTableProperties != null)
-        {
-            using var stpDoc = JsonDocument.Parse(SerializeDataSourceProperties(dataBinding.SourceTableProperties));
-            sourceTablePropertiesEl = stpDoc.RootElement.Clone();
-        }
-
-        var configKnownModel = new
-        {
-            dataBindingType = dataBinding.DataBindingType?.ToString(),
-            timestampColumnName = dataBinding.TimestampColumnName,
-            propertyBindings,
-            sourceTableProperties = sourceTablePropertiesEl
-        };
-
-        JsonElement configElement;
-        using (var configDoc = JsonDocument.Parse(OntologyJsonHelper.MergeWithRaw(configKnownModel, dataBinding.ConfigRawJson)))
-        {
-            configElement = configDoc.RootElement.Clone();
-        }
-
-        var knownModel = new
-        {
-            id = dataBinding.Id?.ToString("D"),
-            dataBindingConfiguration = configElement
-        };
-
-        return OntologyJsonHelper.MergeWithRaw(knownModel, dataBinding.RawJson);
-    }
-
-    private static string SerializePropertyBinding(PropertyBinding propertyBinding)
-    {
-        var knownModel = new
-        {
-            sourceColumnName = propertyBinding.SourceColumnName,
-            targetPropertyId = propertyBinding.TargetPropertyId
-        };
-
-        return OntologyJsonHelper.MergeWithRaw(knownModel, propertyBinding.RawJson);
-    }
-
-    private static string SerializeDataSourceProperties(DataSourceProperties props)
-    {
-        switch (props)
-        {
-            case EventhouseTableProperties eventhouseTableProperties:
-                var eventhouseModel = new
-                {
-                    sourceType = eventhouseTableProperties.SourceType,
-                    workspaceId = eventhouseTableProperties.WorkspaceId?.ToString("D"),
-                    itemId = eventhouseTableProperties.ItemId?.ToString("D"),
-                    clusterUri = eventhouseTableProperties.ClusterUri,
-                    databaseName = eventhouseTableProperties.DatabaseName,
-                    sourceTableName = eventhouseTableProperties.SourceTableName
-                };
-                return OntologyJsonHelper.MergeWithRaw(eventhouseModel, props.RawJson);
-
-            case LakehouseTableProperties lakehouseTableProperties:
-                var lakehouseModel = new
-                {
-                    sourceType = lakehouseTableProperties.SourceType,
-                    workspaceId = lakehouseTableProperties.WorkspaceId?.ToString("D"),
-                    itemId = lakehouseTableProperties.ItemId?.ToString("D"),
-                    sourceTableName = lakehouseTableProperties.SourceTableName,
-                    sourceSchema = lakehouseTableProperties.SourceSchema
-                };
-                return OntologyJsonHelper.MergeWithRaw(lakehouseModel, props.RawJson);
-
-            default:
-                throw new NotSupportedException($"Unsupported data source properties type: {props.GetType().FullName}");
-        }
-    }
-
-    private static string SerializeRelationshipTypeDefinition(RelationshipType relationshipType)
-    {
-        JsonElement sourceElement;
-        using (var sourceDoc = JsonDocument.Parse(OntologyJsonHelper.MergeWithRaw(
-            new { entityTypeId = relationshipType.SourceEntityTypeId?.ToString(CultureInfo.InvariantCulture) },
-            relationshipType.SourceRawJson)))
-        {
-            sourceElement = sourceDoc.RootElement.Clone();
-        }
-
-        JsonElement targetElement;
-        using (var targetDoc = JsonDocument.Parse(OntologyJsonHelper.MergeWithRaw(
-            new { entityTypeId = relationshipType.TargetEntityTypeId?.ToString(CultureInfo.InvariantCulture) },
-            relationshipType.TargetRawJson)))
-        {
-            targetElement = targetDoc.RootElement.Clone();
-        }
-
-        var knownModel = new
-        {
-            @namespace = relationshipType.Namespace,
-            id = relationshipType.Id.ToString(CultureInfo.InvariantCulture),
-            name = relationshipType.Name,
-            namespaceType = relationshipType.NamespaceType,
-            source = sourceElement,
-            target = targetElement
-        };
-
-        return OntologyJsonHelper.MergeWithRaw(knownModel, relationshipType.RawJson);
-    }
-
-    private static string SerializeRelationshipDataBinding(RelationshipDataBinding relationshipDataBinding)
-    {
-        JsonElement sourceKeyRefBindings = OntologyJsonHelper.BuildJsonArray(relationshipDataBinding.SourceKeyBindings, SerializePropertyBinding);
-        JsonElement targetKeyRefBindings = OntologyJsonHelper.BuildJsonArray(relationshipDataBinding.TargetKeyBindings, SerializePropertyBinding);
-
-        object? dataBindingTableElement = null;
-        if (relationshipDataBinding.DataSource != null)
-        {
-            var lakehouseModel = new
-            {
-                workspaceId = relationshipDataBinding.DataSource.WorkspaceId?.ToString("D"),
-                itemId = relationshipDataBinding.DataSource.ItemId?.ToString("D"),
-                sourceTableName = relationshipDataBinding.DataSource.SourceTableName,
-                sourceSchema = relationshipDataBinding.DataSource.SourceSchema,
-                sourceType = relationshipDataBinding.DataSource.SourceType
-            };
-            using var tableDoc = JsonDocument.Parse(OntologyJsonHelper.MergeWithRaw(lakehouseModel, relationshipDataBinding.DataSource.RawJson));
-            dataBindingTableElement = tableDoc.RootElement.Clone();
-        }
-
-        var knownModel = new
-        {
-            id = relationshipDataBinding.Id?.ToString("D"),
-            dataBindingTable = dataBindingTableElement,
-            sourceKeyRefBindings,
-            targetKeyRefBindings
-        };
-
-        return OntologyJsonHelper.MergeWithRaw(knownModel, relationshipDataBinding.RawJson);
-    }
 
     // ─── Helpers ──────────────────────────────────────────────────────────────
 
@@ -1322,13 +709,6 @@ public class OntologyClient
     {
         byte[] bytes = Convert.FromBase64String(base64);
         return Encoding.UTF8.GetString(bytes);
-    }
-
-    private static string ExtractIdFromPath(string path, string prefix, string suffix)
-    {
-        int start = prefix.Length;
-        int end = path.IndexOf(suffix, start, StringComparison.Ordinal);
-        return end >= 0 ? path.Substring(start, end - start) : string.Empty;
     }
 
     private static void ValidateRequiredParameter(string value, string paramName)

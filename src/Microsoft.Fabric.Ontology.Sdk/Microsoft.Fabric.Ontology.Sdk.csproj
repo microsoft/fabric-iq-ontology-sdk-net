@@ -16,7 +16,7 @@
 
   <PropertyGroup Label="NuGet">
     <PackageId>Microsoft.Fabric.Ontology.Sdk</PackageId>
-    <PackageVersion>1.0.0-beta.2</PackageVersion>
+    <PackageVersion>1.0.0-beta.3</PackageVersion>
     <PackageTags>Microsoft;Fabric;Ontology;SDK;REST;API</PackageTags>
     <PackageLicenseExpression>MIT</PackageLicenseExpression>
     <PackageProjectUrl>https://github.com/microsoft/fabric-iq-ontology-sdk-net</PackageProjectUrl>

@@ -10,280 +10,149 @@ namespace Microsoft.Fabric.Ontology.Sdk.Tests;
 public class OntologyTests
 {
     [Test]
-    public void EntityTypes_Collection_Is_Mutable()
+    public void Tables_Collection_Is_Mutable()
     {
         var definition = new OntologyModel();
 
-        var entityType = new EntityType { Id = 100, Name = "Pump" };
-        definition.EntityTypes.Add(entityType);
+        var table = new OntologyTable { Name = "Pumps" };
+        definition.Tables.Add(table);
 
-        Assert.That(definition.EntityTypes, Has.Count.EqualTo(1));
-        Assert.That(definition.EntityTypes[0].Name, Is.EqualTo("Pump"));
+        Assert.That(definition.Tables, Has.Count.EqualTo(1));
+        Assert.That(definition.Tables[0].Name, Is.EqualTo("Pumps"));
     }
 
     [Test]
-    public void RelationshipTypes_Collection_Is_Mutable()
+    public void Entities_Collection_Is_Mutable()
     {
         var definition = new OntologyModel();
 
-        var rt = new RelationshipType
+        var entity = new OntologyEntity { Name = "Pump", BackingTable = "Pumps" };
+        definition.Entities.Add(entity);
+
+        Assert.That(definition.Entities, Has.Count.EqualTo(1));
+        Assert.That(definition.Entities[0].BackingTable, Is.EqualTo("Pumps"));
+    }
+
+    [Test]
+    public void Relationships_Collection_Is_Mutable()
+    {
+        var definition = new OntologyModel();
+
+        var relationship = new OntologyRelationship
         {
-            Id = 200,
-            Name = "ConnectedTo",
-            SourceEntityTypeId = 100,
-            TargetEntityTypeId = 101
+            Name = "PumpToPlant",
+            FromTable = "Pumps",
+            FromColumn = "PlantId",
+            ToTable = "Plants",
+            ToColumn = "Id",
         };
-        definition.RelationshipTypes.Add(rt);
+        definition.Relationships.Add(relationship);
 
-        Assert.That(definition.RelationshipTypes, Has.Count.EqualTo(1));
-        Assert.That(definition.RelationshipTypes[0].SourceEntityTypeId, Is.EqualTo(100));
+        Assert.That(definition.Relationships, Has.Count.EqualTo(1));
+        Assert.That(definition.Relationships[0].FromTable, Is.EqualTo("Pumps"));
     }
 
     [Test]
-    public void AddEntityType_Adds_To_Collection()
+    public void AddEntity_Adds_To_Collection()
     {
         var definition = new OntologyModel();
-        var entityType = new EntityType { Name = "Valve" };
+        var entity = new OntologyEntity { Name = "Valve" };
 
-        definition.AddEntityType(entityType);
+        definition.AddEntity(entity);
 
-        Assert.That(definition.EntityTypes, Has.Count.EqualTo(1));
-        Assert.That(definition.EntityTypes[0], Is.SameAs(entityType));
+        Assert.That(definition.Entities, Has.Count.EqualTo(1));
+        Assert.That(definition.Entities[0], Is.SameAs(entity));
     }
 
     [Test]
-    public void AddEntityType_Throws_On_Null()
-    {
-        var definition = new OntologyModel();
-
-        _ = Assert.Throws<ArgumentNullException>(() => definition.AddEntityType(null!));
-    }
-
-    [Test]
-    public void AddRelationshipType_Adds_To_Collection()
-    {
-        var definition = new OntologyModel();
-        var rt = new RelationshipType { Name = "Contains" };
-
-        definition.AddRelationshipType(rt);
-
-        Assert.That(definition.RelationshipTypes, Has.Count.EqualTo(1));
-        Assert.That(definition.RelationshipTypes[0], Is.SameAs(rt));
-    }
-
-    [Test]
-    public void AddRelationshipType_Throws_On_Null()
+    public void AddEntity_Throws_On_Null()
     {
         var definition = new OntologyModel();
 
-        _ = Assert.Throws<ArgumentNullException>(() => definition.AddRelationshipType(null!));
+        _ = Assert.Throws<ArgumentNullException>(() => definition.AddEntity(null!));
     }
 
     [Test]
-    public void EntityType_Properties_Collection_Is_Mutable()
+    public void AddTable_Throws_On_Null()
     {
-        var entityType = new EntityType { Name = "Pump" };
-        entityType.Properties.Add(new EntityTypeProperty
+        var definition = new OntologyModel();
+
+        _ = Assert.Throws<ArgumentNullException>(() => definition.AddTable(null!));
+    }
+
+    [Test]
+    public void AddRelationship_Throws_On_Null()
+    {
+        var definition = new OntologyModel();
+
+        _ = Assert.Throws<ArgumentNullException>(() => definition.AddRelationship(null!));
+    }
+
+    [Test]
+    public void Table_Columns_And_Partitions_Are_Mutable()
+    {
+        var table = new OntologyTable { Name = "Pumps" };
+        table.AddColumn(new OntologyColumn { Name = "FlowRate", DataType = "double" });
+        table.AddPartition(new OntologyPartition { Name = "p", SourceExpression = "let Source = 1 in Source" });
+
+        Assert.That(table.Columns, Has.Count.EqualTo(1));
+        Assert.That(table.Columns[0].DataType, Is.EqualTo("double"));
+        Assert.That(table.Partitions, Has.Count.EqualTo(1));
+        Assert.That(table.Partitions[0].SourceType, Is.EqualTo("m"));
+    }
+
+    [Test]
+    public void Entity_Properties_And_Key_Are_Mutable()
+    {
+        var entity = new OntologyEntity { Name = "Pump", BackingTable = "Pumps" };
+        entity.AddProperty(new OntologyEntityProperty
         {
-            Id = 1001,
             Name = "FlowRate",
-            ValueType = PropertyValueType.Double
+            DataType = "double",
+            BackingColumn = new OntologyColumnReference { Table = "Pumps", Column = "FlowRate" },
         });
+        entity.KeyProperties.Add("PumpId");
+        entity.DisplayNameProperty = "Name";
 
-        Assert.That(entityType.Properties, Has.Count.EqualTo(1));
-        Assert.That(entityType.Properties[0].Name, Is.EqualTo("FlowRate"));
-        Assert.That(entityType.Properties[0].ValueType, Is.EqualTo(PropertyValueType.Double));
+        Assert.That(entity.Properties, Has.Count.EqualTo(1));
+        Assert.That(entity.Properties[0].BackingColumn!.Column, Is.EqualTo("FlowRate"));
+        Assert.That(entity.KeyProperties, Has.Count.EqualTo(1));
+        Assert.That(entity.DisplayNameProperty, Is.EqualTo("Name"));
     }
 
     [Test]
-    public void EntityType_TimeSeriesProperties_Collection_Is_Mutable()
+    public void Entity_AddProperty_Throws_On_Null()
     {
-        var entityType = new EntityType { Name = "Sensor" };
-        entityType.TimeSeriesProperties.Add(new EntityTypeProperty
-        {
-            Id = 2001,
-            Name = "Temperature",
-            ValueType = PropertyValueType.Double
-        });
-
-        Assert.That(entityType.TimeSeriesProperties, Has.Count.EqualTo(1));
-        Assert.That(entityType.TimeSeriesProperties[0].Name, Is.EqualTo("Temperature"));
+        var entity = new OntologyEntity();
+        _ = Assert.Throws<ArgumentNullException>(() => entity.AddProperty(null!));
     }
 
     [Test]
-    public void EntityType_DataBindings_Are_Nested()
+    public void Table_AddColumn_Throws_On_Null()
     {
-        var entityType = new EntityType { Id = 100, Name = "Pump" };
-        var dataBinding = new DataBinding
-        {
-            Id = Guid.NewGuid(),
-            DataBindingType = DataBindingType.NonTimeSeries,
-            SourceTableProperties = new LakehouseTableProperties
-            {
-                WorkspaceId = Guid.NewGuid(),
-                ItemId = Guid.NewGuid(),
-                SourceTableName = "pumps"
-            }
-        };
-        dataBinding.PropertyBindings.Add(new PropertyBinding
-        {
-            SourceColumnName = "DisplayName",
-            TargetPropertyId = "1001"
-        });
-
-        entityType.AddDataBinding(dataBinding);
-
-        Assert.That(entityType.DataBindings, Has.Count.EqualTo(1));
-        Assert.That(entityType.DataBindings[0].DataBindingType, Is.EqualTo(DataBindingType.NonTimeSeries));
-        Assert.That(entityType.DataBindings[0].PropertyBindings, Has.Count.EqualTo(1));
+        var table = new OntologyTable();
+        _ = Assert.Throws<ArgumentNullException>(() => table.AddColumn(null!));
     }
 
     [Test]
-    public void RelationshipType_DataBindings_Are_Nested()
+    public void Table_AddPartition_Throws_On_Null()
     {
-        var relType = new RelationshipType
-        {
-            Id = 300,
-            Name = "contains",
-            SourceEntityTypeId = 100,
-            TargetEntityTypeId = 101
-        };
-
-        var rdb = new RelationshipDataBinding
-        {
-            Id = Guid.NewGuid(),
-            DataSource = new LakehouseTableProperties
-            {
-                WorkspaceId = Guid.NewGuid(),
-                ItemId = Guid.NewGuid(),
-                SourceTableName = "relationships"
-            }
-        };
-        rdb.SourceKeyBindings.Add(new PropertyBinding { SourceColumnName = "ParentId", TargetPropertyId = "1001" });
-        rdb.TargetKeyBindings.Add(new PropertyBinding { SourceColumnName = "ChildId", TargetPropertyId = "2001" });
-
-        relType.AddDataBinding(rdb);
-
-        Assert.That(relType.DataBindings, Has.Count.EqualTo(1));
-        Assert.That(relType.DataBindings[0].SourceKeyBindings, Has.Count.EqualTo(1));
-        Assert.That(relType.DataBindings[0].TargetKeyBindings, Has.Count.EqualTo(1));
+        var table = new OntologyTable();
+        _ = Assert.Throws<ArgumentNullException>(() => table.AddPartition(null!));
     }
 
     [Test]
-    public void EntityType_SetEntityKey_Sets_EntityIdParts()
-    {
-        var entityType = new EntityType { Id = 100, Name = "Pump" };
-        entityType.AddProperty(new EntityTypeProperty { Id = 1001, Name = "PumpId" });
-        entityType.AddProperty(new EntityTypeProperty { Id = 1002, Name = "PlantId" });
-
-        entityType.SetEntityKey(1001, 1002);
-
-        Assert.That(entityType.EntityIdParts, Has.Count.EqualTo(2));
-        Assert.That(entityType.EntityIdParts[0], Is.EqualTo(1001));
-        Assert.That(entityType.EntityIdParts[1], Is.EqualTo(1002));
-    }
-
-    [Test]
-    public void EntityType_SetEntityKey_From_Properties_Sets_EntityIdParts()
-    {
-        var entityType = new EntityType { Id = 100, Name = "Pump" };
-        var property1 = new EntityTypeProperty { Id = 1001, Name = "PumpId" };
-        var property2 = new EntityTypeProperty { Id = 1002, Name = "PlantId" };
-
-        entityType.AddProperty(property1);
-        entityType.AddTimeSeriesProperty(property2);
-
-        entityType.SetEntityKey(new[] { property1, property2 });
-
-        Assert.That(entityType.EntityIdParts, Has.Count.EqualTo(2));
-        Assert.That(entityType.EntityIdParts[0], Is.EqualTo(1001));
-        Assert.That(entityType.EntityIdParts[1], Is.EqualTo(1002));
-    }
-
-    [Test]
-    public void EntityType_SetEntityKey_Throws_When_PropertyId_Does_Not_Exist()
-    {
-        var entityType = new EntityType { Id = 100, Name = "Pump" };
-        entityType.AddProperty(new EntityTypeProperty { Id = 1001, Name = "PumpId" });
-
-        ArgumentException? exception = Assert.Throws<ArgumentException>(() => entityType.SetEntityKey(1001, 9999));
-
-        Assert.That(exception!.ParamName, Is.EqualTo("propertyIds"));
-    }
-
-    [Test]
-    public void EntityType_SetEntityKey_From_Properties_Throws_When_PropertyId_Does_Not_Exist()
-    {
-        var entityType = new EntityType { Id = 100, Name = "Pump" };
-        var property1 = new EntityTypeProperty { Id = 1001, Name = "PumpId" };
-        var missingProperty = new EntityTypeProperty { Id = 9999, Name = "Missing" };
-
-        entityType.AddProperty(property1);
-
-        ArgumentException? exception = Assert.Throws<ArgumentException>(() => entityType.SetEntityKey(new[] { property1, missingProperty }));
-
-        Assert.That(exception!.ParamName, Is.EqualTo("propertyIds"));
-    }
-
-    [Test]
-    public void EntityType_Defaults_Namespace_And_NamespaceType()
-    {
-        var entityType = new EntityType();
-
-        Assert.That(entityType.Namespace, Is.EqualTo("usertypes"));
-        Assert.That(entityType.NamespaceType, Is.EqualTo("Custom"));
-        Assert.That(entityType.Visibility, Is.EqualTo("Visible"));
-    }
-
-    [Test]
-    public void Can_Remove_EntityType_From_Collection()
+    public void Can_Remove_Entity_From_Collection()
     {
         var definition = new OntologyModel();
-        var et1 = new EntityType { Id = 100, Name = "Pump" };
-        var et2 = new EntityType { Id = 101, Name = "Valve" };
+        var e1 = new OntologyEntity { Name = "Pump" };
+        var e2 = new OntologyEntity { Name = "Valve" };
 
-        definition.AddEntityType(et1);
-        definition.AddEntityType(et2);
-        _ = definition.EntityTypes.Remove(et1);
+        definition.AddEntity(e1);
+        definition.AddEntity(e2);
+        _ = definition.Entities.Remove(e1);
 
-        Assert.That(definition.EntityTypes, Has.Count.EqualTo(1));
-        Assert.That(definition.EntityTypes[0].Name, Is.EqualTo("Valve"));
-    }
-
-    [Test]
-    public void EntityType_AddProperty_Throws_On_Null()
-    {
-        var entityType = new EntityType();
-        _ = Assert.Throws<ArgumentNullException>(() => entityType.AddProperty(null!));
-    }
-
-    [Test]
-    public void EntityType_AddTimeSeriesProperty_Throws_On_Null()
-    {
-        var entityType = new EntityType();
-        _ = Assert.Throws<ArgumentNullException>(() => entityType.AddTimeSeriesProperty(null!));
-    }
-
-    [Test]
-    public void EntityType_AddDataBinding_Throws_On_Null()
-    {
-        var entityType = new EntityType();
-        _ = Assert.Throws<ArgumentNullException>(() => entityType.AddDataBinding(null!));
-    }
-
-    [Test]
-    public void RelationshipType_AddDataBinding_Throws_On_Null()
-    {
-        var relType = new RelationshipType();
-        _ = Assert.Throws<ArgumentNullException>(() => relType.AddDataBinding(null!));
-    }
-
-    [Test]
-    public void RelationshipType_Defaults_Namespace_And_NamespaceType()
-    {
-        var relType = new RelationshipType();
-
-        Assert.That(relType.Namespace, Is.EqualTo("usertypes"));
-        Assert.That(relType.NamespaceType, Is.EqualTo("Custom"));
+        Assert.That(definition.Entities, Has.Count.EqualTo(1));
+        Assert.That(definition.Entities[0].Name, Is.EqualTo("Valve"));
     }
 }

@@ -2,11 +2,9 @@
 
 This sample shows how to create an ontology and send an initial definition in the same request. It includes:
 
-- Two entity types
-- One relationship type
-- A non-time-series Lakehouse binding
-- A time-series Eventhouse binding
-- A relationship binding backed by a Lakehouse table
+- Two backing tables (with columns and Power Query / M partitions)
+- Two entities backed by those tables
+- One relationship joining the two tables
 
 ## Scenario
 
@@ -14,7 +12,7 @@ The ontology models equipment installed at sites:
 
 - `Equipment` represents machines or devices
 - `Site` represents locations
-- `InstalledAt` links equipment to a site
+- A relationship links equipment to its site
 
 ## Code
 
@@ -24,161 +22,91 @@ using Azure.Identity;
 using Microsoft.Fabric.Ontology.Sdk;
 using Microsoft.Fabric.Ontology.Sdk.Models;
 
-Guid fabricWorkspaceGuid = Guid.Parse("11111111-1111-1111-1111-111111111111");
-Guid lakehouseItemId = Guid.Parse("22222222-2222-2222-2222-222222222222");
-Guid eventhouseItemId = Guid.Parse("33333333-3333-3333-3333-333333333333");
-
-string workspaceId = fabricWorkspaceGuid.ToString();
+string workspaceId = "11111111-1111-1111-1111-111111111111";
 
 var credential = new DefaultAzureCredential();
 var client = new OntologyClient(new Uri("https://api.fabric.microsoft.com"), credential);
 
-var equipmentId = new EntityTypeProperty
-{
-    Name = "EquipmentId",
-    ValueType = PropertyValueType.String
-};
-
-var equipmentName = new EntityTypeProperty
-{
-    Name = "EquipmentName",
-    ValueType = PropertyValueType.String
-};
-
-var temperature = new EntityTypeProperty
-{
-    Name = "TemperatureCelsius",
-    ValueType = PropertyValueType.Double
-};
-
-var equipment = new EntityType
+// --- Backing tables ---
+var equipmentTable = new OntologyTable { Name = "Equipment" };
+equipmentTable.AddColumn(new OntologyColumn { Name = "EquipmentId", DataType = "string" });
+equipmentTable.AddColumn(new OntologyColumn { Name = "EquipmentName", DataType = "string" });
+equipmentTable.AddColumn(new OntologyColumn { Name = "SiteId", DataType = "string" });
+equipmentTable.AddPartition(new OntologyPartition
 {
     Name = "Equipment",
-    DisplayNamePropertyId = equipmentName.Id
-};
-
-equipment.AddProperty(equipmentId);
-equipment.AddProperty(equipmentName);
-equipment.AddTimeSeriesProperty(temperature);
-equipment.SetEntityKey(equipmentId.Id);
-
-equipment.AddDataBinding(new DataBinding
-{
-    DataBindingType = DataBindingType.NonTimeSeries,
-    SourceTableProperties = new LakehouseTableProperties
-    {
-        WorkspaceId = fabricWorkspaceGuid,
-        ItemId = lakehouseItemId,
-        SourceSchema = "dbo",
-        SourceTableName = "EquipmentCatalog"
-    },
-    PropertyBindings =
-    {
-        new PropertyBinding
-        {
-            SourceColumnName = "equipment_id",
-            TargetPropertyId = equipmentId.Id.ToString()
-        },
-        new PropertyBinding
-        {
-            SourceColumnName = "equipment_name",
-            TargetPropertyId = equipmentName.Id.ToString()
-        }
-    }
+    SourceExpression = "let Source = Lakehouse.Contents(){[Name=\"EquipmentCatalog\"]}[Data] in Source"
 });
 
-equipment.AddDataBinding(new DataBinding
-{
-    DataBindingType = DataBindingType.TimeSeries,
-    TimestampColumnName = "observed_at",
-    SourceTableProperties = new EventhouseTableProperties
-    {
-        WorkspaceId = fabricWorkspaceGuid,
-        ItemId = eventhouseItemId,
-        SourceTableName = "EquipmentTelemetry",
-        ClusterUri = "https://contosoeventhouse.kusto.windows.net",
-        DatabaseName = "Operations"
-    },
-    PropertyBindings =
-    {
-        new PropertyBinding
-        {
-            SourceColumnName = "equipment_id",
-            TargetPropertyId = equipmentId.Id.ToString()
-        },
-        new PropertyBinding
-        {
-            SourceColumnName = "temperature_c",
-            TargetPropertyId = temperature.Id.ToString()
-        }
-    }
-});
-
-var siteId = new EntityTypeProperty
-{
-    Name = "SiteId",
-    ValueType = PropertyValueType.String
-};
-
-var siteName = new EntityTypeProperty
-{
-    Name = "SiteName",
-    ValueType = PropertyValueType.String
-};
-
-var site = new EntityType
+var siteTable = new OntologyTable { Name = "Site" };
+siteTable.AddColumn(new OntologyColumn { Name = "SiteId", DataType = "string" });
+siteTable.AddColumn(new OntologyColumn { Name = "SiteName", DataType = "string" });
+siteTable.AddPartition(new OntologyPartition
 {
     Name = "Site",
-    DisplayNamePropertyId = siteName.Id
-};
-
-site.AddProperty(siteId);
-site.AddProperty(siteName);
-site.SetEntityKey(siteId.Id);
-
-var installedAt = new RelationshipType
-{
-    Name = "InstalledAt",
-    SourceEntityTypeId = equipment.Id,
-    TargetEntityTypeId = site.Id
-};
-
-installedAt.AddDataBinding(new RelationshipDataBinding
-{
-    DataSource = new LakehouseTableProperties
-    {
-        WorkspaceId = fabricWorkspaceGuid,
-        ItemId = lakehouseItemId,
-        SourceSchema = "dbo",
-        SourceTableName = "EquipmentSiteMap"
-    },
-    SourceKeyBindings =
-    {
-        new PropertyBinding
-        {
-            SourceColumnName = "equipment_id",
-            TargetPropertyId = equipmentId.Id.ToString()
-        }
-    },
-    TargetKeyBindings =
-    {
-        new PropertyBinding
-        {
-            SourceColumnName = "site_id",
-            TargetPropertyId = siteId.Id.ToString()
-        }
-    }
+    SourceExpression = "let Source = Lakehouse.Contents(){[Name=\"Sites\"]}[Data] in Source"
 });
 
+// --- Entities ---
+var equipment = new OntologyEntity
+{
+    Name = "Equipment",
+    BackingTable = "Equipment",
+    DisplayNameProperty = "EquipmentName"
+};
+equipment.KeyProperties.Add("EquipmentId");
+equipment.AddProperty(new OntologyEntityProperty
+{
+    Name = "EquipmentId",
+    DataType = "string",
+    BackingColumn = new OntologyColumnReference { Table = "Equipment", Column = "EquipmentId" }
+});
+equipment.AddProperty(new OntologyEntityProperty
+{
+    Name = "EquipmentName",
+    DataType = "string",
+    BackingColumn = new OntologyColumnReference { Table = "Equipment", Column = "EquipmentName" }
+});
+
+var site = new OntologyEntity
+{
+    Name = "Site",
+    BackingTable = "Site",
+    DisplayNameProperty = "SiteName"
+};
+site.KeyProperties.Add("SiteId");
+site.AddProperty(new OntologyEntityProperty
+{
+    Name = "SiteId",
+    DataType = "string",
+    BackingColumn = new OntologyColumnReference { Table = "Site", Column = "SiteId" }
+});
+site.AddProperty(new OntologyEntityProperty
+{
+    Name = "SiteName",
+    DataType = "string",
+    BackingColumn = new OntologyColumnReference { Table = "Site", Column = "SiteName" }
+});
+
+// --- Definition ---
 var definition = new Ontology
 {
     DisplayName = "OperationsModel",
-    Description = "Equipment, telemetry, and site relationships."
+    Description = "Equipment and site relationships."
 };
 
-definition.AddEntityType(equipment);
-definition.AddEntityType(site);
-definition.AddRelationshipType(installedAt);
+definition.AddTable(equipmentTable);
+definition.AddTable(siteTable);
+definition.AddEntity(equipment);
+definition.AddEntity(site);
+definition.AddRelationship(new OntologyRelationship
+{
+    Name = "InstalledAt",
+    FromTable = "Equipment",
+    FromColumn = "SiteId",
+    ToTable = "Site",
+    ToColumn = "SiteId"
+});
 
 Response<OntologyReference> created = await client.CreateOntologyAsync(
     workspaceId,
@@ -194,7 +122,7 @@ Console.WriteLine($"Created ontology {created.Value.DisplayName} ({created.Value
 
 ## What To Notice
 
-- The SDK generates IDs for entity types, relationship types, and properties automatically unless you assign them explicitly.
-- Entity and relationship bindings reference property IDs, so the sample stores property objects in variables and reuses their generated IDs.
-- `CreateOntologyAsync()` can accept a full definition through `CreateOntologyOptions.Definition`, which is useful for bootstrapping a new ontology in one operation.
+- The ontology model is **name-based** (TMSL++ / "ontology v2"): entities reference their backing table by name, properties reference their backing column by table + column name, and relationships reference tables and columns by name. There are no client-generated integer IDs.
+- Entities are backed by first-class tables. Define the table (columns + partition source) once, then bind entity properties to its columns.
+- `CreateOntologyAsync()` can accept a full definition through `CreateOntologyOptions.Definition`, which is useful for bootstrapping a new ontology in one operation. The SDK serializes the whole definition into a single `model.bim` part.
 - Fabric validates the definition on create. If the model is inconsistent, the service returns an `Azure.RequestFailedException`.
