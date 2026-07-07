@@ -41,6 +41,9 @@ internal sealed class TmslDocument
 
 internal sealed class TmslModel
 {
+    [JsonPropertyName("name")]
+    public string? Name { get; set; }
+
     [JsonPropertyName("expressions")]
     public IList<TmslExpression>? Expressions { get; set; }
 
@@ -248,8 +251,10 @@ internal sealed class TmslEntity
     [JsonPropertyName("keyProperties")]
     public IList<string>? KeyProperties { get; set; }
 
-    [JsonPropertyName("displayNameProperties")]
-    public IList<string>? DisplayNameProperties { get; set; }
+    // TOM serializes DisplayNamePropertyID as a plain property-name string (singular).
+    // Confirmed by AS engine PR 1007238 and the real model.bim fixture (04).
+    [JsonPropertyName("displayNameProperty")]
+    public string? DisplayNameProperty { get; set; }
 
     [JsonPropertyName("additionalBackingTables")]
     public IList<TmslAdditionalBackingTable>? AdditionalBackingTables { get; set; }
@@ -281,14 +286,25 @@ internal sealed class TmslEntityProperty
     [JsonPropertyName("propertyType")]
     public string? PropertyType { get; set; }
 
-    [JsonPropertyName("backingTable")]
-    public string? BackingTable { get; set; }
-
+    // TOM serializes BackingColumn as an object reference { table, column } (not a plain
+    // string). Confirmed by AS engine PR 1007238 and the real model.bim fixture (04).
     [JsonPropertyName("backingColumn")]
-    public string? BackingColumn { get; set; }
+    public TmslColumnReference? BackingColumn { get; set; }
 
     [JsonPropertyName("annotations")]
     public IList<TmslAnnotation>? Annotations { get; set; }
+
+    [JsonExtensionData]
+    public IDictionary<string, JsonElement>? AdditionalProperties { get; set; }
+}
+
+internal sealed class TmslColumnReference
+{
+    [JsonPropertyName("table")]
+    public string? Table { get; set; }
+
+    [JsonPropertyName("column")]
+    public string? Column { get; set; }
 
     [JsonExtensionData]
     public IDictionary<string, JsonElement>? AdditionalProperties { get; set; }

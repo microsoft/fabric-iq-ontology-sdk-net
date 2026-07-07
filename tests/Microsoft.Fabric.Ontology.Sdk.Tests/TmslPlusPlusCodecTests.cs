@@ -16,9 +16,7 @@ public class TmslPlusPlusCodecTests
 
     private static readonly string[] GoldenSamples =
     [
-        "01-minimal-auto-projected.json",
-        "02-explicit-full.json",
-        "03-timeseries.json",
+        "04-tom-native-serdes-demo.json",
     ];
 
     private static string ReadSample(string fileName) =>
@@ -51,54 +49,47 @@ public class TmslPlusPlusCodecTests
     }
 
     [Test]
-    public void Decode_Minimal_Sample_Maps_Tables_And_Relationships()
+    public void Decode_Real_ModelBim_Maps_Tables_Columns_And_Partitions()
     {
-        var doc = new TmslPlusPlusCodec().Decode(ReadSample("01-minimal-auto-projected.json"));
+        var doc = new TmslPlusPlusCodec().Decode(ReadSample("04-tom-native-serdes-demo.json"));
 
         Assert.That(doc.Model, Is.Not.Null);
-        Assert.That(doc.Model!.Tables, Is.Not.Null.And.Not.Empty);
-        Assert.That(doc.Model.Tables!.All(t => !string.IsNullOrEmpty(t.Name)), Is.True);
+        Assert.That(doc.Model!.Name, Is.EqualTo("SalesModel"));
+
+        var table = doc.Model.Tables!.Single();
+        Assert.That(table.Name, Is.EqualTo("Sales"));
+        var columnNames = table.Columns!.Select(c => c.Name).ToList();
+        Assert.That(columnNames, Has.Count.EqualTo(3));
+        Assert.That(columnNames, Does.Contain("OrderId"));
+        Assert.That(columnNames, Does.Contain("Product"));
+        Assert.That(columnNames, Does.Contain("Amount"));
+        Assert.That(table.Partitions!.Single().Source!.Type, Is.EqualTo("m"));
+
+        // measures are not strongly typed yet — they must survive via extension data.
+        Assert.That(table.AdditionalProperties, Is.Not.Null);
+        Assert.That(table.AdditionalProperties!.ContainsKey("measures"), Is.True);
     }
 
     [Test]
-    public void Decode_Explicit_Sample_Maps_Entities_With_Name_Based_References()
+    public void Decode_Real_ModelBim_Maps_Entities_With_TomNative_Shape()
     {
-        var doc = new TmslPlusPlusCodec().Decode(ReadSample("02-explicit-full.json"));
+        var doc = new TmslPlusPlusCodec().Decode(ReadSample("04-tom-native-serdes-demo.json"));
 
-        Assert.That(doc.Model, Is.Not.Null);
-        Assert.That(doc.Model!.Entities, Is.Not.Null.And.Not.Empty);
+        var entity = doc.Model!.Entities!.Single();
+        Assert.That(entity.Name, Is.EqualTo("Sales"));
+        Assert.That(entity.BackingTable, Is.EqualTo("Sales"));
 
-        var entity = doc.Model.Entities![0];
-        Assert.That(entity.Name, Is.Not.Null.And.Not.Empty);
-        Assert.That(entity.BackingTable, Is.Not.Null.And.Not.Empty);
-        // v2 references properties by name (lists), not integer ids.
-        Assert.That(entity.KeyProperties, Is.Not.Null.And.Not.Empty);
-        Assert.That(entity.DisplayNameProperties, Is.Not.Null);
-        Assert.That(entity.Properties, Is.Not.Null.And.Not.Empty);
-        Assert.That(entity.Properties!.All(p => !string.IsNullOrEmpty(p.Name)), Is.True);
-    }
+        // TOM serializes DisplayNameProperty as a singular name string.
+        Assert.That(entity.DisplayNameProperty, Is.EqualTo("Product"));
+        Assert.That(entity.LineageTag, Is.EqualTo("d6205fde-aa1f-4ea6-8b36-28ca517d7c5a"));
 
-    [Test]
-    public void Decode_TimeSeries_Sample_Maps_AdditionalBackingTables()
-    {
-        var doc = new TmslPlusPlusCodec().Decode(ReadSample("03-timeseries.json"));
+        var orderId = entity.Properties!.Single(p => p.Name == "OrderId");
+        Assert.That(orderId.DataType, Is.EqualTo("int64"));
 
-        var entities = doc.Model?.Entities;
-        Assert.That(entities, Is.Not.Null.And.Not.Empty);
-
-        var abt = entities!
-            .Where(e => e.AdditionalBackingTables is not null)
-            .SelectMany(e => e.AdditionalBackingTables!)
-            .ToList();
-
-        Assert.That(abt, Is.Not.Empty, "Expected at least one additionalBackingTables entry.");
-        Assert.That(abt.Any(a => string.Equals(a.Type, "TimeSeries", System.StringComparison.Ordinal)), Is.True);
-
-        var hasTimeSeriesProperty = entities!
-            .Where(e => e.Properties is not null)
-            .SelectMany(e => e.Properties!)
-            .Any(p => string.Equals(p.PropertyType, "TimeSeries", System.StringComparison.Ordinal));
-        Assert.That(hasTimeSeriesProperty, Is.True);
+        // TOM serializes BackingColumn as an object reference { table, column }.
+        Assert.That(orderId.BackingColumn, Is.Not.Null);
+        Assert.That(orderId.BackingColumn!.Table, Is.EqualTo("Sales"));
+        Assert.That(orderId.BackingColumn.Column, Is.EqualTo("OrderId"));
     }
 
     [Test]

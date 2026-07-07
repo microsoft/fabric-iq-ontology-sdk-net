@@ -1,10 +1,31 @@
 # Golden samples — TMSL++ (`model.bim`) payloads
 
-Reference payloads for the v2/TMSL++ migration. Each file is the JSON that goes
+> ⚠️ **CORRECTION (2026-07-07): two different shapes exist. `04` is the real one.**
+>
+> Samples `01`–`03` were hand-built from the **workload V4 REST DTOs**
+> (`Models/V4/Ontology/*.cs`). That is the shape of the `/v4/.../definition` REST
+> API — **NOT** the `model.bim` the SDK actually reads/writes.
+>
+> The `?format=TMSL` `model.bim` is **TOM-native serialization**: the workload
+> round-trips it through `Microsoft.AnalysisServices.Tabular.JsonSerializer`
+> `DeserializeDatabase` / `SerializeDatabase` (confirmed in
+> `Library/CICD/src/Handlers/V6/OntologyAlmHandlerV6.cs` and the public-api design
+> doc §5). Its shape differs from the V4 DTOs in ways that **break** a V4-shaped
+> parser:
+> - `entities[].displayNameProperty` — **singular string** (not `displayNameProperties` list)
+> - `entities[].properties[].backingColumn` — **object `{ table, column }`** (not a string; no property-level `backingTable`)
+> - `tables[].measures[]`, `model.name` present
+>
+> **`04-tom-native-serdes-demo.json` is the authoritative fixture** (verbatim from
+> the AS team's real serdes demo, `workload-digitaloperations` PR 1009909). The SDK
+> codec is grounded on it. `01`–`03` are kept only as V4-REST-DTO illustrations —
+> do **not** use them as `model.bim` fixtures.
+
+Reference payloads for the v2/TMSL++ migration. `04` is the JSON that goes
 into the **single `model.bim` part** the SDK writes via
 `updateDefinition?format=TMSL` (and reads back via `getDefinition?format=TMSL`).
 
-These are grounded in the authoritative backend contract:
+The V4-DTO illustrations (`01`–`03`) are grounded in:
 - DTOs: `workload-digitaloperations/Service/.../Models/V4/Ontology/*.cs`
   (`TmslDocumentDto`, `TmslModelDto`, `DataSourceDto`, `ColumnDto`, `PartitionDto`,
   `PartitionSourceDto`, `ExpressionDto`, `EntityTypeDto`, `EntityPropertyDto`,
@@ -12,6 +33,13 @@ These are grounded in the authoritative backend contract:
   `EntityRelationshipBackingConfigurationDto`, `AnnotationDto`).
 - Public-api design: `ontology-process/docs/workstreams/tmslpp-public-api/engineering-design-public-api-tmslpp.md`.
 - Backend validator fixtures: `workload-digitaloperations/Library/Ontology/test/Validation/V4/OntologyDocumentValidatorTests.cs`.
+
+The real `model.bim` shape (`04`) is grounded in:
+- AS engine PR 1007238 ("Add Entity and Property TM object types", branch
+  `feature/Ontology`) — Entity/Property serialize references as name strings /
+  `{table,column}` objects.
+- AS serdes demo: `workload-digitaloperations` PR 1009909
+  (`dev/masonstevens/tool-tmslpp-serialization-demo`).
 
 > These will be **promoted into the SDK test project** as round-trip fixtures when
 > the serialization core (Story 2183332) lands. Delete this whole
