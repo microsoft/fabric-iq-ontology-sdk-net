@@ -1,0 +1,79 @@
+{
+  "name": "SalesDemo",
+  "compatibilityLevel": 2147483647,
+  "model": {
+    "name": "SalesModel",
+    "tables": [
+      {
+        "name": "Sales",
+        "columns": [
+          {
+            "name": "OrderId",
+            "dataType": "int64"
+          },
+          {
+            "name": "Product",
+            "dataType": "string"
+          },
+          {
+            "name": "Amount",
+            "dataType": "decimal"
+          }
+        ],
+        "partitions": [
+          {
+            "name": "Sales-Partition",
+            "source": {
+              "type": "m",
+              "expression": "let Source = #table({\"OrderId\",\"Product\",\"Amount\"}, {}) in Source"
+            }
+          }
+        ],
+        "measures": [
+          {
+            "name": "Total Amount",
+            "expression": "SUM(Sales[Amount])",
+            "formatString": "#,##0.00"
+          }
+        ]
+      }
+    ],
+    "entities": [
+      {
+        "name": "Sales",
+        "backingTable": "Sales",
+        "displayNameProperty": "Product",
+        "lineageTag": "d6205fde-aa1f-4ea6-8b36-28ca517d7c5a",
+        "properties": [
+          {
+            "name": "OrderId",
+            "dataType": "int64",
+            "backingColumn": {
+              "table": "Sales",
+              "column": "OrderId"
+            },
+            "lineageTag": "e7e79991-ce29-44a4-996b-22dc8735357c"
+          },
+          {
+            "name": "Product",
+            "dataType": "string",
+            "backingColumn": {
+              "table": "Sales",
+              "column": "Product"
+            },
+            "lineageTag": "a880bae6-1a4d-4911-ac93-2f3d9c58818d"
+          },
+          {
+            "name": "Amount",
+            "dataType": "decimal",
+            "backingColumn": {
+              "table": "Sales",
+              "column": "Amount"
+            },
+            "lineageTag": "b26c24b2-62c5-4485-b641-bbeb017c8e1d"
+          }
+        ]
+      }
+    ]
+  }
+}

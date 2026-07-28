@@ -319,10 +319,7 @@ public class OntologyClient
         Models.Ontology ontology,
         CancellationToken cancellationToken = default)
     {
-        if (ontology is null)
-        {
-            throw new ArgumentNullException(nameof(ontology));
-        }
+        ArgumentNullException.ThrowIfNull(ontology);
 
         string ontologyId = ontology.Id ?? throw new ArgumentException("Ontology Id cannot be null.", nameof(ontology));
         ValidateRequiredParameter(ontologyId, nameof(ontology.Id));
@@ -342,10 +339,7 @@ public class OntologyClient
         OntologyReference ontologyReference,
         CancellationToken cancellationToken = default)
     {
-        if (ontologyReference is null)
-        {
-            throw new ArgumentNullException(nameof(ontologyReference));
-        }
+        ArgumentNullException.ThrowIfNull(ontologyReference);
 
         string ontologyId = ontologyReference.Id ?? throw new ArgumentException("Ontology reference Id cannot be null.", nameof(ontologyReference));
         ValidateRequiredParameter(ontologyId, nameof(ontologyReference.Id));
@@ -365,10 +359,7 @@ public class OntologyClient
         Models.Ontology ontology,
         CancellationToken cancellationToken = default)
     {
-        if (ontology is null)
-        {
-            throw new ArgumentNullException(nameof(ontology));
-        }
+        ArgumentNullException.ThrowIfNull(ontology);
 
         string ontologyId = ontology.Id ?? throw new ArgumentException("Ontology Id cannot be null.", nameof(ontology));
         ValidateRequiredParameter(ontologyId, nameof(ontology.Id));
@@ -388,10 +379,7 @@ public class OntologyClient
         OntologyReference ontologyReference,
         CancellationToken cancellationToken = default)
     {
-        if (ontologyReference is null)
-        {
-            throw new ArgumentNullException(nameof(ontologyReference));
-        }
+        ArgumentNullException.ThrowIfNull(ontologyReference);
 
         string ontologyId = ontologyReference.Id ?? throw new ArgumentException("Ontology reference Id cannot be null.", nameof(ontologyReference));
         ValidateRequiredParameter(ontologyId, nameof(ontologyReference.Id));
@@ -482,10 +470,7 @@ public class OntologyClient
     {
         ValidateRequiredParameter(workspaceId, nameof(workspaceId));
         ValidateRequiredParameter(itemId, nameof(itemId));
-        if (ontology is null)
-        {
-            throw new ArgumentNullException(nameof(ontology));
-        }
+        ArgumentNullException.ThrowIfNull(ontology);
 
         FabricUpdateOntologyDefinitionRequest request = BuildUpdateRequest(ontology);
         Response response = await _fabricClient.UpdateOntologyDefinitionAsync(
@@ -510,10 +495,7 @@ public class OntologyClient
         Models.Ontology ontology,
         CancellationToken cancellationToken = default)
     {
-        if (ontology is null)
-        {
-            throw new ArgumentNullException(nameof(ontology));
-        }
+        ArgumentNullException.ThrowIfNull(ontology);
 
         string ontologyId = ontology.Id ?? throw new ArgumentException("Ontology Id cannot be null.", nameof(ontology));
         ValidateRequiredParameter(ontologyId, nameof(ontology.Id));
@@ -545,10 +527,7 @@ public class OntologyClient
     {
         ValidateRequiredParameter(workspaceId, nameof(workspaceId));
         ValidateRequiredParameter(itemId, nameof(itemId));
-        if (ontology is null)
-        {
-            throw new ArgumentNullException(nameof(ontology));
-        }
+        ArgumentNullException.ThrowIfNull(ontology);
 
         FabricUpdateOntologyDefinitionRequest request = BuildUpdateRequest(ontology);
         Response response = _fabricClient.UpdateOntologyDefinition(
@@ -573,10 +552,7 @@ public class OntologyClient
         Models.Ontology ontology,
         CancellationToken cancellationToken = default)
     {
-        if (ontology is null)
-        {
-            throw new ArgumentNullException(nameof(ontology));
-        }
+        ArgumentNullException.ThrowIfNull(ontology);
 
         string ontologyId = ontology.Id ?? throw new ArgumentException("Ontology Id cannot be null.", nameof(ontology));
         ValidateRequiredParameter(ontologyId, nameof(ontology.Id));
@@ -694,7 +670,7 @@ public class OntologyClient
                 entityTypesById[entityTypeIdStr] = entityType;
                 definition.EntityTypes.Add(entityType);
             }
-            else if (path.StartsWith("EntityTypes/", StringComparison.Ordinal) && path.IndexOf("/DataBindings/", StringComparison.Ordinal) >= 0)
+            else if (path.StartsWith("EntityTypes/", StringComparison.Ordinal) && path.Contains("/DataBindings/", StringComparison.Ordinal))
             {
                 string entityTypeIdStr = ExtractIdFromPath(path, "EntityTypes/", "/DataBindings/");
                 DataBinding dataBinding = DeserializeDataBinding(json);
@@ -711,7 +687,7 @@ public class OntologyClient
                 relationshipTypesById[relTypeIdStr] = relType;
                 definition.RelationshipTypes.Add(relType);
             }
-            else if (path.StartsWith("RelationshipTypes/", StringComparison.Ordinal) && path.IndexOf("/Contextualizations/", StringComparison.Ordinal) >= 0)
+            else if (path.StartsWith("RelationshipTypes/", StringComparison.Ordinal) && path.Contains("/Contextualizations/", StringComparison.Ordinal))
             {
                 string relTypeIdStr = ExtractIdFromPath(path, "RelationshipTypes/", "/Contextualizations/");
                 RelationshipDataBinding relDataBinding = DeserializeRelationshipDataBinding(json);

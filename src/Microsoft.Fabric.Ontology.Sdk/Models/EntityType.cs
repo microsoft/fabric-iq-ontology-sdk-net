@@ -85,10 +85,7 @@ public class EntityType
     /// <exception cref="ArgumentNullException"><paramref name="property"/> is <c>null</c>.</exception>
     public void AddProperty(EntityTypeProperty property)
     {
-        if (property is null)
-        {
-            throw new ArgumentNullException(nameof(property));
-        }
+        ArgumentNullException.ThrowIfNull(property);
 
         Properties.Add(property);
     }
@@ -100,10 +97,7 @@ public class EntityType
     /// <exception cref="ArgumentNullException"><paramref name="property"/> is <c>null</c>.</exception>
     public void AddTimeSeriesProperty(EntityTypeProperty property)
     {
-        if (property is null)
-        {
-            throw new ArgumentNullException(nameof(property));
-        }
+        ArgumentNullException.ThrowIfNull(property);
 
         TimeSeriesProperties.Add(property);
     }
@@ -115,10 +109,7 @@ public class EntityType
     /// <exception cref="ArgumentNullException"><paramref name="dataBinding"/> is <c>null</c>.</exception>
     public void AddDataBinding(DataBinding dataBinding)
     {
-        if (dataBinding is null)
-        {
-            throw new ArgumentNullException(nameof(dataBinding));
-        }
+        ArgumentNullException.ThrowIfNull(dataBinding);
 
         DataBindings.Add(dataBinding);
     }
@@ -135,10 +126,7 @@ public class EntityType
     /// <param name="propertyIds">One or more property IDs that together uniquely identify an entity instance.</param>
     public void SetEntityKey(params long[] propertyIds)
     {
-        if (propertyIds is null)
-        {
-            throw new ArgumentNullException(nameof(propertyIds));
-        }
+        ArgumentNullException.ThrowIfNull(propertyIds);
 
         ValidateEntityKeyPropertyIds(propertyIds);
 
@@ -155,10 +143,7 @@ public class EntityType
     /// <param name="properties">One or more properties that together uniquely identify an entity instance.</param>
     public void SetEntityKey(IEnumerable<EntityTypeProperty> properties)
     {
-        if (properties is null)
-        {
-            throw new ArgumentNullException(nameof(properties));
-        }
+        ArgumentNullException.ThrowIfNull(properties);
 
         var propertyIds = new List<long>();
         foreach (EntityTypeProperty property in properties)

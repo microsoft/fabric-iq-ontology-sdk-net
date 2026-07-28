@@ -15,6 +15,46 @@ From the repository root:
 ./build.ps1 -Configuration Release
 ```
 
+## The TMDL++/TMSL++ parsing engine (private feed)
+
+The SDK parses ontology definitions in **TMDL++** and **TMSL++** using a TMSL++-aware build of
+the Analysis Services ObjectModels engine
+(`Microsoft.BI.AnalysisServices.ObjectModels.Public.retail.amd64`, an `-Ontology` version). It is
+referenced with `PrivateAssets="all"` and bundled into the published SDK NuGet as a *runtime-only*
+asset (under `build/tom/`), so:
+
+- The engine is an internal implementation detail behind the codec seam
+  (`src/Microsoft.Fabric.Ontology.Sdk/Parsing/`). It is **not** part of the SDK's public API and
+  **not** a compile-time reference or NuGet dependency for consumers — customer code cannot bind to
+  `Microsoft.AnalysisServices.*`.
+- The published package is self-contained: consumers restore it from nuget.org and do **not** need
+  the private feed.
+
+### Insider contributors (Microsoft)
+
+You have access to the `Ontology_PublicPackages` feed declared in `nuget.config`. A normal
+`dotnet restore` (with `NuGetAuthenticate` / an authenticated feed) pulls the `-Ontology` engine
+package and everything builds, including full TMDL++/TMSL++ parsing.
+
+### Non-insider contributors (chicken-and-egg)
+
+The `-Ontology` engine feed is private, so external contributors cannot restore it directly. You
+have two options:
+
+1. **Build against the engine binaries shipped in our published SDK NuGet (recommended for full
+   parsing).** Download `Microsoft.Fabric.Ontology.Sdk` from nuget.org, extract it (a `.nupkg` is a
+   zip), and copy the DLLs from `build/tom/` into a local folder. Add a local package source or a
+   `<Reference>` to those binaries so restore no longer needs the private feed. This gives you a
+   toolchain that can actually parse TMDL++/TMSL++.
+2. **Point at the public Analysis Services engine.** Replace the engine reference with the public
+   `Microsoft.AnalysisServices.NetCore.retail.amd64` package from nuget.org. The SDK will build and
+   the non-parsing code paths work, but the public engine lacks the ontology bindings, so
+   TMDL++/TMSL++ parsing (and the parser tests) will not succeed. Use this only for changes that
+   don't touch the parsing path.
+
+If your change touches `src/Microsoft.Fabric.Ontology.Sdk/Parsing/`, prefer option 1 (or ask a
+maintainer to validate) so the parser tests can run.
+
 ## Running Tests
 
 ```bash

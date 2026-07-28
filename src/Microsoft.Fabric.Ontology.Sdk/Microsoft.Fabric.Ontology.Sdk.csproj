@@ -1,7 +1,7 @@
 <Project Sdk="Microsoft.NET.Sdk">
 
   <PropertyGroup>
-    <TargetFramework>netstandard2.0</TargetFramework>
+    <TargetFramework>net8.0</TargetFramework>
     <RootNamespace>Microsoft.Fabric.Ontology.Sdk</RootNamespace>
     <AssemblyName>Microsoft.Fabric.Ontology.Sdk</AssemblyName>
     <Description>Client library for managing ontology definitions in Microsoft Fabric. Provides strongly-typed C# objects for entity types, relationship types, and bindings with a mutable in-memory editing model.</Description>
@@ -33,6 +33,46 @@
   <ItemGroup>
     <PackageReference Include="Azure.Core" Version="1.44.1" />
     <PackageReference Include="Microsoft.Fabric.Api" Version="2.0.0" />
+  </ItemGroup>
+
+  <!--
+    TMSL++/TOM++-aware Analysis Services ObjectModels package. This is the engine that parses
+    TMDL++/TMSL++ ontology definitions via Microsoft.AnalysisServices.Tabular.
+
+    PrivateAssets="all" keeps TOM out of the public consumer's transitive dependency graph and,
+    critically, out of the compile-time reference set: TOM is an internal implementation detail
+    behind the codec seam and must NOT be a usable customer-facing binding. Consumers reference
+    only Microsoft.Fabric.Ontology.Sdk; they cannot compile against Microsoft.AnalysisServices.*.
+
+    GeneratePathProperty lets the packaging target below resolve the restored DLLs so we can
+    bundle them as *runtime-only* assets (see the "Bundle TOM runtime" target). Restore requires
+    the private Ontology_PublicPackages feed.
+  -->
+  <ItemGroup>
+    <PackageReference Include="Microsoft.BI.AnalysisServices.ObjectModels.Public.retail.amd64" Version="170.82.38-Ontology" PrivateAssets="all" GeneratePathProperty="true" />
+  </ItemGroup>
+
+  <!--
+    Runtime closure of the TOM engine required to parse TMDL++/TMSL++. These are deployed beside
+    the SDK at the consumer's build output (via the packaged build\*.targets) but are deliberately
+    NOT placed under lib\ — that keeps them off the consumer's compile-time reference set so the
+    ontology bindings stay hidden, while remaining loadable at runtime for the SDK's internal use.
+  -->
+  <ItemGroup>
+    <_TomRuntimeAssembly Include="AnalysisServices.AdomdClient;AnalysisServices.Core;AnalysisServices;AnalysisServices.Hosting;AnalysisServices.Runtime.Core;AnalysisServices.Runtime.Windows;AnalysisServices.Tabular;AnalysisServices.Tabular.Json;AnalysisServices.Tabular.Utilities" />
+  </ItemGroup>
+
+  <!-- Pack the TOM runtime DLLs under build\tom\ and the companion .targets that deploys them. -->
+  <Target Name="PackTomRuntime" BeforeTargets="_GetPackageFiles">
+    <ItemGroup>
+      <None Include="$(PkgMicrosoft_BI_AnalysisServices_ObjectModels_Public_retail_amd64)\lib\net8.0\Microsoft.%(_TomRuntimeAssembly.Identity).dll"
+            Pack="true"
+            PackagePath="build\tom\" />
+    </ItemGroup>
+  </Target>
+
+  <ItemGroup>
+    <None Include="build\Microsoft.Fabric.Ontology.Sdk.targets" Pack="true" PackagePath="build\" />
   </ItemGroup>
 
 </Project>

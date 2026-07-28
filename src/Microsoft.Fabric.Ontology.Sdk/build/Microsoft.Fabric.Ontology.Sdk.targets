@@ -1,0 +1,24 @@
+<Project>
+
+  <!--
+    Deploys the bundled TOM++ engine (Microsoft.AnalysisServices.*) beside the consuming
+    application at build/publish time so Microsoft.Fabric.Ontology.Sdk can load it at runtime
+    to parse TMDL++/TMSL++ ontology definitions.
+
+    These assemblies are intentionally delivered as runtime-only content — they are copied to the
+    output directory but are NOT added as compile-time references. Consumers therefore cannot
+    write code against Microsoft.AnalysisServices.* (the ontology bindings stay hidden); only the
+    SDK's internal codec seam uses them. .NET's host adds files present in the application base
+    directory to the trusted assembly list, so the SDK resolves them at runtime even though they
+    are absent from the consumer's dependency graph (PrivateAssets="all").
+  -->
+  <ItemGroup>
+    <None Include="$(MSBuildThisFileDirectory)tom\*.dll">
+      <Link>%(Filename)%(Extension)</Link>
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+      <Visible>false</Visible>
+      <Pack>false</Pack>
+    </None>
+  </ItemGroup>
+
+</Project>

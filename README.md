@@ -8,7 +8,7 @@ The Microsoft Fabric IQ Ontology SDK for .NET is a client library for managing o
 
 ### Prerequisites
 
-- [.NET 6.0](https://dotnet.microsoft.com/download) or later
+- [.NET 8.0](https://dotnet.microsoft.com/download/dotnet/8.0) or later
 - A [Microsoft Fabric](https://www.microsoft.com/microsoft-fabric) workspace with an ontology item
 - An Azure identity with appropriate permissions
 
@@ -98,6 +98,18 @@ await client.DeleteOntologyAsync(workspaceId, created.Value.Id!);
 ```
 
 More examples are available in the [samples](samples/README.md) directory.
+
+## Ontology definition parsing (TMDL++/TMSL++)
+
+The SDK can parse ontology definitions expressed in **TMDL++** and **TMSL++** — the
+ontology-extended TMDL/TMSL formats that carry `entities`, `entityRelationships`, and entity
+`properties`/`backingColumn`. Parsing is powered by a TMSL++-aware build of the Analysis Services
+engine that is **bundled inside this package** and loaded only by the SDK's internal parsing layer.
+
+The engine is an internal implementation detail: it is not exposed on the public API and is not a
+NuGet dependency, so **consumers install this package from nuget.org with no extra feed or
+configuration**. (Contributors who modify the parsing layer need the private engine feed — see
+[CONTRIBUTING.md](CONTRIBUTING.md).)
 
 ## Troubleshooting
 
