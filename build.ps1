@@ -11,12 +11,24 @@ param(
     [switch]$SkipBuild,
     [switch]$SkipTests,
     [switch]$RunE2EPlayback,
-    [switch]$SkipPack
+    [switch]$SkipPack,
+
+    # Insider/ADO builds set this to compile and validate the TMDL++/TMSL++ parser against the
+    # private TOM++ engine. Off by default so public CI and external contributors can build the
+    # rest of the SDK without the private Ontology_PublicPackages feed.
+    [switch]$OntologyEngine
 )
 
 $ErrorActionPreference = "Stop"
 $testResultsDirectory = "artifacts/test-results"
 $testProxyFeed = "https://pkgs.dev.azure.com/azure-sdk/public/_packaging/azure-sdk-for-net/nuget/v3/index.json"
+
+# Exposed as an environment variable so MSBuild picks it up as a global property for every
+# dotnet invocation below (restore/build/test/pack) AND for `dotnet format`, which has no
+# -p: switch. Off by default (see the OntologyEngineAvailable gate in the csproj files).
+if ($OntologyEngine) {
+    $env:OntologyEngineAvailable = "true"
+}
 
 function Invoke-DotNetStep {
     param(

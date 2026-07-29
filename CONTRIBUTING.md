@@ -55,6 +55,44 @@ have two options:
 If your change touches `src/Microsoft.Fabric.Ontology.Sdk/Parsing/`, prefer option 1 (or ask a
 maintainer to validate) so the parser tests can run.
 
+### Building the parser locally
+
+The parser and its tests are gated behind the `OntologyEngineAvailable` MSBuild property, which
+defaults to **off** so the SDK builds without the private engine feed. To compile and test the
+parser (insiders / option-1 contributors), turn it on:
+
+```bash
+./build.ps1 -Configuration Release -OntologyEngine
+```
+
+or pass `-p:OntologyEngineAvailable=true` to a raw `dotnet build`/`dotnet test`. With the flag
+off, `Parsing/**`, the engine package reference, its runtime bundling, and the parser tests are
+all excluded.
+
+## CI and validation
+
+There are two PR gates, split along the same private-feed boundary as contribution:
+
+- **GitHub Actions (`.github/workflows/ci.yml`)** — runs on public runners with no private-feed
+  access, so it builds/tests with `OntologyEngineAvailable=false` (parser excluded). Every PR,
+  including forks and external contributors, can pass it. This is the gate that validates the
+  non-parser SDK.
+- **Azure DevOps PR-validation (`.pipelines/pr-validation.yml`)** — an Azure Pipelines pipeline
+  (attached to the GitHub repo via the Azure Pipelines GitHub App) that runs on Azure DevOps
+  agents with feed access and builds/tests with `-OntologyEngine` (parser included). It posts a
+  status check that is marked **required** via branch protection, so parser changes are gated by
+  a build against the real engine. Fork PRs don't receive the private-feed credentials, so this
+  check only runs for non-fork branches.
+
+One-time admin setup for the Azure DevOps gate:
+
+1. Install the **Azure Pipelines GitHub App** on `microsoft/fabric-iq-ontology-sdk-net`.
+2. In the `powerbi/Ontology` project, create a pipeline pointing at `.pipelines/pr-validation.yml`
+   (it extends `.pipelines/templates/pr-validation.yml` in the build repo). Set the `pool`
+   parameter to a pool available in the project.
+3. Add the resulting check to the `main` branch protection rule as a **required** status check.
+
+
 ## Running Tests
 
 ```bash

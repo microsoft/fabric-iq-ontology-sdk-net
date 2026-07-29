@@ -1,5 +1,12 @@
 name: CI
 
+# Public build gate. Runs on GitHub-hosted runners, which have NO access to the private
+# Ontology_PublicPackages feed, so the TMDL++/TMSL++ parser is gated OFF here
+# (OntologyEngineAvailable defaults to false) and this workflow builds/tests the rest of the SDK.
+# Every PR — including forks and external contributors — can pass this check.
+# The parser is validated separately by the Azure DevOps PR-validation pipeline
+# (.pipelines/pr-validation.yml), which runs with the private engine. See CONTRIBUTING.md.
+
 on:
   pull_request:
     branches:
