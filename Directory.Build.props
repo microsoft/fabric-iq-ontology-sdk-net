@@ -14,6 +14,16 @@
     <RunAnalyzersDuringLiveAnalysis>true</RunAnalyzersDuringLiveAnalysis>
     <NuGetAudit>true</NuGetAudit>
     <NuGetAuditMode>all</NuGetAuditMode>
+    <!--
+      NU1900 = "error occurred while getting package vulnerability data" (an audit-source could
+      not be reached). Public GitHub CI and external contributors cannot reach the private
+      Ontology_PublicPackages feed, so audit fails to fetch advisories from it and, under
+      TreatWarningsAsErrors, that becomes a hard error. Keep NU1900 a (non-fatal) warning while
+      leaving the actual vulnerability findings (NU1901-NU1904) as errors. nuget.config also
+      scopes <auditSources> to nuget.org, but that element is only honored on NuGet 6.12+
+      (.NET 9 SDK); this keeps the build green on the pinned .NET 8 SDK (NuGet 6.11) too.
+    -->
+    <WarningsNotAsErrors>$(WarningsNotAsErrors);NU1900</WarningsNotAsErrors>
   </PropertyGroup>
 
   <PropertyGroup>
