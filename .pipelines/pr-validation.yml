@@ -2,8 +2,10 @@
 #
 # WHY THIS LIVES HERE (in the GitHub repo) BUT RUNS IN AZURE DEVOPS:
 #   The GitHub Actions CI (.github/workflows/ci.yml) runs on public runners with no access to
-#   the private Ontology_PublicPackages feed, so it builds/tests the SDK with the TMDL++/TMSL++
-#   parser gated OFF (OntologyEngineAvailable=false) — green for forks and external contributors.
+#   the private Ontology_PublicPackages feed, so it builds/tests only the parts of the SDK that
+#   do not need the private TOM++ engine — green for forks and external contributors. (The
+#   parser-integration change introduces an OntologyEngineAvailable build switch, defaulted off,
+#   that formalizes this; until it lands, "engine on/off" simply tracks private-feed access.)
 #   The parser itself can only be validated against the private TOM++ engine, which requires the
 #   Azure Artifacts feed. This pipeline is an Azure DevOps pipeline (created via the Azure
 #   Pipelines GitHub App) whose YAML lives here so it attaches to GitHub pull requests and posts
@@ -34,6 +36,11 @@ resources:
     - repository: build
       type: git
       name: Ontology/fabric-iq-ontology-sdk-net-build
+      # Intentionally tracks the build repo's main so PR validation always uses the latest
+      # official build/feed/pool logic (build-repo main is a protected branch, updated only by
+      # trusted maintainers — the same trust boundary as this pipeline). Trade-off: builds are
+      # not pinned/reproducible to a fixed template revision. Pin to a tag or commit SHA here if
+      # strict reproducibility is needed (then bump it intentionally to adopt template changes).
       ref: refs/heads/main
 
 extends:
