@@ -34,6 +34,11 @@ resources:
     - repository: build
       type: git
       name: Ontology/fabric-iq-ontology-sdk-net-build
+      # Intentionally tracks the build repo's main so PR validation always uses the latest
+      # official build/feed/pool logic (build-repo main is a protected branch, updated only by
+      # trusted maintainers — the same trust boundary as this pipeline). Trade-off: builds are
+      # not pinned/reproducible to a fixed template revision. Pin to a tag or commit SHA here if
+      # strict reproducibility is needed (then bump it intentionally to adopt template changes).
       ref: refs/heads/main
 
 extends:
