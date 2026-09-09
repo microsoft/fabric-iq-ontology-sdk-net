@@ -18,12 +18,10 @@ Response<OntologyItem> created = await client.CreateOntologyAsync(
     "Equipment ontology",
     new CreateOntologyOptions { Description = "Fabric item metadata" });
 
-var model = new OntologyModel
-{
-    Name = "EquipmentOntology",
-    Description = "TMSL++ model content",
-    CompatibilityLevel = 1700
-};
+OntologyModel model = (
+    await client.GetOntologyModelAsync(workspaceId, created.Value.Id)).Value;
+model.Name = "EquipmentOntology";
+model.Description = "TMSL++ model content";
 
 var table = new OntologyTable { Name = "Equipment" };
 table.AddColumn(new OntologyColumn { Name = "EquipmentId", DataType = "string" });
