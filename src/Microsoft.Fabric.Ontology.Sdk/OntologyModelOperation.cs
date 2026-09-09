@@ -1,0 +1,332 @@
+// Copyright (c) Microsoft Corporation. All rights reserved.
+// Licensed under the MIT License.
+
+using System.Globalization;
+using System.Text.Json;
+using System.Text.Json.Nodes;
+using Azure;
+using Azure.Core;
+using Azure.Core.Pipeline;
+using Microsoft.Fabric.Ontology.Sdk.Models;
+
+namespace Microsoft.Fabric.Ontology.Sdk;
+
+internal sealed class OntologyModelOperation : Operation<OntologyModel>
+{
+    private readonly HttpPipeline _pipeline;
+    private Uri? _pollUri;
+    private Response _response;
+    private OntologyModel? _value;
+    private RequestFailedException? _failure;
+    private bool _hasCompleted;
+
+    internal OntologyModelOperation(
+        HttpPipeline pipeline,
+        Uri requestUri,
+        Response initialResponse)
+    {
+        _pipeline = pipeline;
+        _response = initialResponse;
+
+        if (initialResponse.Status == 200)
+        {
+            Complete(initialResponse);
+            Id = string.Empty;
+            return;
+        }
+
+        if (initialResponse.Status != 202)
+        {
+            throw new RequestFailedException(initialResponse);
+        }
+
+        Id = GetRequiredHeader(initialResponse, "x-ms-operation-id");
+        string location = GetRequiredHeader(initialResponse, "Location");
+        ValidateRetryAfter(initialResponse);
+        if (!Uri.TryCreate(location, UriKind.RelativeOrAbsolute, out Uri? parsedLocation))
+        {
+            throw new RequestFailedException(
+                initialResponse.Status,
+                "The 202 response contained an invalid Location header.");
+        }
+
+        _pollUri = parsedLocation.IsAbsoluteUri ? parsedLocation : new Uri(requestUri, parsedLocation);
+    }
+
+    public override string Id { get; }
+
+    public override OntologyModel Value
+    {
+        get
+        {
+            if (_failure is not null)
+            {
+                throw _failure;
+            }
+
+            return HasValue
+                ? _value!
+                : throw new InvalidOperationException("The operation has not completed successfully.");
+        }
+    }
+
+    public override bool HasValue => _value is not null;
+
+    public override bool HasCompleted => _hasCompleted;
+
+    public override Response GetRawResponse() => _response;
+
+    public override Response UpdateStatus(CancellationToken cancellationToken = default)
+    {
+        if (HasCompleted)
+        {
+            return _response;
+        }
+
+        HttpMessage message = CreatePollMessage();
+        _pipeline.Send(message, cancellationToken);
+        ProcessPollResponse(message.Response, cancellationToken);
+        return _response;
+    }
+
+    public override async ValueTask<Response> UpdateStatusAsync(CancellationToken cancellationToken = default)
+    {
+        if (HasCompleted)
+        {
+            return _response;
+        }
+
+        HttpMessage message = CreatePollMessage();
+        await _pipeline.SendAsync(message, cancellationToken).ConfigureAwait(false);
+        await ProcessPollResponseAsync(message.Response, cancellationToken).ConfigureAwait(false);
+        return _response;
+    }
+
+    private HttpMessage CreatePollMessage()
+    {
+        HttpMessage message = _pipeline.CreateMessage();
+        message.Request.Method = RequestMethod.Get;
+        message.Request.Uri.Reset(_pollUri!);
+        return message;
+    }
+
+    private void ProcessPollResponse(Response response, CancellationToken cancellationToken)
+    {
+        OntologyClient.ThrowIfError(response);
+        _response = response;
+        if (response.Status == 202)
+        {
+            UpdatePollUri(response);
+            return;
+        }
+
+        if (response.Status != 200)
+        {
+            throw new RequestFailedException(response);
+        }
+
+        (string status, RequestFailedException? failure) = ReadOperationStatus(response);
+        if (string.Equals(status, "Running", StringComparison.OrdinalIgnoreCase)
+            || string.Equals(status, "NotStarted", StringComparison.OrdinalIgnoreCase))
+        {
+            UpdatePollUri(response);
+            return;
+        }
+
+        if (string.Equals(status, "Succeeded", StringComparison.OrdinalIgnoreCase))
+        {
+            HttpMessage resultMessage = CreateGetMessage(GetResultUri(response));
+            _pipeline.Send(resultMessage, cancellationToken);
+            OntologyClient.ThrowIfError(resultMessage.Response);
+            Complete(resultMessage.Response);
+            return;
+        }
+
+        if (string.Equals(status, "Failed", StringComparison.OrdinalIgnoreCase)
+            || string.Equals(status, "Cancelled", StringComparison.OrdinalIgnoreCase))
+        {
+            _hasCompleted = true;
+            _failure = failure ?? new RequestFailedException(
+                409,
+                "The ontology definition operation " + status + ".");
+            throw _failure;
+        }
+
+        throw new RequestFailedException(
+            response.Status,
+            "The operation status response contained an unknown status.");
+    }
+
+    private async ValueTask ProcessPollResponseAsync(
+        Response response,
+        CancellationToken cancellationToken)
+    {
+        OntologyClient.ThrowIfError(response);
+        _response = response;
+        if (response.Status == 202)
+        {
+            UpdatePollUri(response);
+            return;
+        }
+
+        if (response.Status != 200)
+        {
+            throw new RequestFailedException(response);
+        }
+
+        (string status, RequestFailedException? failure) = ReadOperationStatus(response);
+        if (string.Equals(status, "Running", StringComparison.OrdinalIgnoreCase)
+            || string.Equals(status, "NotStarted", StringComparison.OrdinalIgnoreCase))
+        {
+            UpdatePollUri(response);
+            return;
+        }
+
+        if (string.Equals(status, "Succeeded", StringComparison.OrdinalIgnoreCase))
+        {
+            HttpMessage resultMessage = CreateGetMessage(GetResultUri(response));
+            await _pipeline.SendAsync(resultMessage, cancellationToken).ConfigureAwait(false);
+            OntologyClient.ThrowIfError(resultMessage.Response);
+            Complete(resultMessage.Response);
+            return;
+        }
+
+        if (string.Equals(status, "Failed", StringComparison.OrdinalIgnoreCase)
+            || string.Equals(status, "Cancelled", StringComparison.OrdinalIgnoreCase))
+        {
+            _hasCompleted = true;
+            _failure = failure ?? new RequestFailedException(
+                409,
+                "The ontology definition operation " + status + ".");
+            throw _failure;
+        }
+
+        throw new RequestFailedException(
+            response.Status,
+            "The operation status response contained an unknown status.");
+    }
+
+    private void Complete(Response response)
+    {
+        if (response.ContentStream is null)
+        {
+            throw new JsonException("The committed ontology response did not contain a JSON document.");
+        }
+
+        OntologyModel committed = OntologyModelSerializer.Deserialize(response.ContentStream);
+        _value = committed;
+        _response = response;
+        _hasCompleted = true;
+    }
+
+    private HttpMessage CreateGetMessage(Uri uri)
+    {
+        HttpMessage message = _pipeline.CreateMessage();
+        message.Request.Method = RequestMethod.Get;
+        message.Request.Uri.Reset(uri);
+        return message;
+    }
+
+    private Uri GetResultUri(Response statusResponse)
+    {
+        if (statusResponse.Headers.TryGetValue("Location", out string? location)
+            && Uri.TryCreate(location, UriKind.RelativeOrAbsolute, out Uri? parsedLocation))
+        {
+            Uri candidate = parsedLocation.IsAbsoluteUri
+                ? parsedLocation
+                : new Uri(_pollUri!, parsedLocation);
+            if (candidate.AbsolutePath.EndsWith("/result", StringComparison.OrdinalIgnoreCase))
+            {
+                return candidate;
+            }
+        }
+
+        Uri pollUri = _pollUri!;
+        var builder = new UriBuilder(pollUri)
+        {
+            Path = pollUri.AbsolutePath.TrimEnd('/') + "/result"
+        };
+        return builder.Uri;
+    }
+
+    private void UpdatePollUri(Response response)
+    {
+        if (response.Headers.TryGetValue("Location", out string? location)
+            && Uri.TryCreate(location, UriKind.RelativeOrAbsolute, out Uri? parsedLocation))
+        {
+            _pollUri = parsedLocation.IsAbsoluteUri ? parsedLocation : new Uri(_pollUri!, parsedLocation);
+        }
+    }
+
+    private static (string Status, RequestFailedException? Failure) ReadOperationStatus(Response response)
+    {
+        if (response.ContentStream is null)
+        {
+            throw new JsonException("The operation status response did not contain JSON.");
+        }
+
+        JsonNode? node = JsonNode.Parse(response.ContentStream);
+        if (node is JsonObject statusObject
+            && statusObject["status"] is JsonValue value
+            && value.TryGetValue(out string? status)
+            && !string.IsNullOrWhiteSpace(status))
+        {
+            RequestFailedException? failure = null;
+            if (statusObject["error"] is JsonObject error)
+            {
+                string? code = TryGetString(error, "errorCode") ?? TryGetString(error, "code");
+                string? message = TryGetString(error, "message");
+                failure = new RequestFailedException(
+                    409,
+                    message ?? "The ontology definition operation " + status + ".",
+                    code,
+                    innerException: null);
+            }
+
+            return (status, failure);
+        }
+
+        throw new JsonException("The operation status response did not contain a status.");
+    }
+
+    private static string? TryGetString(JsonObject value, string propertyName)
+    {
+        return value[propertyName] is JsonValue property
+            && property.TryGetValue(out string? result)
+            ? result
+            : null;
+    }
+
+    private static string GetRequiredHeader(Response response, string name)
+    {
+        if (response.Headers.TryGetValue(name, out string? value) && !string.IsNullOrWhiteSpace(value))
+        {
+            return value;
+        }
+
+        throw new RequestFailedException(
+            response.Status,
+            "The 202 response did not contain the required " + name + " header.");
+    }
+
+    private static void ValidateRetryAfter(Response response)
+    {
+        string value = GetRequiredHeader(response, "Retry-After");
+        bool validSeconds = int.TryParse(
+            value,
+            NumberStyles.None,
+            CultureInfo.InvariantCulture,
+            out int seconds) && seconds >= 0;
+        bool validDate = DateTimeOffset.TryParse(
+            value,
+            CultureInfo.InvariantCulture,
+            DateTimeStyles.AssumeUniversal,
+            out _);
+        if (!validSeconds && !validDate)
+        {
+            throw new RequestFailedException(
+                response.Status,
+                "The 202 response contained an invalid Retry-After header.");
+        }
+    }
+}

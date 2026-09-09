@@ -13,8 +13,4 @@ public class CreateOntologyOptions
     /// </summary>
     public virtual string? Description { get; set; }
 
-    /// <summary>
-    /// Gets or sets an optional ontology definition to include at creation time.
-    /// </summary>
-    public virtual Ontology? Definition { get; set; }
 }

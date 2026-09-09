@@ -1,141 +1,322 @@
 // Copyright (c) Microsoft Corporation. All rights reserved.
 // Licensed under the MIT License.
 
-using System.Globalization;
-using System.Text;
 using System.Text.Json;
+using System.Text.Json.Nodes;
 using Azure;
 using Azure.Core;
+using Azure.Core.Pipeline;
 using Microsoft.Fabric.Ontology.Sdk.Models;
 using FabricCreateOntologyRequest = Microsoft.Fabric.Api.Ontology.Models.CreateOntologyRequest;
 using FabricItemsClient = Microsoft.Fabric.Api.Ontology.ItemsClient;
 using FabricOntology = Microsoft.Fabric.Api.Ontology.Models.Ontology;
-using FabricOntologyDefinition = Microsoft.Fabric.Api.Ontology.Models.OntologyDefinition;
-using FabricOntologyDefinitionPart = Microsoft.Fabric.Api.Ontology.Models.OntologyDefinitionPart;
-using FabricOntologyDefinitionResponse = Microsoft.Fabric.Api.Ontology.Models.OntologyDefinitionResponse;
-using FabricPayloadType = Microsoft.Fabric.Api.Core.Models.PayloadType;
-using FabricUpdateOntologyDefinitionRequest = Microsoft.Fabric.Api.Ontology.Models.UpdateOntologyDefinitionRequest;
 
 namespace Microsoft.Fabric.Ontology.Sdk;
 
 /// <summary>
-/// Client for managing ontologies in Microsoft Fabric.
+/// Client for Fabric ontology items and their TMSL++ definitions.
 /// </summary>
-/// <remarks>
-/// <para>
-/// The <see cref="OntologyClient"/> provides methods to list, create, delete, load, and update ontologies.
-/// The SDK uses a mutable
-/// in-memory model: load an ontology, mutate it via normal C# operations, then call
-/// <see cref="UpdateOntologyAsync(string,string,Models.Ontology,CancellationToken)"/> to persist the updated definition.
-/// </para>
-/// <para>
-/// All persistence operations use upsert semantics — the entire ontology definition is
-/// replaced on update. The operation is idempotent when no in-memory changes have been made.
-/// </para>
-/// <para>
-/// The client accepts an <see cref="TokenCredential"/> for authentication,
-/// compatible with <c>DefaultAzureCredential</c> and other Azure.Identity credential types.
-/// </para>
-/// </remarks>
-/// <example>
-/// <code>
-/// var credential = new DefaultAzureCredential();
-/// var client = new OntologyClient(new Uri("https://api.fabric.microsoft.com"), credential);
-///
-/// var ontology = await client.GetOntologyAsync(workspaceId, itemId);
-/// ontology.AddEntityType(new EntityType { Name = "Sensor" });
-/// await client.UpdateOntologyAsync(workspaceId, itemId, ontology);
-/// </code>
-/// </example>
 public class OntologyClient
 {
-    private readonly Uri _endpoint;
-    private readonly TokenCredential _credential;
-    private readonly OntologyClientOptions _options;
-    private readonly FabricItemsClient _fabricClient;
-
-    // The Fabric API path version segment used by this SDK release.
-    // This must match the LatestVersion of Microsoft.Fabric.Api.Ontology.OntologyClientOptions.
-    // When upgrading Microsoft.Fabric.Api, verify that OntologyClientOptions.ServiceVersion has
-    // not introduced a new LatestVersion; if it has, update this constant accordingly.
-    // The unit test FabricApiVersion_Matches_Package_LatestVersion will fail to flag this.
     internal const string FabricApiVersion = "v1";
+    internal const string DefinitionRouteSegment = "__private/definition";
+    private const string FabricScope = "https://api.fabric.microsoft.com/.default";
 
+    private readonly Uri _endpoint;
+    private readonly FabricItemsClient _fabricClient;
+    private readonly HttpPipeline _getPipeline;
+    private readonly HttpPipeline _postPipeline;
 
     /// <summary>
-    /// Initializes a new instance of the <see cref="OntologyClient"/> class.
+    /// Initializes a new client.
     /// </summary>
-    /// <param name="endpoint">The Fabric API base endpoint URI (e.g., <c>https://api.fabric.microsoft.com</c>). Do not include the API version segment; the client manages versioning internally.</param>
-    /// <param name="credential">The token credential used to authenticate requests.</param>
-    /// <param name="options">Optional client configuration options.</param>
-    /// <exception cref="ArgumentNullException">
-    /// <paramref name="endpoint"/> or <paramref name="credential"/> is <c>null</c>.
-    /// </exception>
     public OntologyClient(Uri endpoint, TokenCredential credential, OntologyClientOptions? options = null)
     {
         _endpoint = endpoint ?? throw new ArgumentNullException(nameof(endpoint));
-        _credential = credential ?? throw new ArgumentNullException(nameof(credential));
-        _options = options ?? new OntologyClientOptions();
+        if (credential is null)
+        {
+            throw new ArgumentNullException(nameof(credential));
+        }
 
-        _fabricClient = new FabricItemsClient(credential, GetVersionedEndpoint(_endpoint), CreateFabricClientOptions(_options));
+        options ??= new OntologyClientOptions();
+        _fabricClient = new FabricItemsClient(
+            credential,
+            GetVersionedEndpoint(endpoint),
+            CreateFabricClientOptions(options));
+
+        _getPipeline = BuildDefinitionPipeline(options, credential, allowRetries: true);
+        _postPipeline = BuildDefinitionPipeline(options, credential, allowRetries: false);
     }
 
     /// <summary>
-    /// Protected parameterless constructor for mocking.
+    /// Initializes a client for mocking.
     /// </summary>
     protected OntologyClient()
     {
         _endpoint = null!;
-        _credential = null!;
-        _options = null!;
         _fabricClient = null!;
+        _getPipeline = null!;
+        _postPipeline = null!;
     }
 
-    private static Uri GetVersionedEndpoint(Uri baseEndpoint)
+    /// <summary>
+    /// Gets the service endpoint.
+    /// </summary>
+    public virtual Uri Endpoint => _endpoint;
+
+    /// <summary>
+    /// Lists ontology item metadata.
+    /// </summary>
+    public virtual Pageable<OntologyItem> ListOntologies(
+        Guid workspaceId,
+        CancellationToken cancellationToken = default)
     {
-        var baseString = baseEndpoint.ToString().TrimEnd('/');
-        return new Uri($"{baseString}/{FabricApiVersion}");
+        return new OntologyItemPageable(this, workspaceId, cancellationToken);
     }
 
-    private static Microsoft.Fabric.Api.Ontology.OntologyClientOptions CreateFabricClientOptions(OntologyClientOptions options)
+    /// <summary>
+    /// Lists ontology item metadata asynchronously.
+    /// </summary>
+    public virtual AsyncPageable<OntologyItem> ListOntologiesAsync(
+        Guid workspaceId,
+        CancellationToken cancellationToken = default)
     {
-        var fabricOptions = new Microsoft.Fabric.Api.Ontology.OntologyClientOptions();
+        return new OntologyItemAsyncPageable(this, workspaceId, cancellationToken);
+    }
 
-        // Forward standard Azure.Core.ClientOptions settings so configuration behaves consistently.
-        fabricOptions.Transport = options.Transport;
+    /// <summary>
+    /// Gets ontology item metadata.
+    /// </summary>
+    public virtual Response<OntologyItem> GetOntologyItem(
+        Guid workspaceId,
+        Guid ontologyId,
+        CancellationToken cancellationToken = default)
+    {
+        Response<FabricOntology> response = _fabricClient.GetOntology(
+            workspaceId,
+            ontologyId,
+            cancellationToken);
+        return Response.FromValue(ToOntologyItem(response.Value), response.GetRawResponse());
+    }
 
-        // Copy retry options
-        if (options.Retry != null && fabricOptions.Retry != null)
+    /// <summary>
+    /// Gets ontology item metadata asynchronously.
+    /// </summary>
+    public virtual async Task<Response<OntologyItem>> GetOntologyItemAsync(
+        Guid workspaceId,
+        Guid ontologyId,
+        CancellationToken cancellationToken = default)
+    {
+        Response<FabricOntology> response = await _fabricClient.GetOntologyAsync(
+            workspaceId,
+            ontologyId,
+            cancellationToken).ConfigureAwait(false);
+        return Response.FromValue(ToOntologyItem(response.Value), response.GetRawResponse());
+    }
+
+    /// <summary>
+    /// Creates ontology item metadata.
+    /// </summary>
+    public virtual Response<OntologyItem> CreateOntology(
+        Guid workspaceId,
+        string displayName,
+        CreateOntologyOptions? options = null,
+        CancellationToken cancellationToken = default)
+    {
+        if (displayName is null)
         {
-            fabricOptions.Retry.Mode = options.Retry.Mode;
-            fabricOptions.Retry.MaxRetries = options.Retry.MaxRetries;
-            fabricOptions.Retry.Delay = options.Retry.Delay;
-            fabricOptions.Retry.MaxDelay = options.Retry.MaxDelay;
-            fabricOptions.Retry.NetworkTimeout = options.Retry.NetworkTimeout;
+            throw new ArgumentNullException(nameof(displayName));
         }
 
-        // Copy diagnostics options
-        if (options.Diagnostics != null && fabricOptions.Diagnostics != null)
+        Response<FabricOntology> response = _fabricClient.CreateOntology(
+            workspaceId,
+            BuildCreateRequest(displayName, options ?? new CreateOntologyOptions()),
+            cancellationToken);
+        return Response.FromValue(ToOntologyItem(response.Value), response.GetRawResponse());
+    }
+
+    /// <summary>
+    /// Creates ontology item metadata asynchronously.
+    /// </summary>
+    public virtual async Task<Response<OntologyItem>> CreateOntologyAsync(
+        Guid workspaceId,
+        string displayName,
+        CreateOntologyOptions? options = null,
+        CancellationToken cancellationToken = default)
+    {
+        if (displayName is null)
         {
-            fabricOptions.Diagnostics.IsLoggingEnabled = options.Diagnostics.IsLoggingEnabled;
-            fabricOptions.Diagnostics.IsTelemetryEnabled = options.Diagnostics.IsTelemetryEnabled;
-            fabricOptions.Diagnostics.IsDistributedTracingEnabled = options.Diagnostics.IsDistributedTracingEnabled;
-
-            fabricOptions.Diagnostics.LoggedHeaderNames.Clear();
-            foreach (var name in options.Diagnostics.LoggedHeaderNames)
-            {
-                fabricOptions.Diagnostics.LoggedHeaderNames.Add(name);
-            }
-
-            fabricOptions.Diagnostics.LoggedQueryParameters.Clear();
-            foreach (var parameter in options.Diagnostics.LoggedQueryParameters)
-            {
-                fabricOptions.Diagnostics.LoggedQueryParameters.Add(parameter);
-            }
+            throw new ArgumentNullException(nameof(displayName));
         }
 
-        // Forward custom pipeline policies added via AddPolicy().
-        foreach (var (policy, position) in options.CustomPolicies)
+        Response<FabricOntology> response = await _fabricClient.CreateOntologyAsync(
+            workspaceId,
+            BuildCreateRequest(displayName, options ?? new CreateOntologyOptions()),
+            cancellationToken).ConfigureAwait(false);
+        return Response.FromValue(ToOntologyItem(response.Value), response.GetRawResponse());
+    }
+
+    /// <summary>
+    /// Deletes an ontology item.
+    /// </summary>
+    public virtual Response DeleteOntology(
+        Guid workspaceId,
+        Guid ontologyId,
+        CancellationToken cancellationToken = default)
+    {
+        return _fabricClient.DeleteOntology(workspaceId, ontologyId, cancellationToken);
+    }
+
+    /// <summary>
+    /// Deletes an ontology item asynchronously.
+    /// </summary>
+    public virtual async Task<Response> DeleteOntologyAsync(
+        Guid workspaceId,
+        Guid ontologyId,
+        CancellationToken cancellationToken = default)
+    {
+        return await _fabricClient.DeleteOntologyAsync(workspaceId, ontologyId, cancellationToken).ConfigureAwait(false);
+    }
+
+    /// <summary>
+    /// Gets the canonical ontology definition.
+    /// </summary>
+    public virtual Response<OntologyModel> GetOntologyModel(
+        Guid workspaceId,
+        Guid ontologyId,
+        CancellationToken cancellationToken = default)
+    {
+        return GetOntologyModel(workspaceId, ontologyId, new GetOntologyModelOptions(), cancellationToken);
+    }
+
+    /// <summary>
+    /// Gets an ontology definition using the supplied options.
+    /// </summary>
+    public virtual Response<OntologyModel> GetOntologyModel(
+        Guid workspaceId,
+        Guid ontologyId,
+        GetOntologyModelOptions options,
+        CancellationToken cancellationToken = default)
+    {
+        if (options is null)
+        {
+            throw new ArgumentNullException(nameof(options));
+        }
+
+        Response response = SendGet(BuildDefinitionUri(workspaceId, ontologyId, options.Expand), cancellationToken);
+        OntologyModel model = DeserializeResponse(response);
+        return Response.FromValue(model, response);
+    }
+
+    /// <summary>
+    /// Gets the canonical ontology definition asynchronously.
+    /// </summary>
+    public virtual Task<Response<OntologyModel>> GetOntologyModelAsync(
+        Guid workspaceId,
+        Guid ontologyId,
+        CancellationToken cancellationToken = default)
+    {
+        return GetOntologyModelAsync(workspaceId, ontologyId, new GetOntologyModelOptions(), cancellationToken);
+    }
+
+    /// <summary>
+    /// Gets an ontology definition asynchronously using the supplied options.
+    /// </summary>
+    public virtual async Task<Response<OntologyModel>> GetOntologyModelAsync(
+        Guid workspaceId,
+        Guid ontologyId,
+        GetOntologyModelOptions options,
+        CancellationToken cancellationToken = default)
+    {
+        if (options is null)
+        {
+            throw new ArgumentNullException(nameof(options));
+        }
+
+        Response response = await SendGetAsync(
+            BuildDefinitionUri(workspaceId, ontologyId, options.Expand),
+            cancellationToken).ConfigureAwait(false);
+        OntologyModel model = DeserializeResponse(response);
+        return Response.FromValue(model, response);
+    }
+
+    /// <summary>
+    /// Replaces an ontology definition and optionally waits for the committed canonical model.
+    /// </summary>
+    public virtual Operation<OntologyModel> UpdateOntologyModel(
+        WaitUntil waitUntil,
+        Guid workspaceId,
+        Guid ontologyId,
+        OntologyModel model,
+        CancellationToken cancellationToken = default)
+    {
+        if (model is null)
+        {
+            throw new ArgumentNullException(nameof(model));
+        }
+
+        Uri definitionUri = BuildDefinitionUri(workspaceId, ontologyId, expand: false);
+        Response response = SendPost(
+            definitionUri,
+            OntologyModelSerializer.Serialize(model),
+            cancellationToken);
+        var operation = new OntologyModelOperation(_getPipeline, definitionUri, response);
+        if (waitUntil == WaitUntil.Completed && !operation.HasCompleted)
+        {
+            operation.WaitForCompletion(cancellationToken);
+        }
+
+        return operation;
+    }
+
+    /// <summary>
+    /// Replaces an ontology definition asynchronously and optionally waits for the committed canonical model.
+    /// </summary>
+    public virtual async Task<Operation<OntologyModel>> UpdateOntologyModelAsync(
+        WaitUntil waitUntil,
+        Guid workspaceId,
+        Guid ontologyId,
+        OntologyModel model,
+        CancellationToken cancellationToken = default)
+    {
+        if (model is null)
+        {
+            throw new ArgumentNullException(nameof(model));
+        }
+
+        Uri definitionUri = BuildDefinitionUri(workspaceId, ontologyId, expand: false);
+        Response response = await SendPostAsync(
+            definitionUri,
+            OntologyModelSerializer.Serialize(model),
+            cancellationToken).ConfigureAwait(false);
+        var operation = new OntologyModelOperation(_getPipeline, definitionUri, response);
+        if (waitUntil == WaitUntil.Completed && !operation.HasCompleted)
+        {
+            await operation.WaitForCompletionAsync(cancellationToken).ConfigureAwait(false);
+        }
+
+        return operation;
+    }
+
+    internal static FabricCreateOntologyRequest BuildCreateRequest(string displayName, CreateOntologyOptions options)
+    {
+        return new FabricCreateOntologyRequest(displayName)
+        {
+            Description = options.Description
+        };
+    }
+
+    internal static Microsoft.Fabric.Api.Ontology.OntologyClientOptions CreateFabricClientOptions(
+        OntologyClientOptions options)
+    {
+        var fabricOptions = new Microsoft.Fabric.Api.Ontology.OntologyClientOptions
+        {
+            Transport = options.Transport
+        };
+
+        CopyRetry(options.Retry, fabricOptions.Retry);
+        CopyDiagnostics(options.Diagnostics, fabricOptions.Diagnostics, disableContentLogging: false);
+        foreach ((HttpPipelinePolicy policy, HttpPipelinePosition position) in options.CustomPolicies)
         {
             fabricOptions.AddPolicy(policy, position);
         }
@@ -143,1199 +324,321 @@ public class OntologyClient
         return fabricOptions;
     }
 
-    /// <summary>
-    /// Gets the endpoint URI used by this client.
-    /// </summary>
-    public virtual Uri Endpoint => _endpoint;
-
-    /// <summary>
-    /// Returns lightweight ontology references for a workspace.
-    /// </summary>
-    /// <param name="workspaceId">The workspace identifier.</param>
-    /// <param name="cancellationToken">A cancellation token to cancel the operation.</param>
-    /// <returns>The list of ontology references.</returns>
-    /// <exception cref="ArgumentNullException"><paramref name="workspaceId"/> is <c>null</c> or empty.</exception>
-    public virtual async Task<IReadOnlyList<OntologyReference>> ListOntologiesAsync(
-        string workspaceId,
-        CancellationToken cancellationToken = default)
+    private static HttpPipeline BuildDefinitionPipeline(
+        OntologyClientOptions source,
+        TokenCredential credential,
+        bool allowRetries)
     {
-        ValidateRequiredParameter(workspaceId, nameof(workspaceId));
-
-        var items = new List<OntologyReference>();
-
-        await foreach (FabricOntology ontology in _fabricClient.ListOntologiesAsync(
-            Guid.Parse(workspaceId),
-            recursive: null,
-            rootFolderId: null,
-            continuationToken: null,
-            cancellationToken: cancellationToken))
+        var options = new OntologyClientOptions
         {
-            items.Add(ToOntologyReference(ontology));
-        }
-
-        return items;
-    }
-
-    /// <summary>
-    /// Returns lightweight ontology references for a workspace.
-    /// </summary>
-    /// <param name="workspaceId">The workspace identifier.</param>
-    /// <param name="cancellationToken">A cancellation token to cancel the operation.</param>
-    /// <returns>The list of ontology references.</returns>
-    /// <exception cref="ArgumentNullException"><paramref name="workspaceId"/> is <c>null</c> or empty.</exception>
-    public virtual IReadOnlyList<OntologyReference> ListOntologies(
-        string workspaceId,
-        CancellationToken cancellationToken = default)
-    {
-        ValidateRequiredParameter(workspaceId, nameof(workspaceId));
-
-        var items = new List<OntologyReference>();
-
-        foreach (FabricOntology ontology in _fabricClient.ListOntologies(
-            Guid.Parse(workspaceId),
-            recursive: null,
-            rootFolderId: null,
-            continuationToken: null,
-            cancellationToken: cancellationToken))
-        {
-            items.Add(ToOntologyReference(ontology));
-        }
-
-        return items;
-    }
-
-    /// <summary>
-    /// Creates a new ontology in the specified workspace.
-    /// </summary>
-    /// <param name="workspaceId">The workspace identifier.</param>
-    /// <param name="displayName">The ontology display name.</param>
-    /// <param name="options">Optional ontology create settings.</param>
-    /// <param name="cancellationToken">A cancellation token to cancel the operation.</param>
-    /// <returns>A response containing the created ontology reference.</returns>
-    /// <exception cref="ArgumentNullException"><paramref name="workspaceId"/> or <paramref name="displayName"/> is <c>null</c> or empty.</exception>
-    public virtual async Task<Response<OntologyReference>> CreateOntologyAsync(
-        string workspaceId,
-        string displayName,
-        CreateOntologyOptions? options = null,
-        CancellationToken cancellationToken = default)
-    {
-        ValidateRequiredParameter(workspaceId, nameof(workspaceId));
-        ValidateRequiredParameter(displayName, nameof(displayName));
-
-        options ??= new CreateOntologyOptions();
-        FabricCreateOntologyRequest request = BuildCreateRequest(displayName, options);
-
-        Response<FabricOntology> response = await _fabricClient.CreateOntologyAsync(
-            Guid.Parse(workspaceId),
-            request,
-            cancellationToken: cancellationToken).ConfigureAwait(false);
-
-        return Response.FromValue(ToOntologyReference(response.Value), response.GetRawResponse());
-    }
-
-    /// <summary>
-    /// Creates a new ontology in the specified workspace.
-    /// </summary>
-    /// <param name="workspaceId">The workspace identifier.</param>
-    /// <param name="displayName">The ontology display name.</param>
-    /// <param name="options">Optional ontology create settings.</param>
-    /// <param name="cancellationToken">A cancellation token to cancel the operation.</param>
-    /// <returns>A response containing the created ontology reference.</returns>
-    /// <exception cref="ArgumentNullException"><paramref name="workspaceId"/> or <paramref name="displayName"/> is <c>null</c> or empty.</exception>
-    public virtual Response<OntologyReference> CreateOntology(
-        string workspaceId,
-        string displayName,
-        CreateOntologyOptions? options = null,
-        CancellationToken cancellationToken = default)
-    {
-        ValidateRequiredParameter(workspaceId, nameof(workspaceId));
-        ValidateRequiredParameter(displayName, nameof(displayName));
-
-        options ??= new CreateOntologyOptions();
-        FabricCreateOntologyRequest request = BuildCreateRequest(displayName, options);
-
-        Response<FabricOntology> response = _fabricClient.CreateOntology(
-            Guid.Parse(workspaceId),
-            request,
-            cancellationToken: cancellationToken);
-
-        return Response.FromValue(ToOntologyReference(response.Value), response.GetRawResponse());
-    }
-
-    /// <summary>
-    /// Deletes an ontology.
-    /// </summary>
-    /// <param name="workspaceId">The workspace identifier.</param>
-    /// <param name="itemId">The ontology item identifier.</param>
-    /// <param name="cancellationToken">A cancellation token to cancel the operation.</param>
-    /// <returns>A <see cref="Response"/> indicating the result of the operation.</returns>
-    /// <exception cref="ArgumentNullException"><paramref name="workspaceId"/> or <paramref name="itemId"/> is <c>null</c> or empty.</exception>
-    public virtual async Task<Response> DeleteOntologyAsync(
-        string workspaceId,
-        string itemId,
-        CancellationToken cancellationToken = default)
-    {
-        ValidateRequiredParameter(workspaceId, nameof(workspaceId));
-        ValidateRequiredParameter(itemId, nameof(itemId));
-
-        return await _fabricClient.DeleteOntologyAsync(
-            Guid.Parse(workspaceId),
-            Guid.Parse(itemId),
-            cancellationToken: cancellationToken).ConfigureAwait(false);
-    }
-
-    /// <summary>
-    /// Deletes an ontology.
-    /// </summary>
-    /// <param name="workspaceId">The workspace identifier.</param>
-    /// <param name="itemId">The ontology item identifier.</param>
-    /// <param name="cancellationToken">A cancellation token to cancel the operation.</param>
-    /// <returns>A <see cref="Response"/> indicating the result of the operation.</returns>
-    /// <exception cref="ArgumentNullException"><paramref name="workspaceId"/> or <paramref name="itemId"/> is <c>null</c> or empty.</exception>
-    public virtual Response DeleteOntology(
-        string workspaceId,
-        string itemId,
-        CancellationToken cancellationToken = default)
-    {
-        ValidateRequiredParameter(workspaceId, nameof(workspaceId));
-        ValidateRequiredParameter(itemId, nameof(itemId));
-
-        return _fabricClient.DeleteOntology(
-            Guid.Parse(workspaceId),
-            Guid.Parse(itemId),
-            cancellationToken: cancellationToken);
-    }
-
-    /// <summary>
-    /// Deletes an ontology.
-    /// </summary>
-    /// <param name="workspaceId">The workspace identifier.</param>
-    /// <param name="ontology">The ontology to delete.</param>
-    /// <param name="cancellationToken">A cancellation token to cancel the operation.</param>
-    /// <returns>A <see cref="Response"/> indicating the result of the operation.</returns>
-    /// <exception cref="ArgumentNullException"><paramref name="workspaceId"/> or <paramref name="ontology"/> is <c>null</c> or empty.</exception>
-    public virtual Task<Response> DeleteOntologyAsync(
-        string workspaceId,
-        Models.Ontology ontology,
-        CancellationToken cancellationToken = default)
-    {
-        if (ontology is null)
-        {
-            throw new ArgumentNullException(nameof(ontology));
-        }
-
-        string ontologyId = ontology.Id ?? throw new ArgumentException("Ontology Id cannot be null.", nameof(ontology));
-        ValidateRequiredParameter(ontologyId, nameof(ontology.Id));
-        return DeleteOntologyAsync(workspaceId, ontologyId, cancellationToken);
-    }
-
-    /// <summary>
-    /// Deletes an ontology.
-    /// </summary>
-    /// <param name="workspaceId">The workspace identifier.</param>
-    /// <param name="ontologyReference">The ontology reference to delete.</param>
-    /// <param name="cancellationToken">A cancellation token to cancel the operation.</param>
-    /// <returns>A <see cref="Response"/> indicating the result of the operation.</returns>
-    /// <exception cref="ArgumentNullException"><paramref name="workspaceId"/> or <paramref name="ontologyReference"/> is <c>null</c> or empty.</exception>
-    public virtual Task<Response> DeleteOntologyAsync(
-        string workspaceId,
-        OntologyReference ontologyReference,
-        CancellationToken cancellationToken = default)
-    {
-        if (ontologyReference is null)
-        {
-            throw new ArgumentNullException(nameof(ontologyReference));
-        }
-
-        string ontologyId = ontologyReference.Id ?? throw new ArgumentException("Ontology reference Id cannot be null.", nameof(ontologyReference));
-        ValidateRequiredParameter(ontologyId, nameof(ontologyReference.Id));
-        return DeleteOntologyAsync(workspaceId, ontologyId, cancellationToken);
-    }
-
-    /// <summary>
-    /// Deletes an ontology.
-    /// </summary>
-    /// <param name="workspaceId">The workspace identifier.</param>
-    /// <param name="ontology">The ontology to delete.</param>
-    /// <param name="cancellationToken">A cancellation token to cancel the operation.</param>
-    /// <returns>A <see cref="Response"/> indicating the result of the operation.</returns>
-    /// <exception cref="ArgumentNullException"><paramref name="workspaceId"/> or <paramref name="ontology"/> is <c>null</c> or empty.</exception>
-    public virtual Response DeleteOntology(
-        string workspaceId,
-        Models.Ontology ontology,
-        CancellationToken cancellationToken = default)
-    {
-        if (ontology is null)
-        {
-            throw new ArgumentNullException(nameof(ontology));
-        }
-
-        string ontologyId = ontology.Id ?? throw new ArgumentException("Ontology Id cannot be null.", nameof(ontology));
-        ValidateRequiredParameter(ontologyId, nameof(ontology.Id));
-        return DeleteOntology(workspaceId, ontologyId, cancellationToken);
-    }
-
-    /// <summary>
-    /// Deletes an ontology.
-    /// </summary>
-    /// <param name="workspaceId">The workspace identifier.</param>
-    /// <param name="ontologyReference">The ontology reference to delete.</param>
-    /// <param name="cancellationToken">A cancellation token to cancel the operation.</param>
-    /// <returns>A <see cref="Response"/> indicating the result of the operation.</returns>
-    /// <exception cref="ArgumentNullException"><paramref name="workspaceId"/> or <paramref name="ontologyReference"/> is <c>null</c> or empty.</exception>
-    public virtual Response DeleteOntology(
-        string workspaceId,
-        OntologyReference ontologyReference,
-        CancellationToken cancellationToken = default)
-    {
-        if (ontologyReference is null)
-        {
-            throw new ArgumentNullException(nameof(ontologyReference));
-        }
-
-        string ontologyId = ontologyReference.Id ?? throw new ArgumentException("Ontology reference Id cannot be null.", nameof(ontologyReference));
-        ValidateRequiredParameter(ontologyId, nameof(ontologyReference.Id));
-        return DeleteOntology(workspaceId, ontologyId, cancellationToken);
-    }
-
-    /// <summary>
-    /// Retrieves a full ontology definition for the specified workspace and item.
-    /// </summary>
-    /// <param name="workspaceId">The workspace identifier.</param>
-    /// <param name="itemId">The ontology item identifier.</param>
-    /// <param name="cancellationToken">A cancellation token to cancel the operation.</param>
-    /// <returns>A <see cref="Response{T}"/> containing the <see cref="Models.Ontology"/>.</returns>
-    /// <exception cref="ArgumentNullException">
-    /// <paramref name="workspaceId"/> or <paramref name="itemId"/> is <c>null</c> or empty.
-    /// </exception>
-    /// <exception cref="RequestFailedException">The service returned a non-success status code.</exception>
-    public virtual async Task<Response<Models.Ontology>> GetOntologyAsync(
-        string workspaceId,
-        string itemId,
-        CancellationToken cancellationToken = default)
-    {
-        ValidateRequiredParameter(workspaceId, nameof(workspaceId));
-        ValidateRequiredParameter(itemId, nameof(itemId));
-
-        Response<FabricOntologyDefinitionResponse> response = await _fabricClient.GetOntologyDefinitionAsync(
-            Guid.Parse(workspaceId),
-            Guid.Parse(itemId),
-            cancellationToken: cancellationToken).ConfigureAwait(false);
-
-        Models.Ontology ontology = DeserializeFromFabricParts(response.Value.Definition.Parts);
-        ontology.Id ??= itemId;
-        return Response.FromValue(ontology, response.GetRawResponse());
-    }
-
-    /// <summary>
-    /// Retrieves the ontology definition for the specified workspace and item.
-    /// </summary>
-    /// <param name="workspaceId">The workspace identifier.</param>
-    /// <param name="itemId">The ontology item identifier.</param>
-    /// <param name="cancellationToken">A cancellation token to cancel the operation.</param>
-    /// <returns>A <see cref="Response{T}"/> containing the <see cref="Models.Ontology"/>.</returns>
-    /// <exception cref="ArgumentNullException">
-    /// <paramref name="workspaceId"/> or <paramref name="itemId"/> is <c>null</c> or empty.
-    /// </exception>
-    /// <exception cref="RequestFailedException">The service returned a non-success status code.</exception>
-    public virtual Response<Models.Ontology> GetOntology(
-        string workspaceId,
-        string itemId,
-        CancellationToken cancellationToken = default)
-    {
-        ValidateRequiredParameter(workspaceId, nameof(workspaceId));
-        ValidateRequiredParameter(itemId, nameof(itemId));
-
-        Response<FabricOntologyDefinitionResponse> response = _fabricClient.GetOntologyDefinition(
-            Guid.Parse(workspaceId),
-            Guid.Parse(itemId),
-            cancellationToken: cancellationToken);
-
-        Models.Ontology ontology = DeserializeFromFabricParts(response.Value.Definition.Parts);
-        ontology.Id ??= itemId;
-        return Response.FromValue(ontology, response.GetRawResponse());
-    }
-
-
-    /// <summary>
-    /// Persists the ontology definition to the service, replacing the current definition.
-    /// </summary>
-    /// <param name="workspaceId">The workspace identifier.</param>
-    /// <param name="itemId">The ontology item identifier.</param>
-    /// <param name="ontology">The ontology to update.</param>
-    /// <param name="cancellationToken">A cancellation token to cancel the operation.</param>
-    /// <returns>A <see cref="Response"/> indicating the result of the operation.</returns>
-    /// <exception cref="ArgumentNullException">
-    /// <paramref name="workspaceId"/>, <paramref name="itemId"/>, or <paramref name="ontology"/> is <c>null</c>.
-    /// </exception>
-    /// <exception cref="RequestFailedException">The service returned a non-success status code.</exception>
-    /// <remarks>
-    /// This method uses upsert semantics — the entire ontology definition is replaced.
-    /// The operation is idempotent when no in-memory changes have been made.
-    /// Validation is performed server-side; invalid definitions will result in a <see cref="RequestFailedException"/>.
-    /// </remarks>
-    public virtual async Task<Response> UpdateOntologyAsync(
-        string workspaceId,
-        string itemId,
-        Models.Ontology ontology,
-        CancellationToken cancellationToken = default)
-    {
-        ValidateRequiredParameter(workspaceId, nameof(workspaceId));
-        ValidateRequiredParameter(itemId, nameof(itemId));
-        if (ontology is null)
-        {
-            throw new ArgumentNullException(nameof(ontology));
-        }
-
-        FabricUpdateOntologyDefinitionRequest request = BuildUpdateRequest(ontology);
-        Response response = await _fabricClient.UpdateOntologyDefinitionAsync(
-            Guid.Parse(workspaceId),
-            Guid.Parse(itemId),
-            request,
-            cancellationToken: cancellationToken).ConfigureAwait(false);
-
-        return response;
-    }
-
-    /// <summary>
-    /// Persists the ontology definition to the service, replacing the current definition.
-    /// </summary>
-    /// <param name="workspaceId">The workspace identifier.</param>
-    /// <param name="ontology">The ontology to update.</param>
-    /// <param name="cancellationToken">A cancellation token to cancel the operation.</param>
-    /// <returns>A <see cref="Response"/> indicating the result of the operation.</returns>
-    /// <exception cref="ArgumentNullException"><paramref name="workspaceId"/> or <paramref name="ontology"/> is <c>null</c> or empty.</exception>
-    public virtual Task<Response> UpdateOntologyAsync(
-        string workspaceId,
-        Models.Ontology ontology,
-        CancellationToken cancellationToken = default)
-    {
-        if (ontology is null)
-        {
-            throw new ArgumentNullException(nameof(ontology));
-        }
-
-        string ontologyId = ontology.Id ?? throw new ArgumentException("Ontology Id cannot be null.", nameof(ontology));
-        ValidateRequiredParameter(ontologyId, nameof(ontology.Id));
-        return UpdateOntologyAsync(workspaceId, ontologyId, ontology, cancellationToken);
-    }
-
-    /// <summary>
-    /// Persists the ontology definition to the service, replacing the current definition.
-    /// </summary>
-    /// <param name="workspaceId">The workspace identifier.</param>
-    /// <param name="itemId">The ontology item identifier.</param>
-    /// <param name="ontology">The ontology to update.</param>
-    /// <param name="cancellationToken">A cancellation token to cancel the operation.</param>
-    /// <returns>A <see cref="Response"/> indicating the result of the operation.</returns>
-    /// <exception cref="ArgumentNullException">
-    /// <paramref name="workspaceId"/>, <paramref name="itemId"/>, or <paramref name="ontology"/> is <c>null</c>.
-    /// </exception>
-    /// <exception cref="RequestFailedException">The service returned a non-success status code.</exception>
-    /// <remarks>
-    /// This method uses upsert semantics — the entire ontology definition is replaced.
-    /// The operation is idempotent when no in-memory changes have been made.
-    /// Validation is performed server-side; invalid definitions will result in a <see cref="RequestFailedException"/>.
-    /// </remarks>
-    public virtual Response UpdateOntology(
-        string workspaceId,
-        string itemId,
-        Models.Ontology ontology,
-        CancellationToken cancellationToken = default)
-    {
-        ValidateRequiredParameter(workspaceId, nameof(workspaceId));
-        ValidateRequiredParameter(itemId, nameof(itemId));
-        if (ontology is null)
-        {
-            throw new ArgumentNullException(nameof(ontology));
-        }
-
-        FabricUpdateOntologyDefinitionRequest request = BuildUpdateRequest(ontology);
-        Response response = _fabricClient.UpdateOntologyDefinition(
-            Guid.Parse(workspaceId),
-            Guid.Parse(itemId),
-            request,
-            cancellationToken: cancellationToken);
-
-        return response;
-    }
-
-    /// <summary>
-    /// Persists the ontology definition to the service, replacing the current definition.
-    /// </summary>
-    /// <param name="workspaceId">The workspace identifier.</param>
-    /// <param name="ontology">The ontology to update.</param>
-    /// <param name="cancellationToken">A cancellation token to cancel the operation.</param>
-    /// <returns>A <see cref="Response"/> indicating the result of the operation.</returns>
-    /// <exception cref="ArgumentNullException"><paramref name="workspaceId"/> or <paramref name="ontology"/> is <c>null</c> or empty.</exception>
-    public virtual Response UpdateOntology(
-        string workspaceId,
-        Models.Ontology ontology,
-        CancellationToken cancellationToken = default)
-    {
-        if (ontology is null)
-        {
-            throw new ArgumentNullException(nameof(ontology));
-        }
-
-        string ontologyId = ontology.Id ?? throw new ArgumentException("Ontology Id cannot be null.", nameof(ontology));
-        ValidateRequiredParameter(ontologyId, nameof(ontology.Id));
-        return UpdateOntology(workspaceId, ontologyId, ontology, cancellationToken);
-    }
-
-    // ─── Fabric SDK integration ──────────────────────────────────────────────
-
-    internal static FabricCreateOntologyRequest BuildCreateRequest(string displayName, CreateOntologyOptions options)
-    {
-        var request = new FabricCreateOntologyRequest(displayName)
-        {
-            Description = options.Description
+            Transport = source.Transport
         };
-
-        if (options.Definition != null)
+        CopyRetry(source.Retry, options.Retry);
+        if (!allowRetries)
         {
-            request.Definition = BuildUpdateRequest(options.Definition).Definition;
+            options.Retry.MaxRetries = 0;
         }
 
-        return request;
-    }
-
-    /// <summary>
-    /// Builds an <see cref="FabricUpdateOntologyDefinitionRequest"/> from an <see cref="Models.Ontology"/>.
-    /// </summary>
-    internal static FabricUpdateOntologyDefinitionRequest BuildUpdateRequest(Models.Ontology definition)
-    {
-        var fabricParts = new List<FabricOntologyDefinitionPart>();
-
-        // .platform
-        var platformObj = new { metadata = new { type = "Ontology", displayName = definition.DisplayName ?? string.Empty } };
-        fabricParts.Add(CreateFabricPart(".platform", JsonSerializer.Serialize(platformObj, OntologyJsonHelper.JsonOptions)));
-
-        // definition.json (empty)
-        fabricParts.Add(CreateFabricPart("definition.json", JsonSerializer.Serialize(new object(), OntologyJsonHelper.JsonOptions)));
-
-        // Entity types
-        foreach (EntityType entityType in definition.EntityTypes)
+        CopyDiagnostics(source.Diagnostics, options.Diagnostics, disableContentLogging: true);
+        foreach ((HttpPipelinePolicy policy, HttpPipelinePosition position) in source.CustomPolicies)
         {
-            string entityTypeIdStr = entityType.Id.ToString(CultureInfo.InvariantCulture);
-
-            fabricParts.Add(CreateFabricPart($"EntityTypes/{entityTypeIdStr}/definition.json", SerializeEntityTypeDefinition(entityType)));
-
-            foreach (DataBinding dataBinding in entityType.DataBindings)
-            {
-                if (dataBinding.Id is null)
-                {
-                    dataBinding.Id = Guid.NewGuid();
-                }
-                string dataBindingId = dataBinding.Id.Value.ToString("D");
-                fabricParts.Add(CreateFabricPart($"EntityTypes/{entityTypeIdStr}/DataBindings/{dataBindingId}.json", SerializeDataBinding(dataBinding)));
-            }
+            options.AddPolicy(policy, position);
         }
 
-        // Relationship types
-        foreach (RelationshipType relationshipType in definition.RelationshipTypes)
+        return HttpPipelineBuilder.Build(
+            options,
+            new HttpPipelinePolicy[] { new BearerTokenAuthenticationPolicy(credential, FabricScope) });
+    }
+
+    private static void CopyRetry(RetryOptions source, RetryOptions target)
+    {
+        target.Mode = source.Mode;
+        target.MaxRetries = source.MaxRetries;
+        target.Delay = source.Delay;
+        target.MaxDelay = source.MaxDelay;
+        target.NetworkTimeout = source.NetworkTimeout;
+    }
+
+    private static void CopyDiagnostics(
+        DiagnosticsOptions source,
+        DiagnosticsOptions target,
+        bool disableContentLogging)
+    {
+        target.IsLoggingEnabled = source.IsLoggingEnabled;
+        target.IsTelemetryEnabled = source.IsTelemetryEnabled;
+        target.IsDistributedTracingEnabled = source.IsDistributedTracingEnabled;
+        target.IsLoggingContentEnabled = disableContentLogging ? false : source.IsLoggingContentEnabled;
+        target.ApplicationId = source.ApplicationId;
+        target.LoggedHeaderNames.Clear();
+        foreach (string name in source.LoggedHeaderNames)
         {
-            string relationshipTypeIdStr = relationshipType.Id.ToString(CultureInfo.InvariantCulture);
-
-            fabricParts.Add(CreateFabricPart($"RelationshipTypes/{relationshipTypeIdStr}/definition.json", SerializeRelationshipTypeDefinition(relationshipType)));
-
-            foreach (RelationshipDataBinding relationshipDataBinding in relationshipType.DataBindings)
-            {
-                if (relationshipDataBinding.Id is null)
-                {
-                    relationshipDataBinding.Id = Guid.NewGuid();
-                }
-                string relationshipDataBindingId = relationshipDataBinding.Id.Value.ToString("D");
-                fabricParts.Add(CreateFabricPart($"RelationshipTypes/{relationshipTypeIdStr}/Contextualizations/{relationshipDataBindingId}.json", SerializeRelationshipDataBinding(relationshipDataBinding)));
-            }
+            target.LoggedHeaderNames.Add(name);
         }
 
-        var fabricDefinition = new FabricOntologyDefinition(fabricParts);
-        return new FabricUpdateOntologyDefinitionRequest(fabricDefinition);
-    }
-
-    private static FabricOntologyDefinitionPart CreateFabricPart(string path, string json)
-    {
-        string base64 = Convert.ToBase64String(Encoding.UTF8.GetBytes(json));
-        return new FabricOntologyDefinitionPart(path, base64, FabricPayloadType.InlineBase64);
-    }
-
-    /// <summary>
-    /// Deserializes Fabric SDK definition parts into an <see cref="Models.Ontology"/>.
-    /// </summary>
-    internal static Models.Ontology DeserializeFromFabricParts(IList<FabricOntologyDefinitionPart> fabricParts)
-    {
-        var definition = new Models.Ontology();
-
-        // Temporary dictionaries to build nested structure
-        var entityTypesById = new Dictionary<string, EntityType>();
-        var relationshipTypesById = new Dictionary<string, RelationshipType>();
-
-        foreach (FabricOntologyDefinitionPart part in fabricParts)
+        target.LoggedQueryParameters.Clear();
+        foreach (string parameter in source.LoggedQueryParameters)
         {
-            string path = part.Path;
-            string? payload = part.Payload;
-
-            if (string.IsNullOrEmpty(path) || string.IsNullOrEmpty(payload))
-            {
-                continue;
-            }
-
-            string json = DecodeBase64(payload!);
-
-            if (path == ".platform")
-            {
-                DeserializePlatform(json, definition);
-            }
-            else if (path.StartsWith("EntityTypes/", StringComparison.Ordinal) && path.EndsWith("/definition.json", StringComparison.Ordinal))
-            {
-                string entityTypeIdStr = ExtractIdFromPath(path, "EntityTypes/", "/definition.json");
-                EntityType entityType = DeserializeEntityType(json);
-                entityTypesById[entityTypeIdStr] = entityType;
-                definition.EntityTypes.Add(entityType);
-            }
-            else if (path.StartsWith("EntityTypes/", StringComparison.Ordinal) && path.IndexOf("/DataBindings/", StringComparison.Ordinal) >= 0)
-            {
-                string entityTypeIdStr = ExtractIdFromPath(path, "EntityTypes/", "/DataBindings/");
-                DataBinding dataBinding = DeserializeDataBinding(json);
-
-                if (entityTypesById.TryGetValue(entityTypeIdStr, out EntityType? ownerET))
-                {
-                    ownerET.DataBindings.Add(dataBinding);
-                }
-            }
-            else if (path.StartsWith("RelationshipTypes/", StringComparison.Ordinal) && path.EndsWith("/definition.json", StringComparison.Ordinal))
-            {
-                string relTypeIdStr = ExtractIdFromPath(path, "RelationshipTypes/", "/definition.json");
-                RelationshipType relType = DeserializeRelationshipType(json);
-                relationshipTypesById[relTypeIdStr] = relType;
-                definition.RelationshipTypes.Add(relType);
-            }
-            else if (path.StartsWith("RelationshipTypes/", StringComparison.Ordinal) && path.IndexOf("/Contextualizations/", StringComparison.Ordinal) >= 0)
-            {
-                string relTypeIdStr = ExtractIdFromPath(path, "RelationshipTypes/", "/Contextualizations/");
-                RelationshipDataBinding relDataBinding = DeserializeRelationshipDataBinding(json);
-
-                if (relationshipTypesById.TryGetValue(relTypeIdStr, out RelationshipType? ownerRT))
-                {
-                    ownerRT.DataBindings.Add(relDataBinding);
-                }
-            }
-        }
-
-        return definition;
-    }
-
-    private static void DeserializePlatform(string json, Models.Ontology definition)
-    {
-        using var doc = JsonDocument.Parse(json);
-        JsonElement root = doc.RootElement;
-
-        if (root.TryGetProperty("metadata", out JsonElement metadataElement))
-        {
-            if (metadataElement.TryGetProperty("displayName", out JsonElement displayNameElement))
-            {
-                definition.DisplayName = displayNameElement.GetString();
-            }
+            target.LoggedQueryParameters.Add(parameter);
         }
     }
 
-    private static EntityType DeserializeEntityType(string json)
+    private static Uri GetVersionedEndpoint(Uri endpoint)
     {
-        using var doc = JsonDocument.Parse(json);
-        JsonElement root = doc.RootElement;
-
-        var entityType = new EntityType();
-        entityType.RawJson = json;
-
-        if (root.TryGetProperty("id", out JsonElement idElement))
-        {
-            long? parsedId = OntologyJsonHelper.ParseBigIntId(idElement);
-            if (parsedId.HasValue)
-            {
-                entityType.Id = parsedId.Value;
-            }
-        }
-
-        if (root.TryGetProperty("name", out JsonElement nameElement))
-        {
-            entityType.Name = nameElement.GetString();
-        }
-
-        if (root.TryGetProperty("namespace", out JsonElement namespaceElement))
-        {
-            entityType.Namespace = namespaceElement.GetString() ?? "usertypes";
-        }
-
-        if (root.TryGetProperty("namespaceType", out JsonElement namespaceTypeElement))
-        {
-            entityType.NamespaceType = namespaceTypeElement.GetString() ?? "Custom";
-        }
-
-        if (root.TryGetProperty("visibility", out JsonElement visibilityElement))
-        {
-            entityType.Visibility = visibilityElement.GetString();
-        }
-
-        if (root.TryGetProperty("baseEntityTypeId", out JsonElement baseEntityTypeIdElement) && baseEntityTypeIdElement.ValueKind != JsonValueKind.Null)
-        {
-            entityType.BaseEntityTypeId = OntologyJsonHelper.ParseBigIntId(baseEntityTypeIdElement);
-        }
-
-        if (root.TryGetProperty("displayNamePropertyId", out JsonElement displayNamePropertyIdElement))
-        {
-            entityType.DisplayNamePropertyId = OntologyJsonHelper.ParseBigIntId(displayNamePropertyIdElement);
-        }
-
-        if (root.TryGetProperty("entityIdParts", out JsonElement entityIdPartsElement))
-        {
-            foreach (JsonElement part in entityIdPartsElement.EnumerateArray())
-            {
-                long? val = OntologyJsonHelper.ParseBigIntId(part);
-                if (val.HasValue)
-                {
-                    entityType.EntityIdParts.Add(val.Value);
-                }
-            }
-        }
-
-        if (root.TryGetProperty("properties", out JsonElement propertiesElement))
-        {
-            foreach (JsonElement propertyElement in propertiesElement.EnumerateArray())
-            {
-                entityType.Properties.Add(DeserializeEntityTypeProperty(propertyElement));
-            }
-        }
-
-        if (root.TryGetProperty("timeseriesProperties", out JsonElement timeseriesPropertiesElement))
-        {
-            foreach (JsonElement propertyElement in timeseriesPropertiesElement.EnumerateArray())
-            {
-                entityType.TimeSeriesProperties.Add(DeserializeEntityTypeProperty(propertyElement));
-            }
-        }
-
-        return entityType;
+        return new Uri(endpoint.ToString().TrimEnd('/') + "/" + FabricApiVersion);
     }
 
-    private static EntityTypeProperty DeserializeEntityTypeProperty(JsonElement element)
+    private Uri BuildDefinitionUri(Guid workspaceId, Guid ontologyId, bool expand)
     {
-        var prop = new EntityTypeProperty();
-        prop.RawJson = element.GetRawText();
-
-        if (element.TryGetProperty("id", out JsonElement idElement))
-        {
-            long? parsedId = OntologyJsonHelper.ParseBigIntId(idElement);
-            if (parsedId.HasValue)
-            {
-                prop.Id = parsedId.Value;
-            }
-        }
-
-        if (element.TryGetProperty("name", out JsonElement nameElement))
-        {
-            prop.Name = nameElement.GetString();
-        }
-
-        if (element.TryGetProperty("valueType", out JsonElement valueTypeElement))
-        {
-            string? valueType = valueTypeElement.GetString();
-            if (valueType != null)
-            {
-                prop.ValueType = new PropertyValueType(valueType);
-            }
-        }
-
-        if (element.TryGetProperty("redefines", out JsonElement redefinesElement) && redefinesElement.ValueKind != JsonValueKind.Null)
-        {
-            long? redefinesId = OntologyJsonHelper.ParseBigIntId(redefinesElement);
-            if (redefinesId.HasValue)
-            {
-                prop.Redefines = redefinesId.Value;
-            }
-        }
-
-        if (element.TryGetProperty("baseTypeNamespaceType", out JsonElement baseTypeNamespaceTypeElement) && baseTypeNamespaceTypeElement.ValueKind != JsonValueKind.Null)
-        {
-            prop.BaseTypeNamespaceType = baseTypeNamespaceTypeElement.GetString();
-        }
-
-        return prop;
+        string route = string.Format(
+            System.Globalization.CultureInfo.InvariantCulture,
+            "{0}/{1}/workspaces/{2:D}/ontologies/{3:D}/{4}",
+            _endpoint.ToString().TrimEnd('/'),
+            FabricApiVersion,
+            workspaceId,
+            ontologyId,
+            DefinitionRouteSegment);
+        return new Uri(expand ? route + "?expand=true" : route);
     }
 
-    private static DataBinding DeserializeDataBinding(string json)
+    private Uri BuildListUri(Guid workspaceId, string? continuationToken)
     {
-        using var doc = JsonDocument.Parse(json);
-        JsonElement root = doc.RootElement;
-
-        var binding = new DataBinding();
-        binding.RawJson = json;
-
-        if (root.TryGetProperty("id", out JsonElement idElement))
-        {
-            string? idStr = idElement.GetString();
-            if (idStr != null && Guid.TryParse(idStr, out Guid guid))
-            {
-                binding.Id = guid;
-            }
-        }
-
-        if (root.TryGetProperty("dataBindingConfiguration", out JsonElement dataBindingConfigElement))
-        {
-            binding.ConfigRawJson = dataBindingConfigElement.GetRawText();
-
-            if (dataBindingConfigElement.TryGetProperty("dataBindingType", out JsonElement dataBindingTypeElement))
-            {
-                string? dataBindingType = dataBindingTypeElement.GetString();
-                if (dataBindingType != null)
-                {
-                    binding.DataBindingType = new DataBindingType(dataBindingType);
-                }
-            }
-
-            if (dataBindingConfigElement.TryGetProperty("timestampColumnName", out JsonElement timestampColumnNameElement))
-            {
-                binding.TimestampColumnName = timestampColumnNameElement.GetString();
-            }
-
-            if (dataBindingConfigElement.TryGetProperty("propertyBindings", out JsonElement propertyBindingsElement))
-            {
-                foreach (JsonElement propertyBindingElement in propertyBindingsElement.EnumerateArray())
-                {
-                    binding.PropertyBindings.Add(DeserializePropertyBinding(propertyBindingElement));
-                }
-            }
-
-            if (dataBindingConfigElement.TryGetProperty("sourceTableProperties", out JsonElement sourceTablePropertiesElement))
-            {
-                binding.SourceTableProperties = DeserializeDataSourceProperties(sourceTablePropertiesElement);
-            }
-        }
-
-        return binding;
+        string route = string.Format(
+            System.Globalization.CultureInfo.InvariantCulture,
+            "{0}/{1}/workspaces/{2:D}/ontologies",
+            _endpoint.ToString().TrimEnd('/'),
+            FabricApiVersion,
+            workspaceId);
+        return new Uri(
+            continuationToken is null
+                ? route
+                : route + "?continuationToken=" + Uri.EscapeDataString(continuationToken));
     }
 
-    private static RelationshipType DeserializeRelationshipType(string json)
+    private Response SendGet(Uri uri, CancellationToken cancellationToken)
     {
-        using var doc = JsonDocument.Parse(json);
-        JsonElement root = doc.RootElement;
-
-        var relType = new RelationshipType();
-        relType.RawJson = json;
-
-        if (root.TryGetProperty("id", out JsonElement idElement))
-        {
-            long? parsedId = OntologyJsonHelper.ParseBigIntId(idElement);
-            if (parsedId.HasValue)
-            {
-                relType.Id = parsedId.Value;
-            }
-        }
-
-        if (root.TryGetProperty("name", out JsonElement nameElement))
-        {
-            relType.Name = nameElement.GetString();
-        }
-
-        if (root.TryGetProperty("namespace", out JsonElement namespaceElement))
-        {
-            relType.Namespace = namespaceElement.GetString() ?? "usertypes";
-        }
-
-        if (root.TryGetProperty("namespaceType", out JsonElement namespaceTypeElement))
-        {
-            relType.NamespaceType = namespaceTypeElement.GetString() ?? "Custom";
-        }
-
-        if (root.TryGetProperty("source", out JsonElement sourceEndpointElement) && sourceEndpointElement.ValueKind == JsonValueKind.Object)
-        {
-            relType.SourceRawJson = sourceEndpointElement.GetRawText();
-            if (sourceEndpointElement.TryGetProperty("entityTypeId", out JsonElement entityTypeIdElement))
-            {
-                relType.SourceEntityTypeId = OntologyJsonHelper.ParseBigIntId(entityTypeIdElement);
-            }
-        }
-
-        if (root.TryGetProperty("target", out JsonElement targetEndpointElement) && targetEndpointElement.ValueKind == JsonValueKind.Object)
-        {
-            relType.TargetRawJson = targetEndpointElement.GetRawText();
-            if (targetEndpointElement.TryGetProperty("entityTypeId", out JsonElement targetEntityTypeIdElement))
-            {
-                relType.TargetEntityTypeId = OntologyJsonHelper.ParseBigIntId(targetEntityTypeIdElement);
-            }
-        }
-
-        return relType;
+        HttpMessage message = CreateMessage(_getPipeline, RequestMethod.Get, uri, content: null);
+        _getPipeline.Send(message, cancellationToken);
+        ThrowIfError(message.Response);
+        return message.Response;
     }
 
-    private static RelationshipDataBinding DeserializeRelationshipDataBinding(string json)
+    private async Task<Response> SendGetAsync(Uri uri, CancellationToken cancellationToken)
     {
-        using var doc = JsonDocument.Parse(json);
-        JsonElement root = doc.RootElement;
-
-        var binding = new RelationshipDataBinding();
-        binding.RawJson = json;
-
-        if (root.TryGetProperty("id", out JsonElement idElement))
-        {
-            string? idStr = idElement.GetString();
-            if (idStr != null && Guid.TryParse(idStr, out Guid guid))
-            {
-                binding.Id = guid;
-            }
-        }
-
-        if (root.TryGetProperty("dataBindingTable", out JsonElement dataBindingTableElement))
-        {
-            binding.DataSource = DeserializeLakehouseTableProperties(dataBindingTableElement);
-        }
-
-        if (root.TryGetProperty("sourceKeyRefBindings", out JsonElement sourceKeyRefBindingsElement))
-        {
-            foreach (JsonElement propertyBindingElement in sourceKeyRefBindingsElement.EnumerateArray())
-            {
-                binding.SourceKeyBindings.Add(DeserializePropertyBinding(propertyBindingElement));
-            }
-        }
-
-        if (root.TryGetProperty("targetKeyRefBindings", out JsonElement targetKeyRefBindingsElement))
-        {
-            foreach (JsonElement propertyBindingElement in targetKeyRefBindingsElement.EnumerateArray())
-            {
-                binding.TargetKeyBindings.Add(DeserializePropertyBinding(propertyBindingElement));
-            }
-        }
-
-        return binding;
+        HttpMessage message = CreateMessage(_getPipeline, RequestMethod.Get, uri, content: null);
+        await _getPipeline.SendAsync(message, cancellationToken).ConfigureAwait(false);
+        ThrowIfError(message.Response);
+        return message.Response;
     }
 
-    private static PropertyBinding DeserializePropertyBinding(JsonElement element)
+    private Response SendPost(Uri uri, string json, CancellationToken cancellationToken)
     {
-        var pb = new PropertyBinding();
-        pb.RawJson = element.GetRawText();
-
-        if (element.TryGetProperty("sourceColumnName", out JsonElement sourceColumnNameElement))
-        {
-            pb.SourceColumnName = sourceColumnNameElement.GetString();
-        }
-
-        if (element.TryGetProperty("targetPropertyId", out JsonElement targetPropertyIdElement))
-        {
-            pb.TargetPropertyId = targetPropertyIdElement.GetString();
-        }
-
-        return pb;
+        HttpMessage message = CreateMessage(_postPipeline, RequestMethod.Post, uri, json);
+        _postPipeline.Send(message, cancellationToken);
+        ThrowIfError(message.Response);
+        return message.Response;
     }
 
-    private static DataSourceProperties DeserializeDataSourceProperties(JsonElement element)
+    private async Task<Response> SendPostAsync(Uri uri, string json, CancellationToken cancellationToken)
     {
-        string? sourceType = null;
-        if (element.TryGetProperty("sourceType", out JsonElement sourceTypeElement))
-        {
-            sourceType = sourceTypeElement.GetString();
-        }
-
-        if (sourceType == "KustoTable")
-        {
-            return DeserializeEventhouseTableProperties(element);
-        }
-
-        // Default to Lakehouse
-        return DeserializeLakehouseTableProperties(element);
+        HttpMessage message = CreateMessage(_postPipeline, RequestMethod.Post, uri, json);
+        await _postPipeline.SendAsync(message, cancellationToken).ConfigureAwait(false);
+        ThrowIfError(message.Response);
+        return message.Response;
     }
 
-    private static LakehouseTableProperties DeserializeLakehouseTableProperties(JsonElement element)
+    private static HttpMessage CreateMessage(HttpPipeline pipeline, RequestMethod method, Uri uri, string? content)
     {
-        var props = new LakehouseTableProperties();
-        props.RawJson = element.GetRawText();
-
-        if (element.TryGetProperty("workspaceId", out JsonElement workspaceIdElement))
+        HttpMessage message = pipeline.CreateMessage();
+        message.Request.Method = method;
+        message.Request.Uri.Reset(uri);
+        if (content is not null)
         {
-            string? workspaceIdStr = workspaceIdElement.GetString();
-            if (workspaceIdStr != null && Guid.TryParse(workspaceIdStr, out Guid parsedGuid))
-            {
-                props.WorkspaceId = parsedGuid;
-            }
+            message.Request.Headers.SetValue("Content-Type", "application/json");
+            message.Request.Content = RequestContent.Create(content);
         }
 
-        if (element.TryGetProperty("itemId", out JsonElement itemIdElement))
-        {
-            string? itemIdStr = itemIdElement.GetString();
-            if (itemIdStr != null && Guid.TryParse(itemIdStr, out Guid parsedGuid))
-            {
-                props.ItemId = parsedGuid;
-            }
-        }
-
-        if (element.TryGetProperty("sourceTableName", out JsonElement sourceTableNameElement))
-        {
-            props.SourceTableName = sourceTableNameElement.GetString();
-        }
-
-        if (element.TryGetProperty("sourceSchema", out JsonElement sourceSchemaElement))
-        {
-            props.SourceSchema = sourceSchemaElement.GetString();
-        }
-
-        return props;
+        return message;
     }
 
-    private static EventhouseTableProperties DeserializeEventhouseTableProperties(JsonElement element)
+    private static OntologyModel DeserializeResponse(Response response)
     {
-        var props = new EventhouseTableProperties();
-        props.RawJson = element.GetRawText();
-
-        if (element.TryGetProperty("workspaceId", out JsonElement workspaceIdElement))
+        if (response.ContentStream is null)
         {
-            string? workspaceIdStr = workspaceIdElement.GetString();
-            if (workspaceIdStr != null && Guid.TryParse(workspaceIdStr, out Guid parsedGuid))
-            {
-                props.WorkspaceId = parsedGuid;
-            }
+            throw new JsonException("The service response did not contain an ontology definition.");
         }
 
-        if (element.TryGetProperty("itemId", out JsonElement itemIdElement))
-        {
-            string? itemIdStr = itemIdElement.GetString();
-            if (itemIdStr != null && Guid.TryParse(itemIdStr, out Guid parsedGuid))
-            {
-                props.ItemId = parsedGuid;
-            }
-        }
-
-        if (element.TryGetProperty("sourceTableName", out JsonElement sourceTableNameElement))
-        {
-            props.SourceTableName = sourceTableNameElement.GetString();
-        }
-
-        if (element.TryGetProperty("clusterUri", out JsonElement clusterUriElement))
-        {
-            props.ClusterUri = clusterUriElement.GetString();
-        }
-
-        if (element.TryGetProperty("databaseName", out JsonElement databaseNameElement))
-        {
-            props.DatabaseName = databaseNameElement.GetString();
-        }
-
-        return props;
+        return OntologyModelSerializer.Deserialize(response.ContentStream);
     }
 
-    // ─── Serialization helpers ────────────────────────────────────────────
-
-    private static string SerializeEntityTypeDefinition(EntityType entityType)
+    internal static void ThrowIfError(Response response)
     {
-        JsonElement properties = OntologyJsonHelper.BuildJsonArray(entityType.Properties, SerializeEntityTypeProperty);
-        JsonElement timeseriesProperties = OntologyJsonHelper.BuildJsonArray(entityType.TimeSeriesProperties, SerializeEntityTypeProperty);
-
-        var entityIdParts = new List<string>();
-        foreach (long id in entityType.EntityIdParts)
+        if (response.Status < 200 || response.Status >= 300)
         {
-            entityIdParts.Add(id.ToString(CultureInfo.InvariantCulture));
-        }
-
-        var knownModel = new
-        {
-            id = entityType.Id.ToString(CultureInfo.InvariantCulture),
-            @namespace = entityType.Namespace,
-            baseEntityTypeId = entityType.BaseEntityTypeId?.ToString(CultureInfo.InvariantCulture),
-            name = entityType.Name,
-            entityIdParts,
-            displayNamePropertyId = entityType.DisplayNamePropertyId?.ToString(CultureInfo.InvariantCulture),
-            namespaceType = entityType.NamespaceType,
-            visibility = entityType.Visibility,
-            properties,
-            timeseriesProperties
-        };
-
-        return OntologyJsonHelper.MergeWithRaw(knownModel, entityType.RawJson);
-    }
-
-    private static string SerializeEntityTypeProperty(EntityTypeProperty prop)
-    {
-        var knownModel = new
-        {
-            id = prop.Id.ToString(CultureInfo.InvariantCulture),
-            name = prop.Name,
-            redefines = prop.Redefines?.ToString(CultureInfo.InvariantCulture),
-            baseTypeNamespaceType = prop.BaseTypeNamespaceType,
-            valueType = prop.ValueType?.ToString()
-        };
-
-        return OntologyJsonHelper.MergeWithRaw(knownModel, prop.RawJson);
-    }
-
-    private static string SerializeDataBinding(DataBinding dataBinding)
-    {
-        JsonElement propertyBindings = OntologyJsonHelper.BuildJsonArray(dataBinding.PropertyBindings, SerializePropertyBinding);
-
-        object? sourceTablePropertiesEl = null;
-        if (dataBinding.SourceTableProperties != null)
-        {
-            using var stpDoc = JsonDocument.Parse(SerializeDataSourceProperties(dataBinding.SourceTableProperties));
-            sourceTablePropertiesEl = stpDoc.RootElement.Clone();
-        }
-
-        var configKnownModel = new
-        {
-            dataBindingType = dataBinding.DataBindingType?.ToString(),
-            timestampColumnName = dataBinding.TimestampColumnName,
-            propertyBindings,
-            sourceTableProperties = sourceTablePropertiesEl
-        };
-
-        JsonElement configElement;
-        using (var configDoc = JsonDocument.Parse(OntologyJsonHelper.MergeWithRaw(configKnownModel, dataBinding.ConfigRawJson)))
-        {
-            configElement = configDoc.RootElement.Clone();
-        }
-
-        var knownModel = new
-        {
-            id = dataBinding.Id?.ToString("D"),
-            dataBindingConfiguration = configElement
-        };
-
-        return OntologyJsonHelper.MergeWithRaw(knownModel, dataBinding.RawJson);
-    }
-
-    private static string SerializePropertyBinding(PropertyBinding propertyBinding)
-    {
-        var knownModel = new
-        {
-            sourceColumnName = propertyBinding.SourceColumnName,
-            targetPropertyId = propertyBinding.TargetPropertyId
-        };
-
-        return OntologyJsonHelper.MergeWithRaw(knownModel, propertyBinding.RawJson);
-    }
-
-    private static string SerializeDataSourceProperties(DataSourceProperties props)
-    {
-        switch (props)
-        {
-            case EventhouseTableProperties eventhouseTableProperties:
-                var eventhouseModel = new
-                {
-                    sourceType = eventhouseTableProperties.SourceType,
-                    workspaceId = eventhouseTableProperties.WorkspaceId?.ToString("D"),
-                    itemId = eventhouseTableProperties.ItemId?.ToString("D"),
-                    clusterUri = eventhouseTableProperties.ClusterUri,
-                    databaseName = eventhouseTableProperties.DatabaseName,
-                    sourceTableName = eventhouseTableProperties.SourceTableName
-                };
-                return OntologyJsonHelper.MergeWithRaw(eventhouseModel, props.RawJson);
-
-            case LakehouseTableProperties lakehouseTableProperties:
-                var lakehouseModel = new
-                {
-                    sourceType = lakehouseTableProperties.SourceType,
-                    workspaceId = lakehouseTableProperties.WorkspaceId?.ToString("D"),
-                    itemId = lakehouseTableProperties.ItemId?.ToString("D"),
-                    sourceTableName = lakehouseTableProperties.SourceTableName,
-                    sourceSchema = lakehouseTableProperties.SourceSchema
-                };
-                return OntologyJsonHelper.MergeWithRaw(lakehouseModel, props.RawJson);
-
-            default:
-                throw new NotSupportedException($"Unsupported data source properties type: {props.GetType().FullName}");
+            throw new RequestFailedException(response);
         }
     }
 
-    private static string SerializeRelationshipTypeDefinition(RelationshipType relationshipType)
+    private static OntologyItem ToOntologyItem(FabricOntology ontology)
     {
-        JsonElement sourceElement;
-        using (var sourceDoc = JsonDocument.Parse(OntologyJsonHelper.MergeWithRaw(
-            new { entityTypeId = relationshipType.SourceEntityTypeId?.ToString(CultureInfo.InvariantCulture) },
-            relationshipType.SourceRawJson)))
+        return new OntologyItem
         {
-            sourceElement = sourceDoc.RootElement.Clone();
-        }
-
-        JsonElement targetElement;
-        using (var targetDoc = JsonDocument.Parse(OntologyJsonHelper.MergeWithRaw(
-            new { entityTypeId = relationshipType.TargetEntityTypeId?.ToString(CultureInfo.InvariantCulture) },
-            relationshipType.TargetRawJson)))
-        {
-            targetElement = targetDoc.RootElement.Clone();
-        }
-
-        var knownModel = new
-        {
-            @namespace = relationshipType.Namespace,
-            id = relationshipType.Id.ToString(CultureInfo.InvariantCulture),
-            name = relationshipType.Name,
-            namespaceType = relationshipType.NamespaceType,
-            source = sourceElement,
-            target = targetElement
-        };
-
-        return OntologyJsonHelper.MergeWithRaw(knownModel, relationshipType.RawJson);
-    }
-
-    private static string SerializeRelationshipDataBinding(RelationshipDataBinding relationshipDataBinding)
-    {
-        JsonElement sourceKeyRefBindings = OntologyJsonHelper.BuildJsonArray(relationshipDataBinding.SourceKeyBindings, SerializePropertyBinding);
-        JsonElement targetKeyRefBindings = OntologyJsonHelper.BuildJsonArray(relationshipDataBinding.TargetKeyBindings, SerializePropertyBinding);
-
-        object? dataBindingTableElement = null;
-        if (relationshipDataBinding.DataSource != null)
-        {
-            var lakehouseModel = new
-            {
-                workspaceId = relationshipDataBinding.DataSource.WorkspaceId?.ToString("D"),
-                itemId = relationshipDataBinding.DataSource.ItemId?.ToString("D"),
-                sourceTableName = relationshipDataBinding.DataSource.SourceTableName,
-                sourceSchema = relationshipDataBinding.DataSource.SourceSchema,
-                sourceType = relationshipDataBinding.DataSource.SourceType
-            };
-            using var tableDoc = JsonDocument.Parse(OntologyJsonHelper.MergeWithRaw(lakehouseModel, relationshipDataBinding.DataSource.RawJson));
-            dataBindingTableElement = tableDoc.RootElement.Clone();
-        }
-
-        var knownModel = new
-        {
-            id = relationshipDataBinding.Id?.ToString("D"),
-            dataBindingTable = dataBindingTableElement,
-            sourceKeyRefBindings,
-            targetKeyRefBindings
-        };
-
-        return OntologyJsonHelper.MergeWithRaw(knownModel, relationshipDataBinding.RawJson);
-    }
-
-    // ─── Helpers ──────────────────────────────────────────────────────────────
-
-    private static OntologyReference ToOntologyReference(FabricOntology ontology)
-    {
-        return new OntologyReference
-        {
-            Id = ontology.Id?.ToString("D"),
+            Id = ontology.Id ?? throw new JsonException("The ontology item response did not contain an id."),
+            WorkspaceId = ontology.WorkspaceId
+                ?? throw new JsonException("The ontology item response did not contain a workspaceId."),
+            FolderId = ontology.FolderId,
             DisplayName = ontology.DisplayName,
-            Description = ontology.Description,
-            WorkspaceId = ontology.WorkspaceId?.ToString("D"),
-            FolderId = ontology.FolderId?.ToString("D")
+            Description = ontology.Description
         };
     }
 
-    private static string DecodeBase64(string base64)
+    private static OntologyItem ToOntologyItem(JsonObject ontology)
     {
-        byte[] bytes = Convert.FromBase64String(base64);
-        return Encoding.UTF8.GetString(bytes);
-    }
-
-    private static string ExtractIdFromPath(string path, string prefix, string suffix)
-    {
-        int start = prefix.Length;
-        int end = path.IndexOf(suffix, start, StringComparison.Ordinal);
-        return end >= 0 ? path.Substring(start, end - start) : string.Empty;
-    }
-
-    private static void ValidateRequiredParameter(string value, string paramName)
-    {
-        if (string.IsNullOrEmpty(value))
+        return new OntologyItem
         {
-            throw new ArgumentNullException(paramName);
+            Id = GetRequiredGuid(ontology, "id"),
+            WorkspaceId = GetRequiredGuid(ontology, "workspaceId"),
+            FolderId = GetOptionalGuid(ontology, "folderId"),
+            DisplayName = GetOptionalString(ontology, "displayName"),
+            Description = GetOptionalString(ontology, "description")
+        };
+    }
+
+    private static OntologyItemPage ReadOntologyItemPage(Response response)
+    {
+        if (response.ContentStream is null)
+        {
+            throw new JsonException("The ontology list response did not contain JSON.");
         }
+
+        JsonNode? root = JsonNode.Parse(response.ContentStream);
+        if (root is not JsonObject rootObject || rootObject["value"] is not JsonArray value)
+        {
+            throw new JsonException("The ontology list response did not contain a value array.");
+        }
+
+        IReadOnlyList<OntologyItem> items = value
+            .OfType<JsonObject>()
+            .Select(ToOntologyItem)
+            .ToArray();
+        return new OntologyItemPage(
+            items,
+            GetOptionalString(rootObject, "continuationToken"),
+            GetOptionalString(rootObject, "continuationUri"));
+    }
+
+    private static Guid GetRequiredGuid(JsonObject value, string propertyName)
+    {
+        string? text = GetOptionalString(value, propertyName);
+        return Guid.TryParse(text, out Guid result)
+            ? result
+            : throw new JsonException("The ontology item response did not contain a valid " + propertyName + ".");
+    }
+
+    private static Guid? GetOptionalGuid(JsonObject value, string propertyName)
+    {
+        string? text = GetOptionalString(value, propertyName);
+        return Guid.TryParse(text, out Guid result) ? result : null;
+    }
+
+    private static string? GetOptionalString(JsonObject value, string propertyName)
+    {
+        return value[propertyName] is JsonValue property
+            && property.TryGetValue(out string? result)
+            ? result
+            : null;
+    }
+
+    private sealed class OntologyItemPageable : Pageable<OntologyItem>
+    {
+        private readonly OntologyClient _client;
+        private readonly Guid _workspaceId;
+        private readonly CancellationToken _cancellationToken;
+
+        internal OntologyItemPageable(
+            OntologyClient client,
+            Guid workspaceId,
+            CancellationToken cancellationToken)
+        {
+            _client = client;
+            _workspaceId = workspaceId;
+            _cancellationToken = cancellationToken;
+        }
+
+        public override IEnumerable<Page<OntologyItem>> AsPages(
+            string? continuationToken = null,
+            int? pageSizeHint = null)
+        {
+            Uri uri = _client.BuildListUri(_workspaceId, continuationToken);
+            while (true)
+            {
+                Response response = _client.SendGet(uri, _cancellationToken);
+                OntologyItemPage page = ReadOntologyItemPage(response);
+                yield return Page<OntologyItem>.FromValues(page.Values, page.ContinuationToken, response);
+                if (page.ContinuationToken is null)
+                {
+                    yield break;
+                }
+
+                uri = page.ContinuationUri is not null
+                    ? new Uri(page.ContinuationUri, UriKind.Absolute)
+                    : _client.BuildListUri(_workspaceId, page.ContinuationToken);
+            }
+        }
+    }
+
+    private sealed class OntologyItemAsyncPageable : AsyncPageable<OntologyItem>
+    {
+        private readonly OntologyClient _client;
+        private readonly Guid _workspaceId;
+
+        internal OntologyItemAsyncPageable(
+            OntologyClient client,
+            Guid workspaceId,
+            CancellationToken cancellationToken)
+            : base(cancellationToken)
+        {
+            _client = client;
+            _workspaceId = workspaceId;
+        }
+
+        public override async IAsyncEnumerable<Page<OntologyItem>> AsPages(
+            string? continuationToken = null,
+            int? pageSizeHint = null)
+        {
+            Uri uri = _client.BuildListUri(_workspaceId, continuationToken);
+            while (true)
+            {
+                Response response = await _client.SendGetAsync(uri, CancellationToken).ConfigureAwait(false);
+                OntologyItemPage page = ReadOntologyItemPage(response);
+                yield return Page<OntologyItem>.FromValues(page.Values, page.ContinuationToken, response);
+                if (page.ContinuationToken is null)
+                {
+                    yield break;
+                }
+
+                uri = page.ContinuationUri is not null
+                    ? new Uri(page.ContinuationUri, UriKind.Absolute)
+                    : _client.BuildListUri(_workspaceId, page.ContinuationToken);
+            }
+        }
+    }
+
+    private sealed class OntologyItemPage
+    {
+        internal OntologyItemPage(
+            IReadOnlyList<OntologyItem> values,
+            string? continuationToken,
+            string? continuationUri)
+        {
+            Values = values;
+            ContinuationToken = continuationToken;
+            ContinuationUri = continuationUri;
+        }
+
+        internal IReadOnlyList<OntologyItem> Values { get; }
+
+        internal string? ContinuationToken { get; }
+
+        internal string? ContinuationUri { get; }
     }
 }

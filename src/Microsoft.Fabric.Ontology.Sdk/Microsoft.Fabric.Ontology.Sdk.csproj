@@ -4,7 +4,7 @@
     <TargetFramework>netstandard2.0</TargetFramework>
     <RootNamespace>Microsoft.Fabric.Ontology.Sdk</RootNamespace>
     <AssemblyName>Microsoft.Fabric.Ontology.Sdk</AssemblyName>
-    <Description>Client library for managing ontology definitions in Microsoft Fabric. Provides strongly-typed C# objects for entity types, relationship types, and bindings with a mutable in-memory editing model.</Description>
+    <Description>Client library for managing Microsoft Fabric ontology items and editing TMSL++ definitions through a lossless, JSON-backed object model.</Description>
   </PropertyGroup>
 
   <ItemGroup Condition="'$(SignAssembly)' != 'true'">
