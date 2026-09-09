@@ -1,8 +1,4 @@
-# Sample 1: Hello World Async
-
-This sample performs the same core workflow as the synchronous sample, but uses the asynchronous client APIs.
-
-## Code
+# Sample 1: asynchronous lifecycle
 
 ```csharp
 using Azure;
@@ -10,56 +6,25 @@ using Azure.Identity;
 using Microsoft.Fabric.Ontology.Sdk;
 using Microsoft.Fabric.Ontology.Sdk.Models;
 
-var workspaceId = "11111111-1111-1111-1111-111111111111";
+Guid workspaceId = Guid.Parse("<workspace-id>");
+var client = new OntologyClient(
+    new Uri("https://api.fabric.microsoft.com"),
+    new DefaultAzureCredential());
 
-var credential = new DefaultAzureCredential();
-var client = new OntologyClient(new Uri("https://api.fabric.microsoft.com"), credential);
-
-IReadOnlyList<OntologyReference> existing = await client.ListOntologiesAsync(workspaceId);
-Console.WriteLine($"Found {existing.Count} ontology items.");
-
-Response<OntologyReference> created = await client.CreateOntologyAsync(
+Response<OntologyItem> created = await client.CreateOntologyAsync(
     workspaceId,
-    "OperationsOntologyAsync",
-    new CreateOntologyOptions
-    {
-        Description = "Ontology created from the async hello-world sample."
-    });
+    "Operations ontology");
 
-Response<Ontology> ontologyResponse = await client.GetOntologyAsync(workspaceId, created.Value.Id!);
-Ontology ontology = ontologyResponse.Value;
+OntologyModel model = (
+    await client.GetOntologyModelAsync(workspaceId, created.Value.Id)).Value;
+model.Description = "Equipment and operating sites";
 
-var sensorId = new EntityTypeProperty
-{
-    Name = "SensorId",
-    ValueType = PropertyValueType.String
-};
+Operation<OntologyModel> update = await client.UpdateOntologyModelAsync(
+    WaitUntil.Completed,
+    workspaceId,
+    created.Value.Id,
+    model);
 
-var sensorName = new EntityTypeProperty
-{
-    Name = "SensorName",
-    ValueType = PropertyValueType.String
-};
-
-var sensor = new EntityType
-{
-    Name = "Sensor",
-    DisplayNamePropertyId = sensorName.Id
-};
-
-sensor.AddProperty(sensorId);
-sensor.AddProperty(sensorName);
-sensor.SetEntityKey(sensorId.Id);
-
-ontology.AddEntityType(sensor);
-
-await client.UpdateOntologyAsync(workspaceId, ontology);
-
-Console.WriteLine($"Updated ontology {ontology.DisplayName} ({ontology.Id}).");
+Console.WriteLine(update.Value.Description);
+await client.DeleteOntologyAsync(workspaceId, created.Value.Id);
 ```
-
-## What To Notice
-
-- The async methods follow the same shape as the sync methods, including the `Response<T>` return types.
-- The overload `UpdateOntologyAsync(workspaceId, ontology)` uses `ontology.Id` automatically.
-- This pattern works well when you load the ontology, apply multiple mutations, and persist once.
