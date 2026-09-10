@@ -1,6 +1,7 @@
 // Copyright (c) Microsoft Corporation. All rights reserved.
 // Licensed under the MIT License.
 
+using System.Text;
 using System.Text.Json;
 using System.Text.Json.Nodes;
 using Microsoft.Fabric.Ontology.Sdk.Models;
@@ -262,6 +263,432 @@ public class OntologyModelSerializerTests
         Assert.That(names, Has.None.Contains("AnalysisServices").IgnoreCase);
         Assert.That(names, Has.None.Contains("TOM").IgnoreCase);
         Assert.That(names, Has.None.Contains("TMDL").IgnoreCase);
+    }
+
+    [Test]
+    public void QualifiedName_Encodes_And_Decodes_Canonical_Wire_Names()
+    {
+        var name = new OntologyQualifiedName("ops#west%", "Rate# Plan%/Δ");
+
+        string wireName = name.ToString();
+        OntologyQualifiedName parsed = OntologyQualifiedName.Parse(wireName);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(wireName, Is.EqualTo("ops%23west%25#Rate%23 Plan%25/Δ"));
+            Assert.That(parsed, Is.EqualTo(name));
+            Assert.That(parsed.GetHashCode(), Is.EqualTo(name.GetHashCode()));
+            Assert.That(
+                new OntologyQualifiedName("default", "Rate#Plan%").ToString(),
+                Is.EqualTo("Rate%23Plan%25"));
+            Assert.That(OntologyQualifiedName.Parse("%2523").DisplayName, Is.EqualTo("%23"));
+        });
+    }
+
+    [TestCase("")]
+    [TestCase("a#b#c")]
+    [TestCase("50% off")]
+    [TestCase("%2")]
+    [TestCase("name%")]
+    [TestCase("name%2f")]
+    [TestCase("#name")]
+    [TestCase("namespace#")]
+    public void QualifiedName_Rejects_Noncanonical_Wire_Names(string value)
+    {
+        Assert.Multiple(() =>
+        {
+            Assert.That(OntologyQualifiedName.TryParse(value, out _), Is.False);
+            Assert.Throws<FormatException>(() => OntologyQualifiedName.Parse(value));
+        });
+    }
+
+    [Test]
+    public void Empty_QualifiedName_Has_No_Wire_Representation()
+    {
+        OntologyQualifiedName value = default;
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(value.IsEmpty, Is.True);
+            Assert.Throws<InvalidOperationException>(() => value.ToString());
+            Assert.Throws<ArgumentException>(() => new OntologyQualifiedName("", "Name"));
+            Assert.Throws<ArgumentException>(() => new OntologyQualifiedName("default", ""));
+        });
+    }
+
+    [Test]
+    public void QualifiedName_Projection_Prefers_Explicit_Fields_And_Synchronizes_On_Set()
+    {
+        const string json = """
+            {
+              "model": {
+                "entities": [
+                  {
+                    "name": "wire#Entity",
+                    "namespace": "explicit",
+                    "displayName": "Entity Display",
+                    "properties": [{ "name": "wire%23Property" }]
+                  }
+                ],
+                "entityRelationships": [
+                  {
+                    "name": "wire#Relationship",
+                    "namespace": "explicit",
+                    "displayName": "Relationship Display"
+                  }
+                ]
+              }
+            }
+            """;
+        OntologyModel model = OntologyModelSerializer.Deserialize(json);
+        OntologyEntity entity = model.Entities[0];
+        OntologyEntityProperty property = entity.Properties[0];
+        OntologyEntityRelationship relationship = model.EntityRelationships[0];
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(
+                entity.QualifiedName,
+                Is.EqualTo(new OntologyQualifiedName("explicit", "Entity Display")));
+            Assert.That(
+                property.QualifiedName,
+                Is.EqualTo(new OntologyQualifiedName("default", "wire#Property")));
+            Assert.That(
+                relationship.QualifiedName,
+                Is.EqualTo(new OntologyQualifiedName("explicit", "Relationship Display")));
+        });
+
+        property.QualifiedName = new OntologyQualifiedName("ops#west%", "Rate#Plan%");
+        relationship.QualifiedName = new OntologyQualifiedName("default", "Contains");
+        relationship.FromEntityQualifiedName =
+            new OntologyQualifiedName("ops#west%", "Source#Entity");
+        relationship.ToEntityQualifiedName =
+            new OntologyQualifiedName("default", "Target Entity");
+        entity.DisplayNamePropertyQualifiedName =
+            new OntologyQualifiedName("default", "Display Property");
+        entity.Name = "legacy-name";
+
+        JsonObject root = OntologyModelSerializer.SerializeToJsonObject(model);
+        JsonObject serializedEntity = (JsonObject)root["model"]!["entities"]![0]!;
+        JsonObject serializedProperty = (JsonObject)serializedEntity["properties"]![0]!;
+        JsonObject serializedRelationship =
+            (JsonObject)root["model"]!["entityRelationships"]![0]!;
+        Assert.Multiple(() =>
+        {
+            Assert.That(serializedEntity["name"]!.GetValue<string>(), Is.EqualTo("legacy-name"));
+            Assert.That(serializedEntity.ContainsKey("namespace"), Is.False);
+            Assert.That(serializedEntity.ContainsKey("displayName"), Is.False);
+            Assert.That(
+                serializedProperty["name"]!.GetValue<string>(),
+                Is.EqualTo("ops%23west%25#Rate%23Plan%25"));
+            Assert.That(
+                serializedProperty["namespace"]!.GetValue<string>(),
+                Is.EqualTo("ops#west%"));
+            Assert.That(
+                serializedProperty["displayName"]!.GetValue<string>(),
+                Is.EqualTo("Rate#Plan%"));
+            Assert.That(
+                serializedRelationship["name"]!.GetValue<string>(),
+                Is.EqualTo("Contains"));
+            Assert.That(
+                serializedRelationship["namespace"]!.GetValue<string>(),
+                Is.EqualTo("default"));
+            Assert.That(
+                serializedRelationship["displayName"]!.GetValue<string>(),
+                Is.EqualTo("Contains"));
+            Assert.That(
+                serializedRelationship["fromEntity"]!.GetValue<string>(),
+                Is.EqualTo("ops%23west%25#Source%23Entity"));
+            Assert.That(
+                serializedRelationship["toEntity"]!.GetValue<string>(),
+                Is.EqualTo("Target Entity"));
+            Assert.That(
+                serializedEntity["displayNameProperty"]!.GetValue<string>(),
+                Is.EqualTo("Display Property"));
+        });
+    }
+
+    [Test]
+    public void Clearing_QualifiedName_Removes_All_Name_Fields()
+    {
+        var entity = new OntologyEntity
+        {
+            QualifiedName = new OntologyQualifiedName("default", "Pump")
+        };
+
+        entity.QualifiedName = null;
+
+        var model = new OntologyModel();
+        model.AddEntity(entity);
+        JsonObject serializedEntity =
+            (JsonObject)OntologyModelSerializer.SerializeToJsonObject(model)["model"]!["entities"]![0]!;
+        Assert.Multiple(() =>
+        {
+            Assert.That(serializedEntity.ContainsKey("name"), Is.False);
+            Assert.That(serializedEntity.ContainsKey("namespace"), Is.False);
+            Assert.That(serializedEntity.ContainsKey("displayName"), Is.False);
+        });
+    }
+
+    [Test]
+    public void Authoring_Constructors_Mint_Entity_And_Property_Lineage_Once()
+    {
+        var entity = new OntologyEntity
+        {
+            QualifiedName = new OntologyQualifiedName("default", "Pump")
+        };
+        var property = new OntologyEntityProperty
+        {
+            QualifiedName = new OntologyQualifiedName("default", "Serial Number")
+        };
+        var relationship = new OntologyEntityRelationship
+        {
+            QualifiedName = new OntologyQualifiedName("default", "Contains")
+        };
+        entity.AddProperty(property);
+        var model = new OntologyModel();
+        model.AddEntity(entity);
+        model.AddEntityRelationship(relationship);
+        string entityLineage = entity.LineageTag!;
+        string propertyLineage = property.LineageTag!;
+
+        string first = OntologyModelSerializer.Serialize(model);
+        string second = OntologyModelSerializer.Serialize(model);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(Guid.TryParseExact(entityLineage, "D", out _), Is.True);
+            Assert.That(Guid.TryParseExact(propertyLineage, "D", out _), Is.True);
+            Assert.That(propertyLineage, Is.Not.EqualTo(entityLineage));
+            Assert.That(entity.LineageTag, Is.EqualTo(entityLineage));
+            Assert.That(property.LineageTag, Is.EqualTo(propertyLineage));
+            Assert.That(relationship.LineageTag, Is.Null);
+            Assert.That(first, Is.EqualTo(second));
+            Assert.That(first, Does.Contain($"\"lineageTag\":\"{entityLineage}\""));
+            Assert.That(first, Does.Contain($"\"lineageTag\":\"{propertyLineage}\""));
+        });
+    }
+
+    [Test]
+    public void Deserialization_Does_Not_Mint_Missing_Lineage()
+    {
+        OntologyModel model = OntologyModelSerializer.Deserialize(
+            """
+            {
+              "model": {
+                "entities": [
+                  { "name": "Pump", "properties": [{ "name": "Serial Number" }] }
+                ],
+                "entityRelationships": [{ "name": "Contains" }]
+              }
+            }
+            """);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(model.Entities[0].LineageTag, Is.Null);
+            Assert.That(model.Entities[0].Properties[0].LineageTag, Is.Null);
+            Assert.That(model.EntityRelationships[0].LineageTag, Is.Null);
+            Assert.That(OntologyModelSerializer.Serialize(model), Does.Not.Contain("lineageTag"));
+        });
+    }
+
+    [Test]
+    public void DeepClone_Preserves_The_Document_And_Isolates_Mutations()
+    {
+        OntologyModel source = OntologyModelSerializer.Deserialize(
+            """
+            {
+              "futureRoot": { "values": [1, "two", true, null] },
+              "model": {
+                "entities": [
+                  {
+                    "name": "Pump",
+                    "lineageTag": "entity-lineage",
+                    "futureEntity": { "keep": true },
+                    "properties": [
+                      {
+                        "name": "Serial Number",
+                        "lineageTag": "property-lineage",
+                        "futureProperty": 7
+                      }
+                    ]
+                  }
+                ]
+              }
+            }
+            """);
+        OntologyModel clone = source.DeepClone();
+
+        source.Entities[0].Name = "Source Pump";
+        clone.Entities[0].Name = "Clone Pump";
+        clone.Entities[0].Properties[0].DisplayName = "Clone Serial";
+
+        JsonObject sourceJson = OntologyModelSerializer.SerializeToJsonObject(source);
+        JsonObject cloneJson = OntologyModelSerializer.SerializeToJsonObject(clone);
+        Assert.Multiple(() =>
+        {
+            Assert.That(source.Entities[0].Name, Is.EqualTo("Source Pump"));
+            Assert.That(clone.Entities[0].Name, Is.EqualTo("Clone Pump"));
+            Assert.That(source.Entities[0].Properties[0].DisplayName, Is.Null);
+            Assert.That(
+                sourceJson["model"]!["entities"]![0]!["futureEntity"]!["keep"]!.GetValue<bool>(),
+                Is.True);
+            Assert.That(
+                cloneJson["model"]!["entities"]![0]!["properties"]![0]!["lineageTag"]!
+                    .GetValue<string>(),
+                Is.EqualTo("property-lineage"));
+            Assert.That(
+                cloneJson["futureRoot"]!["values"]![1]!.GetValue<string>(),
+                Is.EqualTo("two"));
+        });
+    }
+
+    [Test]
+    public void Normalized_Serialization_Sorts_Objects_And_Preserves_Array_Order_And_Values()
+    {
+        OntologyModel first = OntologyModelSerializer.Deserialize(
+            """{"z":1,"model":{"b":2,"a":[{"y":"text","x":true},1.0]}}""");
+        OntologyModel second = OntologyModelSerializer.Deserialize(
+            """{"model":{"a":[{"x":true,"y":"text"},1.0],"b":2},"z":1}""");
+        OntologyModel reorderedArray = OntologyModelSerializer.Deserialize(
+            """{"model":{"a":[1.0,{"x":true,"y":"text"}],"b":2},"z":1}""");
+        OntologyModel changedNumber = OntologyModelSerializer.Deserialize(
+            """{"model":{"a":[{"x":true,"y":"text"},1],"b":2},"z":1}""");
+
+        const string expected =
+            """{"model":{"a":[{"x":true,"y":"text"},1.0],"b":2},"z":1}""";
+        Assert.Multiple(() =>
+        {
+            Assert.That(OntologyModelSerializer.SerializeNormalized(first), Is.EqualTo(expected));
+            Assert.That(OntologyModelSerializer.SerializeNormalized(second), Is.EqualTo(expected));
+            Assert.That(first.JsonStructurallyEquals(second), Is.True);
+            Assert.That(first.JsonStructurallyEquals(reorderedArray), Is.False);
+            Assert.That(first.JsonStructurallyEquals(changedNumber), Is.False);
+            Assert.That(first.JsonStructurallyEquals(null), Is.False);
+        });
+    }
+
+    [Test]
+    public void Serializer_Codecs_Own_Json_Inputs_And_Outputs()
+    {
+        const string json =
+            """{"future":{"value":"keep"},"model":{"entities":[{"name":"Pump"}]}}""";
+        byte[] bytes = Encoding.UTF8.GetBytes(json);
+        var jsonObject = (JsonObject)JsonNode.Parse(json)!;
+        OntologyModel fromBytes = OntologyModelSerializer.Deserialize(bytes);
+        OntologyModel fromObject = OntologyModelSerializer.Deserialize(jsonObject);
+        OntologyModel fromDocument;
+        OntologyModel fromElement;
+        using (JsonDocument document = JsonDocument.Parse(json))
+        {
+            fromDocument = OntologyModelSerializer.Deserialize(document);
+            fromElement = OntologyModelSerializer.Deserialize(document.RootElement);
+        }
+
+        bytes[0] = (byte)'[';
+        jsonObject["future"]!["value"] = "caller mutation";
+        fromObject.Entities[0].Name = "Model mutation";
+        JsonObject output = OntologyModelSerializer.SerializeToJsonObject(fromDocument);
+        output["future"]!["value"] = "output mutation";
+
+        string expected = OntologyModelSerializer.Serialize(fromBytes);
+        Assert.Multiple(() =>
+        {
+            Assert.That(OntologyModelSerializer.Serialize(fromDocument), Is.EqualTo(expected));
+            Assert.That(OntologyModelSerializer.Serialize(fromElement), Is.EqualTo(expected));
+            Assert.That(
+                OntologyModelSerializer.Serialize(fromObject),
+                Does.Contain("\"name\":\"Model mutation\""));
+            Assert.That(
+                OntologyModelSerializer.Serialize(fromObject),
+                Does.Contain("\"value\":\"keep\""));
+            Assert.That(
+                jsonObject["model"]!["entities"]![0]!["name"]!.GetValue<string>(),
+                Is.EqualTo("Pump"));
+            Assert.That(
+                OntologyModelSerializer.Serialize(fromDocument),
+                Does.Contain("\"value\":\"keep\""));
+            Assert.That(
+                Encoding.UTF8.GetString(OntologyModelSerializer.SerializeToUtf8Bytes(fromDocument)),
+                Is.EqualTo(expected));
+        });
+    }
+
+    [TestCase("""{"compatibilityLevel":null}""")]
+    [TestCase("""{"compatibilityLevel":"1700"}""")]
+    [TestCase("""{"compatibilityLevel":1700.0}""")]
+    [TestCase("""{"compatibilityLevel":1700.5}""")]
+    [TestCase("""{"compatibilityLevel":true}""")]
+    public void Compatibility_Guard_Rejects_Present_NonInteger_Values(string json)
+    {
+        Assert.Throws<JsonException>(() => OntologyModelSerializer.Deserialize(json));
+    }
+
+    [Test]
+    public void Compatibility_Guard_Allows_Absent_Or_Future_Levels_And_Rejects_Older_Levels()
+    {
+        OntologyModel absent = OntologyModelSerializer.Deserialize("""{"model":{}}""");
+        OntologyModel supported = OntologyModelSerializer.Deserialize(
+            """{"compatibilityLevel":1700,"model":{}}""");
+        const string futureJson =
+            """{"compatibilityLevel":1701,"futureRoot":{"keep":true},"model":{}}""";
+        OntologyModel future = OntologyModelSerializer.Deserialize(futureJson);
+        var objectInput = new JsonObject
+        {
+            ["compatibilityLevel"] = 1700L
+        };
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(absent.CompatibilityLevel, Is.Null);
+            Assert.That(supported.CompatibilityLevel, Is.EqualTo(
+                OntologyModelSerializer.MinimumSupportedCompatibilityLevel));
+            Assert.That(
+                OntologyModelSerializer.Deserialize(objectInput).CompatibilityLevel,
+                Is.EqualTo(OntologyModelSerializer.MinimumSupportedCompatibilityLevel));
+            Assert.That(future.CompatibilityLevel, Is.EqualTo(1701));
+            Assert.That(OntologyModelSerializer.Serialize(future), Is.EqualTo(futureJson));
+            Assert.Throws<NotSupportedException>(() =>
+                OntologyModelSerializer.Deserialize("""{"compatibilityLevel":1699}"""));
+            Assert.Throws<NotSupportedException>(() =>
+                OntologyModelSerializer.Deserialize("""{"compatibilityLevel":-1700}"""));
+        });
+    }
+
+    [Test]
+    public void Compatibility_Property_Rejects_Unsupported_Levels_And_Null_Removes_The_Field()
+    {
+        var model = new OntologyModel
+        {
+            CompatibilityLevel = OntologyModelSerializer.MinimumSupportedCompatibilityLevel
+        };
+
+        Assert.Throws<NotSupportedException>(() => model.CompatibilityLevel = 1699);
+        model.CompatibilityLevel = 1701;
+        Assert.That(model.CompatibilityLevel, Is.EqualTo(1701));
+
+        model.CompatibilityLevel = null;
+
+        Assert.That(OntologyModelSerializer.Serialize(model), Is.EqualTo("{}"));
+    }
+
+    [Test]
+    public void Parse_Boundaries_Reject_NonObject_Roots()
+    {
+        byte[] bytes = Encoding.UTF8.GetBytes("[]");
+        using var stream = new MemoryStream(bytes);
+        using JsonDocument document = JsonDocument.Parse(bytes);
+
+        Assert.Multiple(() =>
+        {
+            Assert.Throws<JsonException>(() => OntologyModelSerializer.Deserialize("[]"));
+            Assert.Throws<JsonException>(() => OntologyModelSerializer.Deserialize(bytes));
+            Assert.Throws<JsonException>(() => OntologyModelSerializer.Deserialize(stream));
+            Assert.Throws<JsonException>(() => OntologyModelSerializer.Deserialize(document));
+            Assert.Throws<JsonException>(() =>
+                OntologyModelSerializer.Deserialize(document.RootElement));
+        });
     }
 
     private static JsonObject Parse(string json) => (JsonObject)JsonNode.Parse(json)!;

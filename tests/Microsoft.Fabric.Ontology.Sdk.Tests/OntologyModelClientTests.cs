@@ -369,7 +369,6 @@ public class OntologyModelClientTests
         var transport = new MockPipelineTransport(new MockPipelineResponse(status, """{"error":"no"}"""));
         OntologyClient client = CreateClient(transport);
         OntologyModel model = OntologyModelSerializer.Deserialize(original);
-
         _ = Assert.Throws<RequestFailedException>(() =>
             client.UpdateOntologyModel(WaitUntil.Completed, s_workspaceId, s_ontologyId, model));
 

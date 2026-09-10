@@ -52,7 +52,24 @@ public class OntologyModel : JsonNodeBackedModel
     public virtual int? CompatibilityLevel
     {
         get => GetRootInt32(JsonPropertyNames.CompatibilityLevel);
-        set => _root[JsonPropertyNames.CompatibilityLevel] = value.HasValue ? JsonValue.Create(value.Value) : null;
+        set
+        {
+            if (!value.HasValue)
+            {
+                _root.Remove(JsonPropertyNames.CompatibilityLevel);
+                return;
+            }
+
+            if (value.Value < OntologyModelSerializer.MinimumSupportedCompatibilityLevel)
+            {
+                throw new NotSupportedException(
+                    $"Compatibility level {value.Value} is not supported. "
+                    + $"The minimum supported compatibility level is "
+                    + $"{OntologyModelSerializer.MinimumSupportedCompatibilityLevel}.");
+            }
+
+            _root[JsonPropertyNames.CompatibilityLevel] = JsonValue.Create(value.Value);
+        }
     }
 
     /// <summary>
@@ -99,6 +116,29 @@ public class OntologyModel : JsonNodeBackedModel
     /// </summary>
     public void AddEntityRelationship(OntologyEntityRelationship relationship) =>
         EntityRelationships.Add(relationship ?? throw new ArgumentNullException(nameof(relationship)));
+
+    /// <summary>
+    /// Creates an independent copy of the entire TMSL++ document.
+    /// </summary>
+    public OntologyModel DeepClone() =>
+        new OntologyModel((JsonObject)Clone(_root));
+
+    /// <summary>
+    /// Determines whether this model and another model have the same normalized JSON structure.
+    /// Object property order is ignored. Array order, number representation, explicit nulls,
+    /// and unknown content remain significant.
+    /// </summary>
+    public bool JsonStructurallyEquals(OntologyModel? other)
+    {
+        if (other is null)
+        {
+            return false;
+        }
+
+        byte[] left = OntologyModelSerializer.SerializeNormalizedToUtf8Bytes(this);
+        byte[] right = OntologyModelSerializer.SerializeNormalizedToUtf8Bytes(other);
+        return left.SequenceEqual(right);
+    }
 
     internal void Refresh(JsonObject root)
     {

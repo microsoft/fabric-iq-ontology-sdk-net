@@ -1,9 +1,207 @@
 // Copyright (c) Microsoft Corporation. All rights reserved.
 // Licensed under the MIT License.
 
+using System.Text;
 using System.Text.Json.Nodes;
 
 namespace Microsoft.Fabric.Ontology.Sdk.Models;
+
+/// <summary>
+/// Identifies an ontology object by namespace and display name.
+/// </summary>
+public readonly struct OntologyQualifiedName : IEquatable<OntologyQualifiedName>
+{
+    private readonly string? _namespace;
+    private readonly string? _displayName;
+
+    /// <summary>
+    /// The namespace used when the wire name has no namespace prefix.
+    /// </summary>
+    public const string DefaultNamespace = "default";
+
+    /// <summary>
+    /// Initializes a qualified name.
+    /// </summary>
+    public OntologyQualifiedName(string @namespace, string displayName)
+    {
+        if (@namespace is null)
+        {
+            throw new ArgumentNullException(nameof(@namespace));
+        }
+
+        if (@namespace.Length == 0)
+        {
+            throw new ArgumentException("The namespace cannot be empty.", nameof(@namespace));
+        }
+
+        if (displayName is null)
+        {
+            throw new ArgumentNullException(nameof(displayName));
+        }
+
+        if (displayName.Length == 0)
+        {
+            throw new ArgumentException("The display name cannot be empty.", nameof(displayName));
+        }
+
+        _namespace = @namespace;
+        _displayName = displayName;
+    }
+
+    /// <summary>
+    /// Gets the unencoded namespace.
+    /// </summary>
+    public string Namespace => _namespace ?? DefaultNamespace;
+
+    /// <summary>
+    /// Gets the unencoded display name.
+    /// </summary>
+    public string DisplayName => _displayName ?? string.Empty;
+
+    /// <summary>
+    /// Gets a value indicating whether this is an uninitialized value.
+    /// </summary>
+    public bool IsEmpty => _displayName is null;
+
+    /// <summary>
+    /// Parses a canonical wire name.
+    /// </summary>
+    public static OntologyQualifiedName Parse(string name)
+    {
+        if (name is null)
+        {
+            throw new ArgumentNullException(nameof(name));
+        }
+
+        if (!TryParse(name, out OntologyQualifiedName result))
+        {
+            throw new FormatException($"'{name}' is not a canonical ontology qualified name.");
+        }
+
+        return result;
+    }
+
+    /// <summary>
+    /// Attempts to parse a canonical wire name.
+    /// </summary>
+    public static bool TryParse(string? name, out OntologyQualifiedName result)
+    {
+        result = default;
+        if (name is null || name.Length == 0)
+        {
+            return false;
+        }
+
+        int separator = name.IndexOf('#');
+        if (separator >= 0 && name.IndexOf('#', separator + 1) >= 0)
+        {
+            return false;
+        }
+
+        string encodedNamespace = separator < 0 ? DefaultNamespace : name.Substring(0, separator);
+        string encodedDisplayName = separator < 0 ? name : name.Substring(separator + 1);
+        if (!TryDecode(encodedNamespace, out string @namespace)
+            || !TryDecode(encodedDisplayName, out string displayName)
+            || @namespace.Length == 0
+            || displayName.Length == 0)
+        {
+            return false;
+        }
+
+        result = new OntologyQualifiedName(@namespace, displayName);
+        return true;
+    }
+
+    /// <inheritdoc />
+    public bool Equals(OntologyQualifiedName other)
+    {
+        return string.Equals(Namespace, other.Namespace, StringComparison.Ordinal)
+            && string.Equals(DisplayName, other.DisplayName, StringComparison.Ordinal);
+    }
+
+    /// <inheritdoc />
+    public override bool Equals(object? obj) =>
+        obj is OntologyQualifiedName other && Equals(other);
+
+    /// <inheritdoc />
+    public override int GetHashCode()
+    {
+        unchecked
+        {
+            return (StringComparer.Ordinal.GetHashCode(Namespace) * 397)
+                ^ StringComparer.Ordinal.GetHashCode(DisplayName);
+        }
+    }
+
+    /// <inheritdoc />
+    public override string ToString()
+    {
+        if (IsEmpty)
+        {
+            throw new InvalidOperationException("An uninitialized qualified name has no wire representation.");
+        }
+
+        string encodedDisplayName = Encode(DisplayName);
+        return Namespace == DefaultNamespace
+            ? encodedDisplayName
+            : $"{Encode(Namespace)}#{encodedDisplayName}";
+    }
+
+    /// <summary>
+    /// Compares two qualified names.
+    /// </summary>
+    public static bool operator ==(OntologyQualifiedName left, OntologyQualifiedName right) =>
+        left.Equals(right);
+
+    /// <summary>
+    /// Compares two qualified names.
+    /// </summary>
+    public static bool operator !=(OntologyQualifiedName left, OntologyQualifiedName right) =>
+        !left.Equals(right);
+
+    private static string Encode(string value) =>
+        value.Replace("%", "%25").Replace("#", "%23");
+
+    private static bool TryDecode(string value, out string result)
+    {
+        var decoded = new StringBuilder(value.Length);
+        for (int index = 0; index < value.Length; index++)
+        {
+            char character = value[index];
+            if (character != '%')
+            {
+                decoded.Append(character);
+                continue;
+            }
+
+            if (index + 2 >= value.Length)
+            {
+                result = string.Empty;
+                return false;
+            }
+
+            string escape = value.Substring(index, 3);
+            if (escape == "%23")
+            {
+                decoded.Append('#');
+            }
+            else if (escape == "%25")
+            {
+                decoded.Append('%');
+            }
+            else
+            {
+                result = string.Empty;
+                return false;
+            }
+
+            index += 2;
+        }
+
+        result = decoded.ToString();
+        return true;
+    }
+}
 
 /// <summary>
 /// Represents a backing table.
@@ -259,6 +457,7 @@ public class OntologyEntity : JsonNodeBackedModel
     /// </summary>
     public OntologyEntity()
     {
+        SetString(JsonPropertyNames.LineageTag, Guid.NewGuid().ToString("D"));
     }
 
     internal OntologyEntity(JsonObject node)
@@ -272,7 +471,43 @@ public class OntologyEntity : JsonNodeBackedModel
     public virtual string? Name
     {
         get => GetString(JsonPropertyNames.Name);
-        set => SetString(JsonPropertyNames.Name, value);
+        set => SetWireName(value);
+    }
+
+    /// <summary>
+    /// Gets or sets the entity namespace.
+    /// </summary>
+    public virtual string? Namespace
+    {
+        get => GetString(JsonPropertyNames.Namespace);
+        set => SetString(JsonPropertyNames.Namespace, value);
+    }
+
+    /// <summary>
+    /// Gets or sets the entity display name.
+    /// </summary>
+    public virtual string? DisplayName
+    {
+        get => GetString(JsonPropertyNames.DisplayName);
+        set => SetString(JsonPropertyNames.DisplayName, value);
+    }
+
+    /// <summary>
+    /// Gets or sets the entity lineage tag.
+    /// </summary>
+    public virtual string? LineageTag
+    {
+        get => GetString(JsonPropertyNames.LineageTag);
+        set => SetString(JsonPropertyNames.LineageTag, value);
+    }
+
+    /// <summary>
+    /// Gets or sets the entity qualified name.
+    /// </summary>
+    public virtual OntologyQualifiedName? QualifiedName
+    {
+        get => GetQualifiedName();
+        set => SetQualifiedName(value);
     }
 
     /// <summary>
@@ -291,6 +526,15 @@ public class OntologyEntity : JsonNodeBackedModel
     {
         get => GetString(JsonPropertyNames.DisplayNameProperty);
         set => SetString(JsonPropertyNames.DisplayNameProperty, value);
+    }
+
+    /// <summary>
+    /// Gets or sets the qualified display-name property reference.
+    /// </summary>
+    public virtual OntologyQualifiedName? DisplayNamePropertyQualifiedName
+    {
+        get => GetQualifiedName(JsonPropertyNames.DisplayNameProperty);
+        set => SetQualifiedName(JsonPropertyNames.DisplayNameProperty, value);
     }
 
     /// <summary>
@@ -330,6 +574,7 @@ public class OntologyEntityProperty : JsonNodeBackedModel
     /// </summary>
     public OntologyEntityProperty()
     {
+        SetString(JsonPropertyNames.LineageTag, Guid.NewGuid().ToString("D"));
     }
 
     internal OntologyEntityProperty(JsonObject node)
@@ -343,7 +588,43 @@ public class OntologyEntityProperty : JsonNodeBackedModel
     public virtual string? Name
     {
         get => GetString(JsonPropertyNames.Name);
-        set => SetString(JsonPropertyNames.Name, value);
+        set => SetWireName(value);
+    }
+
+    /// <summary>
+    /// Gets or sets the property namespace.
+    /// </summary>
+    public virtual string? Namespace
+    {
+        get => GetString(JsonPropertyNames.Namespace);
+        set => SetString(JsonPropertyNames.Namespace, value);
+    }
+
+    /// <summary>
+    /// Gets or sets the property display name.
+    /// </summary>
+    public virtual string? DisplayName
+    {
+        get => GetString(JsonPropertyNames.DisplayName);
+        set => SetString(JsonPropertyNames.DisplayName, value);
+    }
+
+    /// <summary>
+    /// Gets or sets the property lineage tag.
+    /// </summary>
+    public virtual string? LineageTag
+    {
+        get => GetString(JsonPropertyNames.LineageTag);
+        set => SetString(JsonPropertyNames.LineageTag, value);
+    }
+
+    /// <summary>
+    /// Gets or sets the property qualified name.
+    /// </summary>
+    public virtual OntologyQualifiedName? QualifiedName
+    {
+        get => GetQualifiedName();
+        set => SetQualifiedName(value);
     }
 
     /// <summary>
@@ -424,7 +705,43 @@ public class OntologyEntityRelationship : JsonNodeBackedModel
     public virtual string? Name
     {
         get => GetString(JsonPropertyNames.Name);
-        set => SetString(JsonPropertyNames.Name, value);
+        set => SetWireName(value);
+    }
+
+    /// <summary>
+    /// Gets or sets the relationship namespace.
+    /// </summary>
+    public virtual string? Namespace
+    {
+        get => GetString(JsonPropertyNames.Namespace);
+        set => SetString(JsonPropertyNames.Namespace, value);
+    }
+
+    /// <summary>
+    /// Gets or sets the relationship display name.
+    /// </summary>
+    public virtual string? DisplayName
+    {
+        get => GetString(JsonPropertyNames.DisplayName);
+        set => SetString(JsonPropertyNames.DisplayName, value);
+    }
+
+    /// <summary>
+    /// Gets or sets the relationship lineage tag.
+    /// </summary>
+    public virtual string? LineageTag
+    {
+        get => GetString(JsonPropertyNames.LineageTag);
+        set => SetString(JsonPropertyNames.LineageTag, value);
+    }
+
+    /// <summary>
+    /// Gets or sets the relationship qualified name.
+    /// </summary>
+    public virtual OntologyQualifiedName? QualifiedName
+    {
+        get => GetQualifiedName();
+        set => SetQualifiedName(value);
     }
 
     /// <summary>
@@ -437,12 +754,30 @@ public class OntologyEntityRelationship : JsonNodeBackedModel
     }
 
     /// <summary>
+    /// Gets or sets the qualified source entity reference.
+    /// </summary>
+    public virtual OntologyQualifiedName? FromEntityQualifiedName
+    {
+        get => GetQualifiedName(JsonPropertyNames.FromEntity);
+        set => SetQualifiedName(JsonPropertyNames.FromEntity, value);
+    }
+
+    /// <summary>
     /// Gets or sets the target entity name.
     /// </summary>
     public virtual string? ToEntity
     {
         get => GetString(JsonPropertyNames.ToEntity);
         set => SetString(JsonPropertyNames.ToEntity, value);
+    }
+
+    /// <summary>
+    /// Gets or sets the qualified target entity reference.
+    /// </summary>
+    public virtual OntologyQualifiedName? ToEntityQualifiedName
+    {
+        get => GetQualifiedName(JsonPropertyNames.ToEntity);
+        set => SetQualifiedName(JsonPropertyNames.ToEntity, value);
     }
 
     /// <summary>

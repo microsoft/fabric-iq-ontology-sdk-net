@@ -68,7 +68,9 @@ Response<OntologyModel> expanded = await client.GetOntologyModelAsync(
 
 The model is backed by the original JSON tree. Editing a known property changes its original JSON object, so unrelated unknown properties and unknown collection entries survive serialization. Service-defined string values remain open rather than closed C# enums.
 
-The SDK does not depend on or package TOM, TMDL, Microsoft.AnalysisServices, or the Analysis Services runtime. Fabric performs completion, validation, linting, minimization, lineage handling, and canonical persistence.
+The SDK accepts documents with no `compatibilityLevel` and integer levels at or above `OntologyModelSerializer.MinimumSupportedCompatibilityLevel`, currently `1700`. This preserves additive future documents. It rejects older integer levels with `NotSupportedException` and a present non-integer level with `JsonException`.
+
+The SDK does not depend on or package TOM, TMDL, Microsoft.AnalysisServices, or the Analysis Services runtime. Fabric owns projection, completion, minimization, opinionated linting, authoritative semantic validation, and canonical persistence. The SDK only checks the JSON root and compatibility level while parsing.
 
 The current contract does not expose ETags or `If-Match`. The SDK does not automatically retry a whole-document POST, but two independent readers can still overwrite each other's changes.
 
@@ -79,6 +81,12 @@ OntologyModel model = OntologyModelSerializer.Deserialize(json);
 model.Tables.Single(table => table.Name == "Sales").Name = "Orders";
 string updatedJson = OntologyModelSerializer.Serialize(model);
 ```
+
+`Deserialize` also accepts a stream, UTF-8 `byte[]`, `JsonDocument`, `JsonElement`, or `JsonObject`. The serializer clones JSON inputs so later model edits do not change caller-owned JSON. `SerializeToUtf8Bytes` and `SerializeToJsonObject` return owned outputs.
+
+Normal serialization preserves the source document's property and array order. `SerializeNormalized` is an explicit JSON normalization helper that sorts object properties ordinally while preserving arrays and values; it is not the service's canonical TMSL++ form. `OntologyModel.JsonStructurallyEquals` compares that normalized JSON and treats array order, number representation, explicit nulls, and unknown content as significant. True TMSL++ semantic equality remains blocked on approved schema and canonicalization rules. `DeepClone` copies the complete document, including lineage tags and unknown content.
+
+Use `OntologyQualifiedName` for entity, entity-property, and entity-relationship names and typed references. It keeps namespace and display name separate while encoding only `#` and `%` in the wire `name`. New `OntologyEntity` and `OntologyEntityProperty` instances mint one stable offline lineage tag as required by the SDK model contract. Fabric still owns lineage completion, normalization, and canonical persistence. New relationships do not mint a tag.
 
 See [samples](samples/README.md) for item creation, model updates, expanded reads, and error handling.
 

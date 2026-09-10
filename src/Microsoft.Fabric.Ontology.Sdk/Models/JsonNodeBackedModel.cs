@@ -47,6 +47,61 @@ public abstract class JsonNodeBackedModel
         Node[propertyName] = value.HasValue ? JsonValue.Create(value.Value) : null;
     }
 
+    private protected OntologyQualifiedName? GetQualifiedName()
+    {
+        string? wireName = GetString(JsonPropertyNames.Name);
+        string? @namespace = GetString(JsonPropertyNames.Namespace);
+        string? displayName = GetString(JsonPropertyNames.DisplayName);
+        if (displayName is not null)
+        {
+            return new OntologyQualifiedName(
+                @namespace ?? OntologyQualifiedName.DefaultNamespace,
+                displayName);
+        }
+
+        return wireName is null ? null : OntologyQualifiedName.Parse(wireName);
+    }
+
+    private protected void SetQualifiedName(OntologyQualifiedName? value)
+    {
+        if (!value.HasValue)
+        {
+            Node.Remove(JsonPropertyNames.Name);
+            Node.Remove(JsonPropertyNames.Namespace);
+            Node.Remove(JsonPropertyNames.DisplayName);
+            return;
+        }
+
+        SetString(JsonPropertyNames.Name, value.Value.ToString());
+        SetString(JsonPropertyNames.Namespace, value.Value.Namespace);
+        SetString(JsonPropertyNames.DisplayName, value.Value.DisplayName);
+    }
+
+    private protected void SetWireName(string? value)
+    {
+        SetString(JsonPropertyNames.Name, value);
+        Node.Remove(JsonPropertyNames.Namespace);
+        Node.Remove(JsonPropertyNames.DisplayName);
+    }
+
+    private protected OntologyQualifiedName? GetQualifiedName(string propertyName)
+    {
+        string? value = GetString(propertyName);
+        return value is null ? null : OntologyQualifiedName.Parse(value);
+    }
+
+    private protected void SetQualifiedName(string propertyName, OntologyQualifiedName? value)
+    {
+        if (value.HasValue)
+        {
+            SetString(propertyName, value.Value.ToString());
+        }
+        else
+        {
+            Node.Remove(propertyName);
+        }
+    }
+
     private protected TModel? GetObject<TModel>(string propertyName, Func<JsonObject, TModel> factory)
         where TModel : JsonNodeBackedModel
     {
@@ -350,6 +405,7 @@ internal static class JsonPropertyNames
     internal const string Columns = "columns";
     internal const string CompatibilityLevel = "compatibilityLevel";
     internal const string DataType = "dataType";
+    internal const string DisplayName = "displayName";
     internal const string DisplayNameProperty = "displayNameProperty";
     internal const string Description = "description";
     internal const string Entities = "entities";
@@ -360,8 +416,10 @@ internal static class JsonPropertyNames
     internal const string FromRelationship = "fromRelationship";
     internal const string FromTable = "fromTable";
     internal const string KeyProperties = "keyProperties";
+    internal const string LineageTag = "lineageTag";
     internal const string Model = "model";
     internal const string Name = "name";
+    internal const string Namespace = "namespace";
     internal const string Partitions = "partitions";
     internal const string Properties = "properties";
     internal const string Relationships = "relationships";
