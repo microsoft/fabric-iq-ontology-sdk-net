@@ -88,6 +88,27 @@ Normal serialization preserves the source document's property and array order. `
 
 Use `OntologyQualifiedName` for entity, entity-property, and entity-relationship names and typed references. It keeps namespace and display name separate while encoding only `#` and `%` in the wire `name`. New `OntologyEntity` and `OntologyEntityProperty` instances mint one stable offline lineage tag as required by the SDK model contract. Fabric still owns lineage completion, normalization, and canonical persistence. New relationships do not mint a tag.
 
+`Namespace` and `DisplayName` are server-derived projections. Setting `QualifiedName` writes only the composite `name` accepted by the service. Property column bindings use `backingConfiguration.type` and `backingConfiguration.valueColumn`; relationship bindings use `backingConfiguration.type` and `backingConfiguration.relationship`:
+
+```csharp
+var property = new OntologyEntityProperty
+{
+    QualifiedName = new OntologyQualifiedName("default", "Id"),
+    DataType = "int64",
+    BackingColumn = new OntologyColumnReference { Table = "Orders", Column = "Id" }
+};
+
+var relationship = new OntologyEntityRelationship
+{
+    QualifiedName = new OntologyQualifiedName("sales", "PlacedBy"),
+    BackingConfiguration = new OntologyEntityRelationshipBackingConfiguration
+    {
+        Type = "relationship",
+        Relationship = "OrderCustomer"
+    }
+};
+```
+
 See [samples](samples/README.md) for item creation, model updates, expanded reads, and error handling.
 
 ## Contributing

@@ -45,7 +45,7 @@ public class OntologyModelSerializerTests
                 "keyProperties": [ "Id", { "unknown": true } ],
                 "lineageTag": "entity-lineage",
                 "properties": [
-                  { "name": "Temperature", "dataType": "double", "backingColumn": { "table": "Sensors", "column": "Temperature", "futureReference": 1 }, "lineageTag": "property-lineage" },
+                  { "name": "Temperature", "dataType": "double", "backingConfiguration": { "type": "default", "valueColumn": { "table": "Sensors", "column": "Temperature", "futureReference": 1 }, "futurePropertyBacking": true }, "lineageTag": "property-lineage" },
                   { "name": 9, "futurePropertyVariant": true }
                 ]
               }
@@ -57,8 +57,8 @@ public class OntologyModelSerializerTests
                 "toEntity": "Site",
                 "lineageTag": "entity-relationship-lineage",
                 "backingConfiguration": {
-                  "backingType": "relationship",
-                  "backingSource": "SensorSite",
+                  "type": "relationship",
+                  "relationship": "SensorSite",
                   "futureBacking": true
                 },
                 "futureEntityRelationship": true
@@ -122,8 +122,15 @@ public class OntologyModelSerializerTests
             Assert.That(editedEntity["name"]!.GetValue<string>(), Is.EqualTo("Reading"));
             Assert.That(editedEntity["lineageTag"]!.GetValue<string>(), Is.EqualTo("entity-lineage"));
             Assert.That(editedProperty["lineageTag"]!.GetValue<string>(), Is.EqualTo("property-lineage"));
-            Assert.That(editedProperty["backingColumn"]!["column"]!.GetValue<string>(), Is.EqualTo("Value"));
-            Assert.That(editedProperty["backingColumn"]!["futureReference"]!.GetValue<int>(), Is.EqualTo(1));
+            Assert.That(
+                editedProperty["backingConfiguration"]!["valueColumn"]!["column"]!.GetValue<string>(),
+                Is.EqualTo("Value"));
+            Assert.That(
+                editedProperty["backingConfiguration"]!["valueColumn"]!["futureReference"]!.GetValue<int>(),
+                Is.EqualTo(1));
+            Assert.That(
+                editedProperty["backingConfiguration"]!["futurePropertyBacking"]!.GetValue<bool>(),
+                Is.True);
         });
     }
 
@@ -213,7 +220,7 @@ public class OntologyModelSerializerTests
         OntologyEntityRelationship relationship = model.EntityRelationships[0];
 
         relationship.Name = "ReadingAtSite";
-        relationship.BackingConfiguration!.BackingSource = "ReadingSite";
+        relationship.BackingConfiguration!.Relationship = "ReadingSite";
 
         JsonObject root = Parse(OntologyModelSerializer.Serialize(model));
         JsonObject serialized = (JsonObject)root["model"]!["entityRelationships"]![0]!;
@@ -227,7 +234,117 @@ public class OntologyModelSerializerTests
             Assert.That(
                 serialized["backingConfiguration"]!["futureBacking"]!.GetValue<bool>(),
                 Is.True);
+            Assert.That(
+                serialized["backingConfiguration"]!["type"]!.GetValue<string>(),
+                Is.EqualTo("relationship"));
+            Assert.That(
+                serialized["backingConfiguration"]!["relationship"]!.GetValue<string>(),
+                Is.EqualTo("ReadingSite"));
         });
+    }
+
+    [Test]
+    public void Typed_Authoring_Emits_Current_Definition_Wire_Shapes()
+    {
+        var entity = new OntologyEntity
+        {
+            QualifiedName = new OntologyQualifiedName("sales", "Order"),
+            BackingTable = "Orders"
+        };
+        entity.AddProperty(new OntologyEntityProperty
+        {
+            QualifiedName = new OntologyQualifiedName("default", "Id"),
+            DataType = "int64",
+            BackingColumn = new OntologyColumnReference
+            {
+                Table = "Orders",
+                Column = "Id"
+            }
+        });
+        var relationship = new OntologyEntityRelationship
+        {
+            QualifiedName = new OntologyQualifiedName("sales", "PlacedBy"),
+            FromEntityQualifiedName = new OntologyQualifiedName("sales", "Order"),
+            ToEntityQualifiedName = new OntologyQualifiedName("default", "Customer"),
+            BackingConfiguration = new OntologyEntityRelationshipBackingConfiguration
+            {
+                BackingType = "relationship",
+                BackingSource = "OrderCustomer"
+            }
+        };
+        var model = new OntologyModel();
+        model.AddEntity(entity);
+        model.AddEntityRelationship(relationship);
+
+        JsonObject root = OntologyModelSerializer.SerializeToJsonObject(model);
+        JsonObject serializedEntity = (JsonObject)root["model"]!["entities"]![0]!;
+        JsonObject serializedProperty = (JsonObject)serializedEntity["properties"]![0]!;
+        JsonObject propertyBacking = (JsonObject)serializedProperty["backingConfiguration"]!;
+        JsonObject serializedRelationship =
+            (JsonObject)root["model"]!["entityRelationships"]![0]!;
+        JsonObject relationshipBacking =
+            (JsonObject)serializedRelationship["backingConfiguration"]!;
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(serializedEntity["name"]!.GetValue<string>(), Is.EqualTo("sales#Order"));
+            Assert.That(serializedEntity.ContainsKey("namespace"), Is.False);
+            Assert.That(serializedEntity.ContainsKey("displayName"), Is.False);
+            Assert.That(serializedProperty["name"]!.GetValue<string>(), Is.EqualTo("Id"));
+            Assert.That(serializedProperty.ContainsKey("namespace"), Is.False);
+            Assert.That(serializedProperty.ContainsKey("displayName"), Is.False);
+            Assert.That(serializedProperty.ContainsKey("backingColumn"), Is.False);
+            Assert.That(propertyBacking["type"]!.GetValue<string>(), Is.EqualTo("default"));
+            Assert.That(
+                propertyBacking["valueColumn"]!["table"]!.GetValue<string>(),
+                Is.EqualTo("Orders"));
+            Assert.That(
+                propertyBacking["valueColumn"]!["column"]!.GetValue<string>(),
+                Is.EqualTo("Id"));
+            Assert.That(serializedRelationship.ContainsKey("namespace"), Is.False);
+            Assert.That(serializedRelationship.ContainsKey("displayName"), Is.False);
+            Assert.That(relationshipBacking["type"]!.GetValue<string>(), Is.EqualTo("relationship"));
+            Assert.That(
+                relationshipBacking["relationship"]!.GetValue<string>(),
+                Is.EqualTo("OrderCustomer"));
+            Assert.That(relationshipBacking.ContainsKey("backingType"), Is.False);
+            Assert.That(relationshipBacking.ContainsKey("backingSource"), Is.False);
+        });
+    }
+
+    [Test]
+    public void Legacy_Backing_Fields_RoundTrip_Untouched_As_Unknown_Content()
+    {
+        const string legacy = """
+            {
+              "model": {
+                "entities": [
+                  {
+                    "name": "Legacy",
+                    "properties": [
+                      {
+                        "name": "Value",
+                        "backingColumn": { "table": "T", "column": "C" }
+                      }
+                    ]
+                  }
+                ],
+                "entityRelationships": [
+                  {
+                    "name": "LegacyRelationship",
+                    "backingConfiguration": {
+                      "backingType": "relationship",
+                      "backingSource": "R"
+                    }
+                  }
+                ]
+              }
+            }
+            """;
+
+        OntologyModel model = OntologyModelSerializer.Deserialize(legacy);
+
+        AssertJsonEquivalent(legacy, OntologyModelSerializer.Serialize(model));
     }
 
     [Test]
@@ -381,21 +498,13 @@ public class OntologyModelSerializerTests
             Assert.That(
                 serializedProperty["name"]!.GetValue<string>(),
                 Is.EqualTo("ops%23west%25#Rate%23Plan%25"));
-            Assert.That(
-                serializedProperty["namespace"]!.GetValue<string>(),
-                Is.EqualTo("ops#west%"));
-            Assert.That(
-                serializedProperty["displayName"]!.GetValue<string>(),
-                Is.EqualTo("Rate#Plan%"));
+            Assert.That(serializedProperty.ContainsKey("namespace"), Is.False);
+            Assert.That(serializedProperty.ContainsKey("displayName"), Is.False);
             Assert.That(
                 serializedRelationship["name"]!.GetValue<string>(),
                 Is.EqualTo("Contains"));
-            Assert.That(
-                serializedRelationship["namespace"]!.GetValue<string>(),
-                Is.EqualTo("default"));
-            Assert.That(
-                serializedRelationship["displayName"]!.GetValue<string>(),
-                Is.EqualTo("Contains"));
+            Assert.That(serializedRelationship.ContainsKey("namespace"), Is.False);
+            Assert.That(serializedRelationship.ContainsKey("displayName"), Is.False);
             Assert.That(
                 serializedRelationship["fromEntity"]!.GetValue<string>(),
                 Is.EqualTo("ops%23west%25#Source%23Entity"));
@@ -522,7 +631,8 @@ public class OntologyModelSerializerTests
 
         source.Entities[0].Name = "Source Pump";
         clone.Entities[0].Name = "Clone Pump";
-        clone.Entities[0].Properties[0].DisplayName = "Clone Serial";
+        clone.Entities[0].Properties[0].QualifiedName =
+            new OntologyQualifiedName("default", "Clone Serial");
 
         JsonObject sourceJson = OntologyModelSerializer.SerializeToJsonObject(source);
         JsonObject cloneJson = OntologyModelSerializer.SerializeToJsonObject(clone);
@@ -530,7 +640,12 @@ public class OntologyModelSerializerTests
         {
             Assert.That(source.Entities[0].Name, Is.EqualTo("Source Pump"));
             Assert.That(clone.Entities[0].Name, Is.EqualTo("Clone Pump"));
-            Assert.That(source.Entities[0].Properties[0].DisplayName, Is.Null);
+            Assert.That(
+                source.Entities[0].Properties[0].DisplayName,
+                Is.EqualTo("Serial Number"));
+            Assert.That(
+                clone.Entities[0].Properties[0].DisplayName,
+                Is.EqualTo("Clone Serial"));
             Assert.That(
                 sourceJson["model"]!["entities"]![0]!["futureEntity"]!["keep"]!.GetValue<bool>(),
                 Is.True);

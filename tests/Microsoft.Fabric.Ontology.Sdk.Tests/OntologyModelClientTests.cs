@@ -138,6 +138,47 @@ public class OntologyModelClientTests
     }
 
     [Test]
+    public void Update_Posts_Typed_Model_Using_Current_Definition_Contract()
+    {
+        var transport = new MockPipelineTransport(
+            new MockPipelineResponse(200, """{"model":{}}"""));
+        OntologyClient client = CreateClient(transport);
+        var entity = new OntologyEntity
+        {
+            QualifiedName = new OntologyQualifiedName("default", "Order")
+        };
+        entity.AddProperty(new OntologyEntityProperty
+        {
+            QualifiedName = new OntologyQualifiedName("default", "Id"),
+            DataType = "int64",
+            BackingColumn = new OntologyColumnReference { Table = "Orders", Column = "Id" }
+        });
+        var model = new OntologyModel();
+        model.AddEntity(entity);
+
+        _ = client.UpdateOntologyModel(WaitUntil.Completed, s_workspaceId, s_ontologyId, model);
+
+        using JsonDocument request = JsonDocument.Parse(transport.Requests.Single().Content!);
+        JsonElement serializedEntity = request.RootElement
+            .GetProperty("model")
+            .GetProperty("entities")[0];
+        JsonElement serializedProperty = serializedEntity.GetProperty("properties")[0];
+        JsonElement backingConfiguration = serializedProperty.GetProperty("backingConfiguration");
+        Assert.Multiple(() =>
+        {
+            Assert.That(serializedEntity.TryGetProperty("namespace", out _), Is.False);
+            Assert.That(serializedEntity.TryGetProperty("displayName", out _), Is.False);
+            Assert.That(serializedProperty.TryGetProperty("backingColumn", out _), Is.False);
+            Assert.That(
+                backingConfiguration.GetProperty("type").GetString(),
+                Is.EqualTo("default"));
+            Assert.That(
+                backingConfiguration.GetProperty("valueColumn").GetProperty("column").GetString(),
+                Is.EqualTo("Id"));
+        });
+    }
+
+    [Test]
     public void Canonical_Response_Refreshes_Model_Before_Second_Update()
     {
         const string firstCanonical = """

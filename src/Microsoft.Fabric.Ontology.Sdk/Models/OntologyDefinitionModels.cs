@@ -475,22 +475,14 @@ public class OntologyEntity : JsonNodeBackedModel
     }
 
     /// <summary>
-    /// Gets or sets the entity namespace.
+    /// Gets the server-derived entity namespace.
     /// </summary>
-    public virtual string? Namespace
-    {
-        get => GetString(JsonPropertyNames.Namespace);
-        set => SetString(JsonPropertyNames.Namespace, value);
-    }
+    public virtual string? Namespace => GetQualifiedName()?.Namespace;
 
     /// <summary>
-    /// Gets or sets the entity display name.
+    /// Gets the server-derived entity display name.
     /// </summary>
-    public virtual string? DisplayName
-    {
-        get => GetString(JsonPropertyNames.DisplayName);
-        set => SetString(JsonPropertyNames.DisplayName, value);
-    }
+    public virtual string? DisplayName => GetQualifiedName()?.DisplayName;
 
     /// <summary>
     /// Gets or sets the entity lineage tag.
@@ -592,22 +584,14 @@ public class OntologyEntityProperty : JsonNodeBackedModel
     }
 
     /// <summary>
-    /// Gets or sets the property namespace.
+    /// Gets the property namespace derived from its qualified name.
     /// </summary>
-    public virtual string? Namespace
-    {
-        get => GetString(JsonPropertyNames.Namespace);
-        set => SetString(JsonPropertyNames.Namespace, value);
-    }
+    public virtual string? Namespace => GetQualifiedName()?.Namespace;
 
     /// <summary>
-    /// Gets or sets the property display name.
+    /// Gets the property display name derived from its qualified name.
     /// </summary>
-    public virtual string? DisplayName
-    {
-        get => GetString(JsonPropertyNames.DisplayName);
-        set => SetString(JsonPropertyNames.DisplayName, value);
-    }
+    public virtual string? DisplayName => GetQualifiedName()?.DisplayName;
 
     /// <summary>
     /// Gets or sets the property lineage tag.
@@ -637,12 +621,74 @@ public class OntologyEntityProperty : JsonNodeBackedModel
     }
 
     /// <summary>
-    /// Gets or sets the backing column reference.
+    /// Gets or sets the property backing configuration.
+    /// </summary>
+    public virtual OntologyEntityPropertyBackingConfiguration? BackingConfiguration
+    {
+        get => GetObject(
+            JsonPropertyNames.BackingConfiguration,
+            node => new OntologyEntityPropertyBackingConfiguration(node));
+        set => SetObject(JsonPropertyNames.BackingConfiguration, value);
+    }
+
+    /// <summary>
+    /// Gets or sets the backing value column.
     /// </summary>
     public virtual OntologyColumnReference? BackingColumn
     {
-        get => GetObject(JsonPropertyNames.BackingColumn, node => new OntologyColumnReference(node));
-        set => SetObject(JsonPropertyNames.BackingColumn, value);
+        get => BackingConfiguration?.ValueColumn
+            ?? GetObject(JsonPropertyNames.BackingColumn, node => new OntologyColumnReference(node));
+        set
+        {
+            Node.Remove(JsonPropertyNames.BackingColumn);
+            if (value is null)
+            {
+                SetObject(JsonPropertyNames.BackingConfiguration, null);
+                return;
+            }
+
+            OntologyEntityPropertyBackingConfiguration configuration =
+                BackingConfiguration ?? new OntologyEntityPropertyBackingConfiguration();
+            configuration.Type ??= "default";
+            configuration.ValueColumn = value;
+            SetObject(JsonPropertyNames.BackingConfiguration, configuration);
+        }
+    }
+}
+
+/// <summary>
+/// Describes how an entity property maps to a value column.
+/// </summary>
+public class OntologyEntityPropertyBackingConfiguration : JsonNodeBackedModel
+{
+    /// <summary>
+    /// Initializes an empty property backing configuration.
+    /// </summary>
+    public OntologyEntityPropertyBackingConfiguration()
+    {
+    }
+
+    internal OntologyEntityPropertyBackingConfiguration(JsonObject node)
+        : base(node)
+    {
+    }
+
+    /// <summary>
+    /// Gets or sets the service-defined backing configuration type.
+    /// </summary>
+    public virtual string? Type
+    {
+        get => GetString(JsonPropertyNames.Type);
+        set => SetString(JsonPropertyNames.Type, value);
+    }
+
+    /// <summary>
+    /// Gets or sets the backing value column.
+    /// </summary>
+    public virtual OntologyColumnReference? ValueColumn
+    {
+        get => GetObject(JsonPropertyNames.ValueColumn, node => new OntologyColumnReference(node));
+        set => SetObject(JsonPropertyNames.ValueColumn, value);
     }
 }
 
@@ -709,22 +755,14 @@ public class OntologyEntityRelationship : JsonNodeBackedModel
     }
 
     /// <summary>
-    /// Gets or sets the relationship namespace.
+    /// Gets the server-derived relationship namespace.
     /// </summary>
-    public virtual string? Namespace
-    {
-        get => GetString(JsonPropertyNames.Namespace);
-        set => SetString(JsonPropertyNames.Namespace, value);
-    }
+    public virtual string? Namespace => GetQualifiedName()?.Namespace;
 
     /// <summary>
-    /// Gets or sets the relationship display name.
+    /// Gets the server-derived relationship display name.
     /// </summary>
-    public virtual string? DisplayName
-    {
-        get => GetString(JsonPropertyNames.DisplayName);
-        set => SetString(JsonPropertyNames.DisplayName, value);
-    }
+    public virtual string? DisplayName => GetQualifiedName()?.DisplayName;
 
     /// <summary>
     /// Gets or sets the relationship lineage tag.
@@ -812,10 +850,36 @@ public class OntologyEntityRelationshipBackingConfiguration : JsonNodeBackedMode
     /// <summary>
     /// Gets or sets the service-defined backing type.
     /// </summary>
+    public virtual string? Type
+    {
+        get => GetString(JsonPropertyNames.Type) ?? GetString(JsonPropertyNames.BackingType);
+        set
+        {
+            SetString(JsonPropertyNames.Type, value);
+            Node.Remove(JsonPropertyNames.BackingType);
+        }
+    }
+
+    /// <summary>
+    /// Gets or sets the backing table relationship name.
+    /// </summary>
+    public virtual string? Relationship
+    {
+        get => GetString(JsonPropertyNames.Relationship) ?? GetString(JsonPropertyNames.BackingSource);
+        set
+        {
+            SetString(JsonPropertyNames.Relationship, value);
+            Node.Remove(JsonPropertyNames.BackingSource);
+        }
+    }
+
+    /// <summary>
+    /// Gets or sets the service-defined backing type.
+    /// </summary>
     public virtual string? BackingType
     {
-        get => GetString(JsonPropertyNames.BackingType);
-        set => SetString(JsonPropertyNames.BackingType, value);
+        get => Type;
+        set => Type = value;
     }
 
     /// <summary>
@@ -823,8 +887,8 @@ public class OntologyEntityRelationshipBackingConfiguration : JsonNodeBackedMode
     /// </summary>
     public virtual string? BackingSource
     {
-        get => GetString(JsonPropertyNames.BackingSource);
-        set => SetString(JsonPropertyNames.BackingSource, value);
+        get => Relationship;
+        set => Relationship = value;
     }
 
     /// <summary>

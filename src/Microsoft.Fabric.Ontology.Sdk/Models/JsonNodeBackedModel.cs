@@ -73,8 +73,8 @@ public abstract class JsonNodeBackedModel
         }
 
         SetString(JsonPropertyNames.Name, value.Value.ToString());
-        SetString(JsonPropertyNames.Namespace, value.Value.Namespace);
-        SetString(JsonPropertyNames.DisplayName, value.Value.DisplayName);
+        Node.Remove(JsonPropertyNames.Namespace);
+        Node.Remove(JsonPropertyNames.DisplayName);
     }
 
     private protected void SetWireName(string? value)
@@ -422,6 +422,7 @@ internal static class JsonPropertyNames
     internal const string Namespace = "namespace";
     internal const string Partitions = "partitions";
     internal const string Properties = "properties";
+    internal const string Relationship = "relationship";
     internal const string Relationships = "relationships";
     internal const string Source = "source";
     internal const string Table = "table";
@@ -431,4 +432,5 @@ internal static class JsonPropertyNames
     internal const string ToRelationship = "toRelationship";
     internal const string ToTable = "toTable";
     internal const string Type = "type";
+    internal const string ValueColumn = "valueColumn";
 }
