@@ -25,6 +25,14 @@ public class OntologyClient
     /// <summary>
     /// Initializes a new client.
     /// </summary>
+    /// <param name="endpoint">
+    /// The Fabric API base endpoint. Do not include the API version segment.
+    /// </param>
+    /// <param name="credential">The token credential used to authenticate requests.</param>
+    /// <param name="options">Optional client configuration.</param>
+    /// <exception cref="ArgumentNullException">
+    /// <paramref name="endpoint"/> or <paramref name="credential"/> is <see langword="null"/>.
+    /// </exception>
     public OntologyClient(Uri endpoint, TokenCredential credential, OntologyClientOptions? options = null)
     {
         _endpoint = endpoint ?? throw new ArgumentNullException(nameof(endpoint));
@@ -56,6 +64,12 @@ public class OntologyClient
     /// <summary>
     /// Gets the canonical ontology definition.
     /// </summary>
+    /// <param name="workspaceId">The workspace identifier.</param>
+    /// <param name="ontologyId">The ontology item identifier.</param>
+    /// <param name="cancellationToken">The cancellation token.</param>
+    /// <returns>The canonical ontology model and its HTTP response.</returns>
+    /// <exception cref="RequestFailedException">The service returned a non-success response.</exception>
+    /// <exception cref="JsonException">The response did not contain a valid ontology definition.</exception>
     public virtual Response<OntologyModel> GetOntologyModel(
         Guid workspaceId,
         Guid ontologyId,
@@ -67,6 +81,14 @@ public class OntologyClient
     /// <summary>
     /// Gets an ontology definition using the supplied options.
     /// </summary>
+    /// <param name="workspaceId">The workspace identifier.</param>
+    /// <param name="ontologyId">The ontology item identifier.</param>
+    /// <param name="options">Options that control the definition response.</param>
+    /// <param name="cancellationToken">The cancellation token.</param>
+    /// <returns>The ontology model and its HTTP response.</returns>
+    /// <exception cref="ArgumentNullException"><paramref name="options"/> is <see langword="null"/>.</exception>
+    /// <exception cref="RequestFailedException">The service returned a non-success response.</exception>
+    /// <exception cref="JsonException">The response did not contain a valid ontology definition.</exception>
     public virtual Response<OntologyModel> GetOntologyModel(
         Guid workspaceId,
         Guid ontologyId,
@@ -86,6 +108,12 @@ public class OntologyClient
     /// <summary>
     /// Gets the canonical ontology definition asynchronously.
     /// </summary>
+    /// <param name="workspaceId">The workspace identifier.</param>
+    /// <param name="ontologyId">The ontology item identifier.</param>
+    /// <param name="cancellationToken">The cancellation token.</param>
+    /// <returns>A task containing the canonical ontology model and its HTTP response.</returns>
+    /// <exception cref="RequestFailedException">The service returned a non-success response.</exception>
+    /// <exception cref="JsonException">The response did not contain a valid ontology definition.</exception>
     public virtual Task<Response<OntologyModel>> GetOntologyModelAsync(
         Guid workspaceId,
         Guid ontologyId,
@@ -97,6 +125,14 @@ public class OntologyClient
     /// <summary>
     /// Gets an ontology definition asynchronously using the supplied options.
     /// </summary>
+    /// <param name="workspaceId">The workspace identifier.</param>
+    /// <param name="ontologyId">The ontology item identifier.</param>
+    /// <param name="options">Options that control the definition response.</param>
+    /// <param name="cancellationToken">The cancellation token.</param>
+    /// <returns>A task containing the ontology model and its HTTP response.</returns>
+    /// <exception cref="ArgumentNullException"><paramref name="options"/> is <see langword="null"/>.</exception>
+    /// <exception cref="RequestFailedException">The service returned a non-success response.</exception>
+    /// <exception cref="JsonException">The response did not contain a valid ontology definition.</exception>
     public virtual async Task<Response<OntologyModel>> GetOntologyModelAsync(
         Guid workspaceId,
         Guid ontologyId,
@@ -118,6 +154,20 @@ public class OntologyClient
     /// <summary>
     /// Replaces an ontology definition and optionally waits for the committed canonical model.
     /// </summary>
+    /// <param name="waitUntil">
+    /// <see cref="WaitUntil.Completed"/> to wait for the committed model; otherwise,
+    /// <see cref="WaitUntil.Started"/>.
+    /// </param>
+    /// <param name="workspaceId">The workspace identifier.</param>
+    /// <param name="ontologyId">The ontology item identifier.</param>
+    /// <param name="model">The complete ontology definition to write.</param>
+    /// <param name="cancellationToken">The cancellation token.</param>
+    /// <returns>An operation whose value is the committed canonical ontology model.</returns>
+    /// <exception cref="ArgumentNullException"><paramref name="model"/> is <see langword="null"/>.</exception>
+    /// <exception cref="RequestFailedException">The service returned a non-success response.</exception>
+    /// <remarks>
+    /// This operation replaces the complete definition. Update requests are not retried automatically.
+    /// </remarks>
     public virtual Operation<OntologyModel> UpdateOntologyModel(
         WaitUntil waitUntil,
         Guid workspaceId,
@@ -147,6 +197,20 @@ public class OntologyClient
     /// <summary>
     /// Replaces an ontology definition asynchronously and optionally waits for the committed canonical model.
     /// </summary>
+    /// <param name="waitUntil">
+    /// <see cref="WaitUntil.Completed"/> to wait for the committed model; otherwise,
+    /// <see cref="WaitUntil.Started"/>.
+    /// </param>
+    /// <param name="workspaceId">The workspace identifier.</param>
+    /// <param name="ontologyId">The ontology item identifier.</param>
+    /// <param name="model">The complete ontology definition to write.</param>
+    /// <param name="cancellationToken">The cancellation token.</param>
+    /// <returns>A task containing an operation whose value is the committed canonical ontology model.</returns>
+    /// <exception cref="ArgumentNullException"><paramref name="model"/> is <see langword="null"/>.</exception>
+    /// <exception cref="RequestFailedException">The service returned a non-success response.</exception>
+    /// <remarks>
+    /// This operation replaces the complete definition. Update requests are not retried automatically.
+    /// </remarks>
     public virtual async Task<Operation<OntologyModel>> UpdateOntologyModelAsync(
         WaitUntil waitUntil,
         Guid workspaceId,

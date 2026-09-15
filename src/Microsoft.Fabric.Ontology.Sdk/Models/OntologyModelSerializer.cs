@@ -25,6 +25,11 @@ public static class OntologyModelSerializer
     /// <summary>
     /// Deserializes a TMSL++ JSON document.
     /// </summary>
+    /// <param name="json">The JSON document.</param>
+    /// <returns>An editable ontology model backed by a copy of the parsed JSON.</returns>
+    /// <exception cref="ArgumentNullException"><paramref name="json"/> is <see langword="null"/>.</exception>
+    /// <exception cref="JsonException">The JSON or ontology structure is invalid.</exception>
+    /// <exception cref="NotSupportedException">The document uses an unsupported compatibility level.</exception>
     public static OntologyModel Deserialize(string json)
     {
         if (json is null)
@@ -38,6 +43,11 @@ public static class OntologyModelSerializer
     /// <summary>
     /// Deserializes a TMSL++ JSON document from a stream.
     /// </summary>
+    /// <param name="stream">The readable stream containing UTF-8 JSON.</param>
+    /// <returns>An editable ontology model backed by a copy of the parsed JSON.</returns>
+    /// <exception cref="ArgumentNullException"><paramref name="stream"/> is <see langword="null"/>.</exception>
+    /// <exception cref="JsonException">The JSON or ontology structure is invalid.</exception>
+    /// <exception cref="NotSupportedException">The document uses an unsupported compatibility level.</exception>
     public static OntologyModel Deserialize(Stream stream)
     {
         if (stream is null)
@@ -51,6 +61,11 @@ public static class OntologyModelSerializer
     /// <summary>
     /// Deserializes a UTF-8 TMSL++ JSON document.
     /// </summary>
+    /// <param name="utf8Json">The UTF-8 encoded JSON document.</param>
+    /// <returns>An editable ontology model backed by a copy of the parsed JSON.</returns>
+    /// <exception cref="ArgumentNullException"><paramref name="utf8Json"/> is <see langword="null"/>.</exception>
+    /// <exception cref="JsonException">The JSON or ontology structure is invalid.</exception>
+    /// <exception cref="NotSupportedException">The document uses an unsupported compatibility level.</exception>
     public static OntologyModel Deserialize(byte[] utf8Json)
     {
         if (utf8Json is null)
@@ -65,6 +80,11 @@ public static class OntologyModelSerializer
     /// <summary>
     /// Deserializes a TMSL++ JSON document.
     /// </summary>
+    /// <param name="document">The JSON document to copy.</param>
+    /// <returns>An editable ontology model backed by a copy of the JSON.</returns>
+    /// <exception cref="ArgumentNullException"><paramref name="document"/> is <see langword="null"/>.</exception>
+    /// <exception cref="JsonException">The ontology structure is invalid.</exception>
+    /// <exception cref="NotSupportedException">The document uses an unsupported compatibility level.</exception>
     public static OntologyModel Deserialize(JsonDocument document)
     {
         if (document is null)
@@ -78,6 +98,12 @@ public static class OntologyModelSerializer
     /// <summary>
     /// Deserializes a TMSL++ JSON document.
     /// </summary>
+    /// <param name="element">The root JSON element to copy.</param>
+    /// <returns>An editable ontology model backed by a copy of the JSON.</returns>
+    /// <exception cref="JsonException">
+    /// <paramref name="element"/> is not an object or the ontology structure is invalid.
+    /// </exception>
+    /// <exception cref="NotSupportedException">The document uses an unsupported compatibility level.</exception>
     public static OntologyModel Deserialize(JsonElement element)
     {
         if (element.ValueKind != JsonValueKind.Object)
@@ -91,6 +117,11 @@ public static class OntologyModelSerializer
     /// <summary>
     /// Deserializes a TMSL++ JSON object.
     /// </summary>
+    /// <param name="json">The JSON object to copy.</param>
+    /// <returns>An editable ontology model backed by an independent copy of the JSON.</returns>
+    /// <exception cref="ArgumentNullException"><paramref name="json"/> is <see langword="null"/>.</exception>
+    /// <exception cref="JsonException">The ontology structure is invalid.</exception>
+    /// <exception cref="NotSupportedException">The document uses an unsupported compatibility level.</exception>
     public static OntologyModel Deserialize(JsonObject json)
     {
         if (json is null)
@@ -104,6 +135,13 @@ public static class OntologyModelSerializer
     /// <summary>
     /// Serializes a model to TMSL++ JSON.
     /// </summary>
+    /// <param name="model">The model to serialize.</param>
+    /// <returns>The complete TMSL++ JSON document.</returns>
+    /// <exception cref="ArgumentNullException"><paramref name="model"/> is <see langword="null"/>.</exception>
+    /// <exception cref="InvalidOperationException">The model violates an ontology structural invariant.</exception>
+    /// <exception cref="NotSupportedException">
+    /// The model contains ontology constructs without the required preview compatibility level.
+    /// </exception>
     public static string Serialize(OntologyModel model)
     {
         if (model is null)
@@ -117,6 +155,15 @@ public static class OntologyModelSerializer
     /// <summary>
     /// Serializes a model to a stream as UTF-8 TMSL++ JSON.
     /// </summary>
+    /// <param name="stream">The writable destination stream.</param>
+    /// <param name="model">The model to serialize.</param>
+    /// <exception cref="ArgumentNullException">
+    /// <paramref name="stream"/> or <paramref name="model"/> is <see langword="null"/>.
+    /// </exception>
+    /// <exception cref="InvalidOperationException">The model violates an ontology structural invariant.</exception>
+    /// <exception cref="NotSupportedException">
+    /// The model contains ontology constructs without the required preview compatibility level.
+    /// </exception>
     public static void Serialize(Stream stream, OntologyModel model)
     {
         if (stream is null)
@@ -136,6 +183,13 @@ public static class OntologyModelSerializer
     /// <summary>
     /// Serializes a model to UTF-8 TMSL++ JSON.
     /// </summary>
+    /// <param name="model">The model to serialize.</param>
+    /// <returns>The complete UTF-8 encoded TMSL++ JSON document.</returns>
+    /// <exception cref="ArgumentNullException"><paramref name="model"/> is <see langword="null"/>.</exception>
+    /// <exception cref="InvalidOperationException">The model violates an ontology structural invariant.</exception>
+    /// <exception cref="NotSupportedException">
+    /// The model contains ontology constructs without the required preview compatibility level.
+    /// </exception>
     public static byte[] SerializeToUtf8Bytes(OntologyModel model)
     {
         return Encoding.UTF8.GetBytes(Serialize(model));
@@ -144,6 +198,13 @@ public static class OntologyModelSerializer
     /// <summary>
     /// Serializes a model to an owned JSON object.
     /// </summary>
+    /// <param name="model">The model to serialize.</param>
+    /// <returns>An independent JSON object containing the complete model.</returns>
+    /// <exception cref="ArgumentNullException"><paramref name="model"/> is <see langword="null"/>.</exception>
+    /// <exception cref="InvalidOperationException">The model violates an ontology structural invariant.</exception>
+    /// <exception cref="NotSupportedException">
+    /// The model contains ontology constructs without the required preview compatibility level.
+    /// </exception>
     public static JsonObject SerializeToJsonObject(OntologyModel model)
     {
         if (model is null)
@@ -158,6 +219,13 @@ public static class OntologyModelSerializer
     /// <summary>
     /// Serializes a model to normalized JSON with ordinally sorted object properties.
     /// </summary>
+    /// <param name="model">The model to serialize.</param>
+    /// <returns>The normalized JSON document.</returns>
+    /// <exception cref="ArgumentNullException"><paramref name="model"/> is <see langword="null"/>.</exception>
+    /// <exception cref="InvalidOperationException">The model violates an ontology structural invariant.</exception>
+    /// <exception cref="NotSupportedException">
+    /// The model contains ontology constructs without the required preview compatibility level.
+    /// </exception>
     public static string SerializeNormalized(OntologyModel model)
     {
         return NormalizeToJsonObject(model).ToJsonString();
@@ -166,6 +234,13 @@ public static class OntologyModelSerializer
     /// <summary>
     /// Serializes a model to normalized UTF-8 JSON.
     /// </summary>
+    /// <param name="model">The model to serialize.</param>
+    /// <returns>The normalized UTF-8 encoded JSON document.</returns>
+    /// <exception cref="ArgumentNullException"><paramref name="model"/> is <see langword="null"/>.</exception>
+    /// <exception cref="InvalidOperationException">The model violates an ontology structural invariant.</exception>
+    /// <exception cref="NotSupportedException">
+    /// The model contains ontology constructs without the required preview compatibility level.
+    /// </exception>
     public static byte[] SerializeNormalizedToUtf8Bytes(OntologyModel model)
     {
         return Encoding.UTF8.GetBytes(SerializeNormalized(model));
@@ -174,6 +249,13 @@ public static class OntologyModelSerializer
     /// <summary>
     /// Creates an owned JSON object with object properties sorted ordinally.
     /// </summary>
+    /// <param name="model">The model to normalize.</param>
+    /// <returns>An independent normalized JSON object.</returns>
+    /// <exception cref="ArgumentNullException"><paramref name="model"/> is <see langword="null"/>.</exception>
+    /// <exception cref="InvalidOperationException">The model violates an ontology structural invariant.</exception>
+    /// <exception cref="NotSupportedException">
+    /// The model contains ontology constructs without the required preview compatibility level.
+    /// </exception>
     public static JsonObject NormalizeToJsonObject(OntologyModel model)
     {
         if (model is null)

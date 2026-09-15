@@ -102,29 +102,41 @@ public class OntologyModel : JsonNodeBackedModel
     /// <summary>
     /// Adds a backing table.
     /// </summary>
+    /// <param name="table">The table to add.</param>
+    /// <exception cref="ArgumentNullException"><paramref name="table"/> is <see langword="null"/>.</exception>
     public void AddTable(OntologyTable table) => Tables.Add(table ?? throw new ArgumentNullException(nameof(table)));
 
     /// <summary>
     /// Adds a table relationship.
     /// </summary>
+    /// <param name="relationship">The table relationship to add.</param>
+    /// <exception cref="ArgumentNullException"><paramref name="relationship"/> is <see langword="null"/>.</exception>
     public void AddRelationship(OntologyTableRelationship relationship) =>
         Relationships.Add(relationship ?? throw new ArgumentNullException(nameof(relationship)));
 
     /// <summary>
     /// Adds an ontology entity.
     /// </summary>
+    /// <param name="entity">The entity to add.</param>
+    /// <exception cref="ArgumentNullException"><paramref name="entity"/> is <see langword="null"/>.</exception>
+    /// <exception cref="ArgumentException">
+    /// The entity has no valid name or another entity has the same canonical qualified name.
+    /// </exception>
     public void AddEntity(OntologyEntity entity) =>
         Entities.Add(entity ?? throw new ArgumentNullException(nameof(entity)));
 
     /// <summary>
     /// Adds an ontology entity relationship.
     /// </summary>
+    /// <param name="relationship">The entity relationship to add.</param>
+    /// <exception cref="ArgumentNullException"><paramref name="relationship"/> is <see langword="null"/>.</exception>
     public void AddEntityRelationship(OntologyEntityRelationship relationship) =>
         EntityRelationships.Add(relationship ?? throw new ArgumentNullException(nameof(relationship)));
 
     /// <summary>
     /// Creates an independent copy of the entire TMSL++ document.
     /// </summary>
+    /// <returns>A model backed by an independent copy of the complete JSON document.</returns>
     public OntologyModel DeepClone() =>
         new OntologyModel((JsonObject)Clone(_root));
 
@@ -133,6 +145,11 @@ public class OntologyModel : JsonNodeBackedModel
     /// Object property order is ignored. Array order, number representation, explicit nulls,
     /// and unknown content remain significant.
     /// </summary>
+    /// <param name="other">The model to compare with this model.</param>
+    /// <returns>
+    /// <see langword="true"/> when the normalized JSON structures are equal; otherwise,
+    /// <see langword="false"/>.
+    /// </returns>
     public bool JsonStructurallyEquals(OntologyModel? other)
     {
         if (other is null)

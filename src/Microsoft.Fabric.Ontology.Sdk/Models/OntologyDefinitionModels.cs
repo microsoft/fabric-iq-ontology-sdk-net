@@ -22,6 +22,14 @@ public readonly struct OntologyQualifiedName : IEquatable<OntologyQualifiedName>
     /// <summary>
     /// Initializes a qualified name.
     /// </summary>
+    /// <param name="namespace">The unencoded namespace.</param>
+    /// <param name="displayName">The unencoded display name.</param>
+    /// <exception cref="ArgumentNullException">
+    /// <paramref name="namespace"/> or <paramref name="displayName"/> is <see langword="null"/>.
+    /// </exception>
+    /// <exception cref="ArgumentException">
+    /// <paramref name="namespace"/> or <paramref name="displayName"/> is empty.
+    /// </exception>
     public OntologyQualifiedName(string @namespace, string displayName)
     {
         if (@namespace is null)
@@ -66,6 +74,10 @@ public readonly struct OntologyQualifiedName : IEquatable<OntologyQualifiedName>
     /// <summary>
     /// Parses a canonical wire name.
     /// </summary>
+    /// <param name="name">The encoded wire name to parse.</param>
+    /// <returns>The parsed qualified name.</returns>
+    /// <exception cref="ArgumentNullException"><paramref name="name"/> is <see langword="null"/>.</exception>
+    /// <exception cref="FormatException"><paramref name="name"/> is not a canonical qualified name.</exception>
     public static OntologyQualifiedName Parse(string name)
     {
         if (name is null)
@@ -84,6 +96,12 @@ public readonly struct OntologyQualifiedName : IEquatable<OntologyQualifiedName>
     /// <summary>
     /// Attempts to parse a canonical wire name.
     /// </summary>
+    /// <param name="name">The encoded wire name to parse.</param>
+    /// <param name="result">
+    /// The parsed qualified name when this method returns <see langword="true"/>; otherwise,
+    /// the default value.
+    /// </param>
+    /// <returns><see langword="true"/> when the name was parsed; otherwise, <see langword="false"/>.</returns>
     public static bool TryParse(string? name, out OntologyQualifiedName result)
     {
         result = default;
@@ -150,12 +168,18 @@ public readonly struct OntologyQualifiedName : IEquatable<OntologyQualifiedName>
     /// <summary>
     /// Compares two qualified names.
     /// </summary>
+    /// <param name="left">The left qualified name.</param>
+    /// <param name="right">The right qualified name.</param>
+    /// <returns><see langword="true"/> when the names are equal; otherwise, <see langword="false"/>.</returns>
     public static bool operator ==(OntologyQualifiedName left, OntologyQualifiedName right) =>
         left.Equals(right);
 
     /// <summary>
     /// Compares two qualified names.
     /// </summary>
+    /// <param name="left">The left qualified name.</param>
+    /// <param name="right">The right qualified name.</param>
+    /// <returns><see langword="true"/> when the names differ; otherwise, <see langword="false"/>.</returns>
     public static bool operator !=(OntologyQualifiedName left, OntologyQualifiedName right) =>
         !left.Equals(right);
 
@@ -261,12 +285,16 @@ public class OntologyTable : JsonNodeBackedModel
     /// <summary>
     /// Adds a column.
     /// </summary>
+    /// <param name="column">The column to add.</param>
+    /// <exception cref="ArgumentNullException"><paramref name="column"/> is <see langword="null"/>.</exception>
     public void AddColumn(OntologyColumn column) =>
         Columns.Add(column ?? throw new ArgumentNullException(nameof(column)));
 
     /// <summary>
     /// Adds a partition.
     /// </summary>
+    /// <param name="partition">The partition to add.</param>
+    /// <exception cref="ArgumentNullException"><paramref name="partition"/> is <see langword="null"/>.</exception>
     public void AddPartition(OntologyPartition partition) =>
         Partitions.Add(partition ?? throw new ArgumentNullException(nameof(partition)));
 }
@@ -598,6 +626,8 @@ public class OntologyEntity : JsonNodeBackedModel
     /// <summary>
     /// Adds an entity property.
     /// </summary>
+    /// <param name="property">The entity property to add.</param>
+    /// <exception cref="ArgumentNullException"><paramref name="property"/> is <see langword="null"/>.</exception>
     public void AddProperty(OntologyEntityProperty property) =>
         Properties.Add(property ?? throw new ArgumentNullException(nameof(property)));
 }
