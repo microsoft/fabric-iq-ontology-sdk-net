@@ -15,6 +15,13 @@ Reference patterns in Azure SDK for .NET:
 
 - `sdk/core/Azure.Core.TestFramework/src/RecordedTestBase.cs`
 
+The recordings for the removed `OntologyEndToEndTests` fixture were deleted.
+The current `PublicDefinitionEndToEndTests` fixture is explicit and does not
+yet have a recording. [Work item 2293484](https://dev.azure.com/powerbi/MWC/_workitems/edit/2293484)
+tracks the replacement scenarios and recordings. Until that work is complete,
+normal solution test runs compile this project but do not execute a recorded
+E2E scenario.
+
 ## 1) Run a record pass
 
 Record mode is opt-in and should be used only when you need to regenerate session files.
