@@ -2,19 +2,15 @@
 // Licensed under the MIT License.
 
 using System.Text.Json;
-using System.Text.Json.Nodes;
 using Azure;
 using Azure.Core;
 using Azure.Core.Pipeline;
 using Microsoft.Fabric.Ontology.Sdk.Models;
-using FabricCreateOntologyRequest = Microsoft.Fabric.Api.Ontology.Models.CreateOntologyRequest;
-using FabricItemsClient = Microsoft.Fabric.Api.Ontology.ItemsClient;
-using FabricOntology = Microsoft.Fabric.Api.Ontology.Models.Ontology;
 
 namespace Microsoft.Fabric.Ontology.Sdk;
 
 /// <summary>
-/// Client for Fabric ontology items and their TMSL++ definitions.
+/// Client for reading and updating Fabric ontology definitions.
 /// </summary>
 public class OntologyClient
 {
@@ -23,7 +19,6 @@ public class OntologyClient
     private const string FabricScope = "https://api.fabric.microsoft.com/.default";
 
     private readonly Uri _endpoint;
-    private readonly FabricItemsClient _fabricClient;
     private readonly HttpPipeline _getPipeline;
     private readonly HttpPipeline _postPipeline;
 
@@ -39,11 +34,6 @@ public class OntologyClient
         }
 
         options ??= new OntologyClientOptions();
-        _fabricClient = new FabricItemsClient(
-            credential,
-            GetVersionedEndpoint(endpoint),
-            CreateFabricClientOptions(options));
-
         _getPipeline = BuildDefinitionPipeline(options, credential, allowRetries: true);
         _postPipeline = BuildDefinitionPipeline(options, credential, allowRetries: false);
     }
@@ -54,7 +44,6 @@ public class OntologyClient
     protected OntologyClient()
     {
         _endpoint = null!;
-        _fabricClient = null!;
         _getPipeline = null!;
         _postPipeline = null!;
     }
@@ -63,120 +52,6 @@ public class OntologyClient
     /// Gets the service endpoint.
     /// </summary>
     public virtual Uri Endpoint => _endpoint;
-
-    /// <summary>
-    /// Lists ontology item metadata.
-    /// </summary>
-    public virtual Pageable<OntologyItem> ListOntologies(
-        Guid workspaceId,
-        CancellationToken cancellationToken = default)
-    {
-        return new OntologyItemPageable(this, workspaceId, cancellationToken);
-    }
-
-    /// <summary>
-    /// Lists ontology item metadata asynchronously.
-    /// </summary>
-    public virtual AsyncPageable<OntologyItem> ListOntologiesAsync(
-        Guid workspaceId,
-        CancellationToken cancellationToken = default)
-    {
-        return new OntologyItemAsyncPageable(this, workspaceId, cancellationToken);
-    }
-
-    /// <summary>
-    /// Gets ontology item metadata.
-    /// </summary>
-    public virtual Response<OntologyItem> GetOntologyItem(
-        Guid workspaceId,
-        Guid ontologyId,
-        CancellationToken cancellationToken = default)
-    {
-        Response<FabricOntology> response = _fabricClient.GetOntology(
-            workspaceId,
-            ontologyId,
-            cancellationToken);
-        return Response.FromValue(ToOntologyItem(response.Value), response.GetRawResponse());
-    }
-
-    /// <summary>
-    /// Gets ontology item metadata asynchronously.
-    /// </summary>
-    public virtual async Task<Response<OntologyItem>> GetOntologyItemAsync(
-        Guid workspaceId,
-        Guid ontologyId,
-        CancellationToken cancellationToken = default)
-    {
-        Response<FabricOntology> response = await _fabricClient.GetOntologyAsync(
-            workspaceId,
-            ontologyId,
-            cancellationToken).ConfigureAwait(false);
-        return Response.FromValue(ToOntologyItem(response.Value), response.GetRawResponse());
-    }
-
-    /// <summary>
-    /// Creates ontology item metadata.
-    /// </summary>
-    public virtual Response<OntologyItem> CreateOntology(
-        Guid workspaceId,
-        string displayName,
-        CreateOntologyOptions? options = null,
-        CancellationToken cancellationToken = default)
-    {
-        if (displayName is null)
-        {
-            throw new ArgumentNullException(nameof(displayName));
-        }
-
-        Response<FabricOntology> response = _fabricClient.CreateOntology(
-            workspaceId,
-            BuildCreateRequest(displayName, options ?? new CreateOntologyOptions()),
-            cancellationToken);
-        return Response.FromValue(ToOntologyItem(response.Value), response.GetRawResponse());
-    }
-
-    /// <summary>
-    /// Creates ontology item metadata asynchronously.
-    /// </summary>
-    public virtual async Task<Response<OntologyItem>> CreateOntologyAsync(
-        Guid workspaceId,
-        string displayName,
-        CreateOntologyOptions? options = null,
-        CancellationToken cancellationToken = default)
-    {
-        if (displayName is null)
-        {
-            throw new ArgumentNullException(nameof(displayName));
-        }
-
-        Response<FabricOntology> response = await _fabricClient.CreateOntologyAsync(
-            workspaceId,
-            BuildCreateRequest(displayName, options ?? new CreateOntologyOptions()),
-            cancellationToken).ConfigureAwait(false);
-        return Response.FromValue(ToOntologyItem(response.Value), response.GetRawResponse());
-    }
-
-    /// <summary>
-    /// Deletes an ontology item.
-    /// </summary>
-    public virtual Response DeleteOntology(
-        Guid workspaceId,
-        Guid ontologyId,
-        CancellationToken cancellationToken = default)
-    {
-        return _fabricClient.DeleteOntology(workspaceId, ontologyId, cancellationToken);
-    }
-
-    /// <summary>
-    /// Deletes an ontology item asynchronously.
-    /// </summary>
-    public virtual async Task<Response> DeleteOntologyAsync(
-        Guid workspaceId,
-        Guid ontologyId,
-        CancellationToken cancellationToken = default)
-    {
-        return await _fabricClient.DeleteOntologyAsync(workspaceId, ontologyId, cancellationToken).ConfigureAwait(false);
-    }
 
     /// <summary>
     /// Gets the canonical ontology definition.
@@ -298,40 +173,26 @@ public class OntologyClient
         return operation;
     }
 
-    internal static FabricCreateOntologyRequest BuildCreateRequest(string displayName, CreateOntologyOptions options)
-    {
-        return new FabricCreateOntologyRequest(displayName)
-        {
-            Description = options.Description
-        };
-    }
-
-    internal static Microsoft.Fabric.Api.Ontology.OntologyClientOptions CreateFabricClientOptions(
-        OntologyClientOptions options)
-    {
-        var fabricOptions = new Microsoft.Fabric.Api.Ontology.OntologyClientOptions
-        {
-            Transport = options.Transport
-        };
-
-        CopyRetry(options.Retry, fabricOptions.Retry);
-        CopyDiagnostics(options.Diagnostics, fabricOptions.Diagnostics, disableContentLogging: false);
-        foreach ((HttpPipelinePolicy policy, HttpPipelinePosition position) in options.CustomPolicies)
-        {
-            fabricOptions.AddPolicy(policy, position);
-        }
-
-        return fabricOptions;
-    }
-
     private static HttpPipeline BuildDefinitionPipeline(
         OntologyClientOptions source,
         TokenCredential credential,
         bool allowRetries)
     {
+        OntologyClientOptions options = CreateDefinitionClientOptions(source, allowRetries);
+
+        return HttpPipelineBuilder.Build(
+            options,
+            new HttpPipelinePolicy[] { new BearerTokenAuthenticationPolicy(credential, FabricScope) });
+    }
+
+    internal static OntologyClientOptions CreateDefinitionClientOptions(
+        OntologyClientOptions source,
+        bool allowRetries)
+    {
         var options = new OntologyClientOptions
         {
-            Transport = source.Transport
+            Transport = source.Transport,
+            RetryPolicy = allowRetries ? source.RetryPolicy : null
         };
         CopyRetry(source.Retry, options.Retry);
         if (!allowRetries)
@@ -339,15 +200,13 @@ public class OntologyClient
             options.Retry.MaxRetries = 0;
         }
 
-        CopyDiagnostics(source.Diagnostics, options.Diagnostics, disableContentLogging: true);
+        CopyDiagnostics(source.Diagnostics, options.Diagnostics);
         foreach ((HttpPipelinePolicy policy, HttpPipelinePosition position) in source.CustomPolicies)
         {
             options.AddPolicy(policy, position);
         }
 
-        return HttpPipelineBuilder.Build(
-            options,
-            new HttpPipelinePolicy[] { new BearerTokenAuthenticationPolicy(credential, FabricScope) });
+        return options;
     }
 
     private static void CopyRetry(RetryOptions source, RetryOptions target)
@@ -361,13 +220,13 @@ public class OntologyClient
 
     private static void CopyDiagnostics(
         DiagnosticsOptions source,
-        DiagnosticsOptions target,
-        bool disableContentLogging)
+        DiagnosticsOptions target)
     {
         target.IsLoggingEnabled = source.IsLoggingEnabled;
         target.IsTelemetryEnabled = source.IsTelemetryEnabled;
         target.IsDistributedTracingEnabled = source.IsDistributedTracingEnabled;
-        target.IsLoggingContentEnabled = disableContentLogging ? false : source.IsLoggingContentEnabled;
+        target.IsLoggingContentEnabled = source.IsLoggingContentEnabled;
+        target.LoggedContentSizeLimit = source.LoggedContentSizeLimit;
         target.ApplicationId = source.ApplicationId;
         target.LoggedHeaderNames.Clear();
         foreach (string name in source.LoggedHeaderNames)
@@ -382,11 +241,6 @@ public class OntologyClient
         }
     }
 
-    private static Uri GetVersionedEndpoint(Uri endpoint)
-    {
-        return new Uri(endpoint.ToString().TrimEnd('/') + "/" + FabricApiVersion);
-    }
-
     private Uri BuildDefinitionUri(Guid workspaceId, Guid ontologyId, bool expand)
     {
         string route = string.Format(
@@ -398,20 +252,6 @@ public class OntologyClient
             ontologyId,
             DefinitionRouteSegment);
         return new Uri(expand ? route + "?expand=true" : route);
-    }
-
-    private Uri BuildListUri(Guid workspaceId, string? continuationToken)
-    {
-        string route = string.Format(
-            System.Globalization.CultureInfo.InvariantCulture,
-            "{0}/{1}/workspaces/{2:D}/ontologies",
-            _endpoint.ToString().TrimEnd('/'),
-            FabricApiVersion,
-            workspaceId);
-        return new Uri(
-            continuationToken is null
-                ? route
-                : route + "?continuationToken=" + Uri.EscapeDataString(continuationToken));
     }
 
     private Response SendGet(Uri uri, CancellationToken cancellationToken)
@@ -478,167 +318,4 @@ public class OntologyClient
         }
     }
 
-    private static OntologyItem ToOntologyItem(FabricOntology ontology)
-    {
-        return new OntologyItem
-        {
-            Id = ontology.Id ?? throw new JsonException("The ontology item response did not contain an id."),
-            WorkspaceId = ontology.WorkspaceId
-                ?? throw new JsonException("The ontology item response did not contain a workspaceId."),
-            FolderId = ontology.FolderId,
-            DisplayName = ontology.DisplayName,
-            Description = ontology.Description
-        };
-    }
-
-    private static OntologyItem ToOntologyItem(JsonObject ontology)
-    {
-        return new OntologyItem
-        {
-            Id = GetRequiredGuid(ontology, "id"),
-            WorkspaceId = GetRequiredGuid(ontology, "workspaceId"),
-            FolderId = GetOptionalGuid(ontology, "folderId"),
-            DisplayName = GetOptionalString(ontology, "displayName"),
-            Description = GetOptionalString(ontology, "description")
-        };
-    }
-
-    private static OntologyItemPage ReadOntologyItemPage(Response response)
-    {
-        if (response.ContentStream is null)
-        {
-            throw new JsonException("The ontology list response did not contain JSON.");
-        }
-
-        JsonNode? root = JsonNode.Parse(response.ContentStream);
-        if (root is not JsonObject rootObject || rootObject["value"] is not JsonArray value)
-        {
-            throw new JsonException("The ontology list response did not contain a value array.");
-        }
-
-        IReadOnlyList<OntologyItem> items = value
-            .OfType<JsonObject>()
-            .Select(ToOntologyItem)
-            .ToArray();
-        return new OntologyItemPage(
-            items,
-            GetOptionalString(rootObject, "continuationToken"),
-            GetOptionalString(rootObject, "continuationUri"));
-    }
-
-    private static Guid GetRequiredGuid(JsonObject value, string propertyName)
-    {
-        string? text = GetOptionalString(value, propertyName);
-        return Guid.TryParse(text, out Guid result)
-            ? result
-            : throw new JsonException("The ontology item response did not contain a valid " + propertyName + ".");
-    }
-
-    private static Guid? GetOptionalGuid(JsonObject value, string propertyName)
-    {
-        string? text = GetOptionalString(value, propertyName);
-        return Guid.TryParse(text, out Guid result) ? result : null;
-    }
-
-    private static string? GetOptionalString(JsonObject value, string propertyName)
-    {
-        return value[propertyName] is JsonValue property
-            && property.TryGetValue(out string? result)
-            ? result
-            : null;
-    }
-
-    private sealed class OntologyItemPageable : Pageable<OntologyItem>
-    {
-        private readonly OntologyClient _client;
-        private readonly Guid _workspaceId;
-        private readonly CancellationToken _cancellationToken;
-
-        internal OntologyItemPageable(
-            OntologyClient client,
-            Guid workspaceId,
-            CancellationToken cancellationToken)
-        {
-            _client = client;
-            _workspaceId = workspaceId;
-            _cancellationToken = cancellationToken;
-        }
-
-        public override IEnumerable<Page<OntologyItem>> AsPages(
-            string? continuationToken = null,
-            int? pageSizeHint = null)
-        {
-            Uri uri = _client.BuildListUri(_workspaceId, continuationToken);
-            while (true)
-            {
-                Response response = _client.SendGet(uri, _cancellationToken);
-                OntologyItemPage page = ReadOntologyItemPage(response);
-                yield return Page<OntologyItem>.FromValues(page.Values, page.ContinuationToken, response);
-                if (page.ContinuationToken is null)
-                {
-                    yield break;
-                }
-
-                uri = page.ContinuationUri is not null
-                    ? new Uri(page.ContinuationUri, UriKind.Absolute)
-                    : _client.BuildListUri(_workspaceId, page.ContinuationToken);
-            }
-        }
-    }
-
-    private sealed class OntologyItemAsyncPageable : AsyncPageable<OntologyItem>
-    {
-        private readonly OntologyClient _client;
-        private readonly Guid _workspaceId;
-
-        internal OntologyItemAsyncPageable(
-            OntologyClient client,
-            Guid workspaceId,
-            CancellationToken cancellationToken)
-            : base(cancellationToken)
-        {
-            _client = client;
-            _workspaceId = workspaceId;
-        }
-
-        public override async IAsyncEnumerable<Page<OntologyItem>> AsPages(
-            string? continuationToken = null,
-            int? pageSizeHint = null)
-        {
-            Uri uri = _client.BuildListUri(_workspaceId, continuationToken);
-            while (true)
-            {
-                Response response = await _client.SendGetAsync(uri, CancellationToken).ConfigureAwait(false);
-                OntologyItemPage page = ReadOntologyItemPage(response);
-                yield return Page<OntologyItem>.FromValues(page.Values, page.ContinuationToken, response);
-                if (page.ContinuationToken is null)
-                {
-                    yield break;
-                }
-
-                uri = page.ContinuationUri is not null
-                    ? new Uri(page.ContinuationUri, UriKind.Absolute)
-                    : _client.BuildListUri(_workspaceId, page.ContinuationToken);
-            }
-        }
-    }
-
-    private sealed class OntologyItemPage
-    {
-        internal OntologyItemPage(
-            IReadOnlyList<OntologyItem> values,
-            string? continuationToken,
-            string? continuationUri)
-        {
-            Values = values;
-            ContinuationToken = continuationToken;
-            ContinuationUri = continuationUri;
-        }
-
-        internal IReadOnlyList<OntologyItem> Values { get; }
-
-        internal string? ContinuationToken { get; }
-
-        internal string? ContinuationUri { get; }
-    }
 }

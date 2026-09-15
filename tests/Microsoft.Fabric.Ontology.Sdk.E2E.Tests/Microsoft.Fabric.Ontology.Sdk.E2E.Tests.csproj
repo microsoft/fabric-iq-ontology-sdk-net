@@ -13,6 +13,7 @@
     <PackageReference Include="NUnit" Version="4.3.2" />
     <PackageReference Include="NUnit3TestAdapter" Version="4.6.0" />
     <PackageReference Include="Azure.Identity" Version="1.17.0" />
+    <PackageReference Include="Microsoft.Fabric.Api" Version="2.0.0" />
   </ItemGroup>
 
   <ItemGroup>

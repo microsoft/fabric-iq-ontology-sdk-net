@@ -1,7 +1,6 @@
 // Copyright (c) Microsoft Corporation. All rights reserved.
 // Licensed under the MIT License.
 
-using System.Globalization;
 using System.Text;
 using System.Text.Json;
 using System.Text.Json.Nodes;
@@ -17,6 +16,11 @@ public static class OntologyModelSerializer
     /// Gets the minimum compatibility level supported by this SDK.
     /// </summary>
     public static readonly int MinimumSupportedCompatibilityLevel = 1700;
+
+    /// <summary>
+    /// Gets the preview compatibility level required when authoring ontology constructs.
+    /// </summary>
+    public static readonly int OntologyPreviewCompatibilityLevel = 1000000;
 
     /// <summary>
     /// Deserializes a TMSL++ JSON document.
@@ -106,6 +110,7 @@ public static class OntologyModelSerializer
         {
             throw new ArgumentNullException(nameof(model));
         }
+        ValidateForSerialization(model);
         return model.Root.ToJsonString();
     }
 
@@ -123,6 +128,7 @@ public static class OntologyModelSerializer
         {
             throw new ArgumentNullException(nameof(model));
         }
+        ValidateForSerialization(model);
         using var writer = new Utf8JsonWriter(stream);
         model.Root.WriteTo(writer);
     }
@@ -145,6 +151,7 @@ public static class OntologyModelSerializer
             throw new ArgumentNullException(nameof(model));
         }
 
+        ValidateForSerialization(model);
         return (JsonObject)Clone(model.Root);
     }
 
@@ -174,6 +181,7 @@ public static class OntologyModelSerializer
             throw new ArgumentNullException(nameof(model));
         }
 
+        ValidateForSerialization(model);
         return (JsonObject)Normalize(model.Root)!;
     }
 
@@ -185,6 +193,8 @@ public static class OntologyModelSerializer
         }
 
         GuardCompatibilityLevel(root);
+        GuardOntologyCompatibilityLevel(root);
+        OntologyEntityNameValidator.ValidateDeserializedModel(root);
         return new OntologyModel(root);
     }
 
@@ -219,6 +229,12 @@ public static class OntologyModelSerializer
 
     private static JsonNode Clone(JsonNode node) => JsonNodeBackedModel.Clone(node);
 
+    private static void ValidateForSerialization(OntologyModel model)
+    {
+        GuardOntologyCompatibilityLevel(model.Root);
+        OntologyEntityNameValidator.ValidateSerializedModel(model.Root);
+    }
+
     private static void GuardCompatibilityLevel(JsonObject root)
     {
         if (!root.TryGetPropertyValue(JsonPropertyNames.CompatibilityLevel, out JsonNode? node))
@@ -226,31 +242,42 @@ public static class OntologyModelSerializer
             return;
         }
 
-        if (node is null)
+        if (node is not JsonValue value
+            || !value.TryGetValue(out int compatibilityLevel))
         {
             throw new JsonException("The compatibility level must be an integer.");
         }
 
-        string compatibilityLevel = node.ToJsonString();
-        int firstDigit = compatibilityLevel.StartsWith("-", StringComparison.Ordinal) ? 1 : 0;
-        if (compatibilityLevel.Length == firstDigit
-            || compatibilityLevel.Skip(firstDigit)
-                .Any(character => character < '0' || character > '9'))
-        {
-            throw new JsonException("The compatibility level must be an integer.");
-        }
-
-        if (compatibilityLevel[0] == '-'
-            || compatibilityLevel.Length < 4
-            || (compatibilityLevel.Length == 4
-                && string.CompareOrdinal(
-                    compatibilityLevel,
-                    MinimumSupportedCompatibilityLevel.ToString(CultureInfo.InvariantCulture)) < 0))
+        if (compatibilityLevel < MinimumSupportedCompatibilityLevel)
         {
             throw new NotSupportedException(
                 $"Compatibility level {compatibilityLevel} is not supported. "
                 + $"The minimum supported compatibility level is "
                 + $"{MinimumSupportedCompatibilityLevel}.");
+        }
+    }
+
+    private static void GuardOntologyCompatibilityLevel(JsonObject root)
+    {
+        if (root[JsonPropertyNames.Model] is not JsonObject model
+            || (model[JsonPropertyNames.Entities] is not JsonArray
+                && model[JsonPropertyNames.EntityRelationships] is not JsonArray))
+        {
+            return;
+        }
+
+        if (root[JsonPropertyNames.CompatibilityLevel] is not JsonValue value
+            || !value.TryGetValue(out int compatibilityLevel))
+        {
+            throw new JsonException(
+                "A TMSL++ document must declare the ontology preview compatibility level.");
+        }
+
+        if (compatibilityLevel < OntologyPreviewCompatibilityLevel)
+        {
+            throw new NotSupportedException(
+                $"Compatibility level {compatibilityLevel} does not support TMSL++ constructs. "
+                + $"Use ontology preview compatibility level {OntologyPreviewCompatibilityLevel}.");
         }
     }
 }

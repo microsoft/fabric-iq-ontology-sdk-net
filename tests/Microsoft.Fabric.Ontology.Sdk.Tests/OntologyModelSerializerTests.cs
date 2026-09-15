@@ -14,7 +14,7 @@ public class OntologyModelSerializerTests
     private const string FullModel = """
         {
           "name": "root",
-          "compatibilityLevel": 1700,
+          "compatibilityLevel": 1000000,
           "futureRoot": { "keep": true },
           "model": {
             "futureModel": 7,
@@ -317,6 +317,7 @@ public class OntologyModelSerializerTests
     {
         const string legacy = """
             {
+              "compatibilityLevel": 1000000,
               "model": {
                 "entities": [
                   {
@@ -438,6 +439,7 @@ public class OntologyModelSerializerTests
     {
         const string json = """
             {
+              "compatibilityLevel": 1000000,
               "model": {
                 "entities": [
                   {
@@ -528,14 +530,12 @@ public class OntologyModelSerializerTests
         entity.QualifiedName = null;
 
         var model = new OntologyModel();
-        model.AddEntity(entity);
-        JsonObject serializedEntity =
-            (JsonObject)OntologyModelSerializer.SerializeToJsonObject(model)["model"]!["entities"]![0]!;
         Assert.Multiple(() =>
         {
-            Assert.That(serializedEntity.ContainsKey("name"), Is.False);
-            Assert.That(serializedEntity.ContainsKey("namespace"), Is.False);
-            Assert.That(serializedEntity.ContainsKey("displayName"), Is.False);
+            Assert.That(entity.Name, Is.Null);
+            Assert.That(entity.Namespace, Is.Null);
+            Assert.That(entity.DisplayName, Is.Null);
+            Assert.Throws<ArgumentException>(() => model.AddEntity(entity));
         });
     }
 
@@ -584,6 +584,7 @@ public class OntologyModelSerializerTests
         OntologyModel model = OntologyModelSerializer.Deserialize(
             """
             {
+              "compatibilityLevel": 1000000,
               "model": {
                 "entities": [
                   { "name": "Pump", "properties": [{ "name": "Serial Number" }] }
@@ -608,6 +609,7 @@ public class OntologyModelSerializerTests
         OntologyModel source = OntologyModelSerializer.Deserialize(
             """
             {
+              "compatibilityLevel": 1000000,
               "futureRoot": { "values": [1, "two", true, null] },
               "model": {
                 "entities": [
@@ -688,7 +690,7 @@ public class OntologyModelSerializerTests
     public void Serializer_Codecs_Own_Json_Inputs_And_Outputs()
     {
         const string json =
-            """{"future":{"value":"keep"},"model":{"entities":[{"name":"Pump"}]}}""";
+            """{"compatibilityLevel":1000000,"future":{"value":"keep"},"model":{"entities":[{"name":"Pump"}]}}""";
         byte[] bytes = Encoding.UTF8.GetBytes(json);
         var jsonObject = (JsonObject)JsonNode.Parse(json)!;
         OntologyModel fromBytes = OntologyModelSerializer.Deserialize(bytes);

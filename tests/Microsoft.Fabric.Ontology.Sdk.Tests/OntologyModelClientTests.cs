@@ -4,6 +4,7 @@
 using System.Text.Json;
 using Azure;
 using Azure.Core;
+using Azure.Core.Pipeline;
 using Microsoft.Fabric.Ontology.Sdk.Models;
 
 namespace Microsoft.Fabric.Ontology.Sdk.Tests;
@@ -31,6 +32,51 @@ public class OntologyModelClientTests
     }
 
     [Test]
+    public void Definition_Pipelines_Preserve_Explicit_Content_Logging()
+    {
+        var source = new OntologyClientOptions();
+        source.Diagnostics.IsLoggingContentEnabled = true;
+        source.Diagnostics.LoggedContentSizeLimit = 1024 * 1024;
+
+        OntologyClientOptions getOptions =
+            OntologyClient.CreateDefinitionClientOptions(source, allowRetries: true);
+        OntologyClientOptions postOptions =
+            OntologyClient.CreateDefinitionClientOptions(source, allowRetries: false);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(getOptions.Diagnostics.IsLoggingContentEnabled, Is.True);
+            Assert.That(postOptions.Diagnostics.IsLoggingContentEnabled, Is.True);
+            Assert.That(
+                getOptions.Diagnostics.LoggedContentSizeLimit,
+                Is.EqualTo(1024 * 1024));
+            Assert.That(
+                postOptions.Diagnostics.LoggedContentSizeLimit,
+                Is.EqualTo(1024 * 1024));
+        });
+    }
+
+    [Test]
+    public void Definition_Pipelines_Preserve_Custom_Get_Retry_Policy_Without_Retrying_Posts()
+    {
+        var source = new OntologyClientOptions();
+        var retryPolicy = new Moq.Mock<HttpPipelinePolicy>().Object;
+        source.RetryPolicy = retryPolicy;
+
+        OntologyClientOptions getOptions =
+            OntologyClient.CreateDefinitionClientOptions(source, allowRetries: true);
+        OntologyClientOptions postOptions =
+            OntologyClient.CreateDefinitionClientOptions(source, allowRetries: false);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(getOptions.RetryPolicy, Is.SameAs(retryPolicy));
+            Assert.That(postOptions.RetryPolicy, Is.Null);
+            Assert.That(postOptions.Retry.MaxRetries, Is.Zero);
+        });
+    }
+
+    [Test]
     public async Task Get_With_Expand_Uses_Exactly_Expand_True()
     {
         var transport = new MockPipelineTransport(new MockPipelineResponse(200, """{"model":{}}"""));
@@ -42,6 +88,31 @@ public class OntologyModelClientTests
             new GetOntologyModelOptions { Expand = true });
 
         Assert.That(transport.Requests.Single().Uri.Query, Is.EqualTo("?expand=true"));
+    }
+
+    [Test]
+    public void Payload_Too_Large_Preserves_Service_Status_And_Message()
+    {
+        var response = new MockPipelineResponse(
+            413,
+            """{"error":{"code":"PayloadTooLarge","message":"Definition exceeds the service limit."}}""");
+        var transport = new MockPipelineTransport(response);
+        OntologyClient client = CreateClient(transport);
+
+        RequestFailedException? error = Assert.Throws<RequestFailedException>(() =>
+            client.UpdateOntologyModel(
+                WaitUntil.Completed,
+                s_workspaceId,
+                s_ontologyId,
+                OntologyModelSerializer.Deserialize("""{"model":{}}""")));
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(error!.Status, Is.EqualTo(413));
+            Assert.That(error.Message, Does.Contain("Definition exceeds the service limit."));
+            Assert.That(error.GetRawResponse(), Is.SameAs(response));
+            Assert.That(transport.Requests, Has.Count.EqualTo(1));
+        });
     }
 
     [Test]
@@ -67,52 +138,6 @@ public class OntologyModelClientTests
 
         _ = Assert.Throws<RequestFailedException>(() =>
             client.GetOntologyModel(s_workspaceId, s_ontologyId));
-    }
-
-    [Test]
-    public void List_Preserves_Service_Pages_And_Continuation()
-    {
-        const string continuationUri =
-            "https://example.test/v1/workspaces/11111111-1111-1111-1111-111111111111/ontologies" +
-            "?continuationToken=next";
-        var transport = new MockPipelineTransport(
-            new MockPipelineResponse(
-                200,
-                $$"""
-                {
-                  "value": [{
-                    "id": "22222222-2222-2222-2222-222222222222",
-                    "workspaceId": "11111111-1111-1111-1111-111111111111",
-                    "displayName": "First"
-                  }],
-                  "continuationToken": "next",
-                  "continuationUri": "{{continuationUri}}"
-                }
-                """),
-            new MockPipelineResponse(
-                200,
-                """
-                {
-                  "value": [{
-                    "id": "33333333-3333-3333-3333-333333333333",
-                    "workspaceId": "11111111-1111-1111-1111-111111111111",
-                    "displayName": "Second"
-                  }]
-                }
-                """));
-        OntologyClient client = CreateClient(transport);
-
-        Page<OntologyItem>[] pages = client.ListOntologies(s_workspaceId).AsPages().ToArray();
-
-        Assert.Multiple(() =>
-        {
-            Assert.That(pages, Has.Length.EqualTo(2));
-            Assert.That(pages[0].ContinuationToken, Is.EqualTo("next"));
-            Assert.That(pages[0].Values.Single().DisplayName, Is.EqualTo("First"));
-            Assert.That(pages[1].ContinuationToken, Is.Null);
-            Assert.That(pages[1].Values.Single().DisplayName, Is.EqualTo("Second"));
-            Assert.That(transport.Requests[1].Uri.AbsoluteUri, Is.EqualTo(continuationUri));
-        });
     }
 
     [Test]
@@ -233,9 +258,12 @@ public class OntologyModelClientTests
                 .WithHeader("Location", operationUrl),
             new MockPipelineResponse(200, """{"status":"Succeeded"}""")
                 .WithHeader("Location", operationUrl),
-            new MockPipelineResponse(200, """{"committed":true,"model":{"entities":[]}}"""));
+            new MockPipelineResponse(
+                200,
+                """{"compatibilityLevel":1000000,"committed":true,"model":{"entities":[]}}"""));
         OntologyClient client = CreateClient(transport);
-        OntologyModel model = OntologyModelSerializer.Deserialize("""{"model":{"entities":[]}}""");
+        OntologyModel model = OntologyModelSerializer.Deserialize(
+            """{"compatibilityLevel":1000000,"model":{"entities":[]}}""");
 
         Operation<OntologyModel> operation = await client.UpdateOntologyModelAsync(
             WaitUntil.Completed,

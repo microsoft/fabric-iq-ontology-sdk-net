@@ -36,17 +36,17 @@ public class OntologyClientOptions : ClientOptions
     public ServiceVersion Version { get; }
 
     /// <summary>
-    /// Adds a <see cref="HttpPipelinePolicy"/> to the client pipeline and records it so that it
-    /// can be forwarded to the underlying Fabric client options.
+    /// Adds a <see cref="HttpPipelinePolicy"/> to both definition pipelines.
     /// </summary>
     /// <param name="policy">The policy to add.</param>
     /// <param name="position">The position in the pipeline at which the policy should run.</param>
     /// <remarks>
-    /// This method shadows <c>ClientOptions.AddPolicy</c> to intercept and record custom policies.
+    /// This method shadows <c>ClientOptions.AddPolicy</c> to record custom policies for both
+    /// definition pipelines.
     /// Policies are tracked only when this method is called on an <see cref="OntologyClientOptions"/>
     /// reference. If the instance is cast to <see cref="ClientOptions"/> before calling
-    /// <c>AddPolicy</c>, the base implementation will be invoked and the policy will not be forwarded
-    /// to the underlying Fabric client. Always call <c>AddPolicy</c> on the
+    /// <c>AddPolicy</c>, the base implementation will be invoked and the policy will not be copied
+    /// to both definition pipelines. Always call <c>AddPolicy</c> on the
     /// <see cref="OntologyClientOptions"/> reference directly.
     /// </remarks>
     public new void AddPolicy(HttpPipelinePolicy policy, HttpPipelinePosition position)

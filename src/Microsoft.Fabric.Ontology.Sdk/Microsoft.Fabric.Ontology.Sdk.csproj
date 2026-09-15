@@ -4,7 +4,7 @@
     <TargetFramework>netstandard2.0</TargetFramework>
     <RootNamespace>Microsoft.Fabric.Ontology.Sdk</RootNamespace>
     <AssemblyName>Microsoft.Fabric.Ontology.Sdk</AssemblyName>
-    <Description>Client library for managing Microsoft Fabric ontology items and editing TMSL++ definitions through a lossless, JSON-backed object model.</Description>
+    <Description>Client library for editing Microsoft Fabric ontology definitions through a lossless, JSON-backed object model.</Description>
   </PropertyGroup>
 
   <ItemGroup Condition="'$(SignAssembly)' != 'true'">
@@ -32,7 +32,6 @@
 
   <ItemGroup>
     <PackageReference Include="Azure.Core" Version="1.44.1" />
-    <PackageReference Include="Microsoft.Fabric.Api" Version="2.0.0" />
   </ItemGroup>
 
 </Project>

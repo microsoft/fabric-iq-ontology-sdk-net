@@ -1,6 +1,7 @@
 // Copyright (c) Microsoft Corporation. All rights reserved.
 // Licensed under the MIT License.
 
+using System.Text.Json;
 using System.Text.Json.Nodes;
 
 namespace Microsoft.Fabric.Ontology.Sdk.Models;
@@ -16,7 +17,11 @@ public class OntologyModel : JsonNodeBackedModel
     /// Initializes an empty ontology model.
     /// </summary>
     public OntologyModel()
-        : this(new JsonObject())
+        : this(new JsonObject
+        {
+            [JsonPropertyNames.CompatibilityLevel] =
+                JsonValue.Create(OntologyModelSerializer.OntologyPreviewCompatibilityLevel)
+        })
     {
     }
 
@@ -153,6 +158,12 @@ public class OntologyModel : JsonNodeBackedModel
             () =>
             {
                 JsonObject model = GetModelObject(_root, create: true)!;
+                if (propertyName == JsonPropertyNames.Entities
+                    || propertyName == JsonPropertyNames.EntityRelationships)
+                {
+                    EnsureOntologyCompatibilityLevel();
+                }
+
                 if (model[propertyName] is JsonArray array)
                 {
                     return array;
@@ -164,7 +175,21 @@ public class OntologyModel : JsonNodeBackedModel
             },
             HasProjectableName,
             node => factory((JsonObject)node),
-            value => value.Node);
+            value => value.Node,
+            validateWrite: propertyName == JsonPropertyNames.Entities
+                ? OntologyEntityNameValidator.ValidateCollectionWrite
+                : null);
+    }
+
+    private void EnsureOntologyCompatibilityLevel()
+    {
+        int? compatibilityLevel = GetRootInt32(JsonPropertyNames.CompatibilityLevel);
+        if (!compatibilityLevel.HasValue
+            || compatibilityLevel.Value < OntologyModelSerializer.OntologyPreviewCompatibilityLevel)
+        {
+            _root[JsonPropertyNames.CompatibilityLevel] =
+                JsonValue.Create(OntologyModelSerializer.OntologyPreviewCompatibilityLevel);
+        }
     }
 
     private int? GetRootInt32(string propertyName)
@@ -196,5 +221,104 @@ public class OntologyModel : JsonNodeBackedModel
         model = new JsonObject();
         root[JsonPropertyNames.Model] = model;
         return model;
+    }
+}
+
+internal static class OntologyEntityNameValidator
+{
+    internal static void ValidateDeserializedModel(JsonObject root)
+    {
+        ValidateModel(root, message => new JsonException(message));
+    }
+
+    internal static void ValidateSerializedModel(JsonObject root)
+    {
+        ValidateModel(root, message => new InvalidOperationException(message));
+    }
+
+    internal static void ValidateCollectionWrite(
+        JsonArray entities,
+        JsonNode candidate,
+        int? replacedRawIndex)
+    {
+        Func<string, Exception> createException =
+            message => new ArgumentException(message);
+        string name = GetRequiredName(
+            candidate,
+            createException);
+        string identity = GetIdentity(name, createException);
+
+        for (int index = 0; index < entities.Count; index++)
+        {
+            if (index == replacedRawIndex || entities[index] is not JsonObject entity)
+            {
+                continue;
+            }
+
+            string existingName = GetRequiredName(
+                entity,
+                createException);
+            if (string.Equals(
+                identity,
+                GetIdentity(existingName, createException),
+                StringComparison.Ordinal))
+            {
+                throw new ArgumentException($"An entity named '{name}' already exists.");
+            }
+        }
+    }
+
+    private static void ValidateModel(
+        JsonObject root,
+        Func<string, Exception> createException)
+    {
+        if (root[JsonPropertyNames.Model] is not JsonObject model
+            || model[JsonPropertyNames.Entities] is not JsonArray entities)
+        {
+            return;
+        }
+
+        var names = new HashSet<string>(StringComparer.Ordinal);
+        foreach (JsonNode? node in entities)
+        {
+            if (node is not JsonObject)
+            {
+                continue;
+            }
+
+            string name = GetRequiredName(node, createException);
+            if (!names.Add(GetIdentity(name, createException)))
+            {
+                throw createException($"The ontology contains duplicate entity name '{name}'.");
+            }
+        }
+    }
+
+    private static string GetRequiredName(
+        JsonNode node,
+        Func<string, Exception> createException)
+    {
+        if (node is not JsonObject entity
+            || entity[JsonPropertyNames.Name] is not JsonValue value
+            || !value.TryGetValue(out string? name)
+            || string.IsNullOrEmpty(name))
+        {
+            throw createException("An ontology entity must have a non-empty string name.");
+        }
+
+        return name;
+    }
+
+    private static string GetIdentity(
+        string name,
+        Func<string, Exception> createException)
+    {
+        if (!OntologyQualifiedName.TryParse(name, out OntologyQualifiedName qualifiedName))
+        {
+            throw createException(
+                $"Entity name '{name}' is not a canonical ontology qualified name.");
+        }
+
+        return qualifiedName.ToString();
     }
 }

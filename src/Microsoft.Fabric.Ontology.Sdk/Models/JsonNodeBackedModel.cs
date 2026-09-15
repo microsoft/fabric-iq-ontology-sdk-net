@@ -154,13 +154,17 @@ internal sealed class JsonNodeList<T> : IList<T>
     private readonly Func<JsonNode?, bool> _canProject;
     private readonly Func<JsonNode, T> _project;
     private readonly Func<T, JsonNode> _getNode;
+    private readonly Func<JsonNode, T, bool>? _matches;
+    private readonly Action<JsonArray, JsonNode, int?>? _validateWrite;
 
     internal JsonNodeList(
         JsonObject owner,
         string propertyName,
         Func<JsonNode?, bool> canProject,
         Func<JsonNode, T> project,
-        Func<T, JsonNode> getNode)
+        Func<T, JsonNode> getNode,
+        Func<JsonNode, T, bool>? matches = null,
+        Action<JsonArray, JsonNode, int?>? validateWrite = null)
     {
         _getArray = () => owner[propertyName] as JsonArray;
         _getArrayForWrite = () =>
@@ -177,6 +181,8 @@ internal sealed class JsonNodeList<T> : IList<T>
         _canProject = canProject;
         _project = project;
         _getNode = getNode;
+        _matches = matches;
+        _validateWrite = validateWrite;
     }
 
     internal JsonNodeList(
@@ -184,13 +190,17 @@ internal sealed class JsonNodeList<T> : IList<T>
         Func<JsonArray> getArrayForWrite,
         Func<JsonNode?, bool> canProject,
         Func<JsonNode, T> project,
-        Func<T, JsonNode> getNode)
+        Func<T, JsonNode> getNode,
+        Func<JsonNode, T, bool>? matches = null,
+        Action<JsonArray, JsonNode, int?>? validateWrite = null)
     {
         _getArray = getArray;
         _getArrayForWrite = getArrayForWrite;
         _canProject = canProject;
         _project = project;
         _getNode = getNode;
+        _matches = matches;
+        _validateWrite = validateWrite;
     }
 
     public T this[int index]
@@ -202,14 +212,23 @@ internal sealed class JsonNodeList<T> : IList<T>
             {
                 throw new ArgumentNullException(nameof(value));
             }
-            JsonArray array = GetArrayForWrite();
-            int rawIndex = GetRawIndex(array, index);
-            if (ReferenceEquals(array[rawIndex], _getNode(value)))
+
+            JsonArray? existing = GetArray();
+            if (existing is null)
+            {
+                throw new ArgumentOutOfRangeException(nameof(index));
+            }
+
+            int rawIndex = GetRawIndex(existing, index);
+            if (Matches(existing[rawIndex]!, value))
             {
                 return;
             }
 
-            JsonNode node = PrepareNodeForInsert(array, _getNode(value), ref rawIndex);
+            JsonNode candidate = _getNode(value);
+            _validateWrite?.Invoke(existing, candidate, rawIndex);
+            JsonArray array = GetArrayForWrite();
+            JsonNode node = PrepareNodeForInsert(array, candidate, ref rawIndex);
             array[rawIndex] = node;
         }
     }
@@ -224,13 +243,21 @@ internal sealed class JsonNodeList<T> : IList<T>
         {
             throw new ArgumentNullException(nameof(item));
         }
+        JsonNode candidate = _getNode(item);
+        _validateWrite?.Invoke(GetArray() ?? new JsonArray(), candidate, null);
         JsonArray array = GetArrayForWrite();
         int ignored = array.Count;
-        array.Add(PrepareNodeForInsert(array, _getNode(item), ref ignored));
+        array.Add(PrepareNodeForInsert(array, candidate, ref ignored));
     }
 
     public void Clear()
     {
+        JsonArray? existing = GetArray();
+        if (existing is null || !existing.Any(_canProject))
+        {
+            return;
+        }
+
         JsonArray array = GetArrayForWrite();
         for (int i = array.Count - 1; i >= 0; i--)
         {
@@ -279,7 +306,6 @@ internal sealed class JsonNodeList<T> : IList<T>
             return -1;
         }
 
-        JsonNode candidate = _getNode(item);
         int projectedIndex = 0;
         JsonArray? array = GetArray();
         if (array is null)
@@ -294,7 +320,7 @@ internal sealed class JsonNodeList<T> : IList<T>
                 continue;
             }
 
-            if (ReferenceEquals(node, candidate))
+            if (Matches(node!, item))
             {
                 return projectedIndex;
             }
@@ -311,14 +337,17 @@ internal sealed class JsonNodeList<T> : IList<T>
         {
             throw new ArgumentNullException(nameof(item));
         }
-        JsonArray array = GetArrayForWrite();
         if (index < 0 || index > Count)
         {
             throw new ArgumentOutOfRangeException(nameof(index));
         }
 
+        JsonArray? existing = GetArray();
+        JsonNode candidate = _getNode(item);
+        _validateWrite?.Invoke(existing ?? new JsonArray(), candidate, null);
+        JsonArray array = GetArrayForWrite();
         int rawIndex = index == Count ? array.Count : GetRawIndex(array, index);
-        JsonNode node = PrepareNodeForInsert(array, _getNode(item), ref rawIndex);
+        JsonNode node = PrepareNodeForInsert(array, candidate, ref rawIndex);
         array.Insert(rawIndex, node);
     }
 
@@ -336,8 +365,15 @@ internal sealed class JsonNodeList<T> : IList<T>
 
     public void RemoveAt(int index)
     {
+        JsonArray? existing = GetArray();
+        if (existing is null)
+        {
+            throw new ArgumentOutOfRangeException(nameof(index));
+        }
+
+        int rawIndex = GetRawIndex(existing, index);
         JsonArray array = GetArrayForWrite();
-        array.RemoveAt(GetRawIndex(array, index));
+        array.RemoveAt(rawIndex);
     }
 
     IEnumerator IEnumerable.GetEnumerator() => GetEnumerator();
@@ -345,6 +381,9 @@ internal sealed class JsonNodeList<T> : IList<T>
     private JsonArray? GetArray() => _getArray();
 
     private JsonArray GetArrayForWrite() => _getArrayForWrite();
+
+    private bool Matches(JsonNode node, T item) =>
+        _matches?.Invoke(node, item) ?? ReferenceEquals(node, _getNode(item));
 
     private JsonNode GetProjectedNode(int index)
     {
@@ -396,6 +435,8 @@ internal sealed class JsonNodeList<T> : IList<T>
 
 internal static class JsonPropertyNames
 {
+    internal const string AdditionalBackingTables = "additionalBackingTables";
+    internal const string Annotations = "annotations";
     internal const string BackingColumn = "backingColumn";
     internal const string BackingConfiguration = "backingConfiguration";
     internal const string BackingSource = "backingSource";
@@ -425,6 +466,7 @@ internal static class JsonPropertyNames
     internal const string Relationship = "relationship";
     internal const string Relationships = "relationships";
     internal const string Source = "source";
+    internal const string Synonyms = "synonyms";
     internal const string Table = "table";
     internal const string Tables = "tables";
     internal const string ToColumn = "toColumn";
@@ -432,5 +474,6 @@ internal static class JsonPropertyNames
     internal const string ToRelationship = "toRelationship";
     internal const string ToTable = "toTable";
     internal const string Type = "type";
+    internal const string Value = "value";
     internal const string ValueColumn = "valueColumn";
 }

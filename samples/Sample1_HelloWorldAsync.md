@@ -1,4 +1,4 @@
-# Sample 1: asynchronous lifecycle
+# Sample 1: asynchronous definition update
 
 ```csharp
 using Azure;
@@ -7,24 +7,20 @@ using Microsoft.Fabric.Ontology.Sdk;
 using Microsoft.Fabric.Ontology.Sdk.Models;
 
 Guid workspaceId = Guid.Parse("<workspace-id>");
+Guid ontologyId = Guid.Parse("<ontology-id>");
 var client = new OntologyClient(
     new Uri("https://api.fabric.microsoft.com"),
     new DefaultAzureCredential());
 
-Response<OntologyItem> created = await client.CreateOntologyAsync(
-    workspaceId,
-    "Operations ontology");
-
 OntologyModel model = (
-    await client.GetOntologyModelAsync(workspaceId, created.Value.Id)).Value;
+    await client.GetOntologyModelAsync(workspaceId, ontologyId)).Value;
 model.Description = "Equipment and operating sites";
 
 Operation<OntologyModel> update = await client.UpdateOntologyModelAsync(
     WaitUntil.Completed,
     workspaceId,
-    created.Value.Id,
+    ontologyId,
     model);
 
 Console.WriteLine(update.Value.Description);
-await client.DeleteOntologyAsync(workspaceId, created.Value.Id);
 ```

@@ -1,6 +1,4 @@
-# Sample 2: create an item, then write its model
-
-Ontology item creation and model replacement are deliberately separate. This keeps partial failure visible to the caller.
+# Sample 2: author and write a definition
 
 ```csharp
 using Azure;
@@ -9,19 +7,16 @@ using Microsoft.Fabric.Ontology.Sdk;
 using Microsoft.Fabric.Ontology.Sdk.Models;
 
 Guid workspaceId = Guid.Parse("<workspace-id>");
+Guid ontologyId = Guid.Parse("<ontology-id>");
 var client = new OntologyClient(
     new Uri("https://api.fabric.microsoft.com"),
     new DefaultAzureCredential());
 
-Response<OntologyItem> created = await client.CreateOntologyAsync(
-    workspaceId,
-    "Equipment ontology",
-    new CreateOntologyOptions { Description = "Fabric item metadata" });
-
-OntologyModel model = (
-    await client.GetOntologyModelAsync(workspaceId, created.Value.Id)).Value;
-model.Name = "EquipmentOntology";
-model.Description = "TMSL++ model content";
+var model = new OntologyModel
+{
+    Name = "EquipmentOntology",
+    Description = "TMSL++ model content"
+};
 
 var table = new OntologyTable { Name = "Equipment" };
 table.AddColumn(new OntologyColumn { Name = "EquipmentId", DataType = "string" });
@@ -49,7 +44,7 @@ model.AddEntity(entity);
 Operation<OntologyModel> update = await client.UpdateOntologyModelAsync(
     WaitUntil.Completed,
     workspaceId,
-    created.Value.Id,
+    ontologyId,
     model);
 
 OntologyModel committed = update.Value;

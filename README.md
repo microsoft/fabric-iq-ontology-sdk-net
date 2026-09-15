@@ -1,10 +1,11 @@
 # Microsoft Fabric IQ Ontology SDK for .NET
 
-The Microsoft Fabric IQ Ontology SDK for .NET manages Ontology items and edits their TMSL++ definitions. Item metadata and model content are separate:
+The Microsoft Fabric IQ Ontology SDK for .NET reads and updates TMSL++ definitions for existing Ontology items:
 
-- `OntologyItem` contains the Fabric item ID, workspace ID, display name, description, and folder ID.
 - `OntologyModel` is the editable TMSL++ document.
 - `OntologyModelSerializer` reads and writes TMSL++ JSON without calling Fabric.
+
+Use the Microsoft Fabric REST API or `Microsoft.Fabric.Api` to create, list, or delete Ontology items.
 
 [Source code][source] | [Package][package] | [Microsoft Fabric documentation][fabric_docs]
 
@@ -15,9 +16,11 @@ The Microsoft Fabric IQ Ontology SDK for .NET manages Ontology items and edits t
 
 ```dotnetcli
 dotnet add package Microsoft.Fabric.Ontology.Sdk --prerelease
+dotnet add package Azure.Identity
 ```
 
-The package targets .NET Standard 2.0 and accepts any `Azure.Core.TokenCredential`.
+The SDK targets .NET Standard 2.0 and accepts any `Azure.Core.TokenCredential`.
+The second package supplies `DefaultAzureCredential` for the example below.
 
 ```csharp
 using Azure.Identity;
@@ -68,11 +71,15 @@ Response<OntologyModel> expanded = await client.GetOntologyModelAsync(
 
 The model is backed by the original JSON tree. Editing a known property changes its original JSON object, so unrelated unknown properties and unknown collection entries survive serialization. Service-defined string values remain open rather than closed C# enums.
 
-The SDK accepts documents with no `compatibilityLevel` and integer levels at or above `OntologyModelSerializer.MinimumSupportedCompatibilityLevel`, currently `1700`. This preserves additive future documents. It rejects older integer levels with `NotSupportedException` and a present non-integer level with `JsonException`.
+The SDK accepts documents with no `compatibilityLevel` and classic semantic-model levels at or above `OntologyModelSerializer.MinimumSupportedCompatibilityLevel`, currently `1700`. TMSL++ ontology constructs require `OntologyModelSerializer.OntologyPreviewCompatibilityLevel`, currently `1000000`. New models use the preview level. A deserialized document also moves to the preview level when you add ontology entities or entity relationships. The SDK rejects older integer levels with `NotSupportedException` and a present non-integer level with `JsonException`.
 
-The SDK does not depend on or package TOM, TMDL, Microsoft.AnalysisServices, or the Analysis Services runtime. Fabric owns projection, completion, minimization, opinionated linting, authoritative semantic validation, and canonical persistence. The SDK only checks the JSON root and compatibility level while parsing.
+The SDK does not depend on or package TOM, TMDL, Microsoft.AnalysisServices, or the Analysis Services runtime. Fabric owns projection, completion, minimization, opinionated linting, authoritative semantic validation, and canonical persistence. The SDK checks the JSON root, compatibility level, and required unique entity names while parsing.
 
 The current contract does not expose ETags or `If-Match`. The SDK does not automatically retry a whole-document POST, but two independent readers can still overwrite each other's changes.
+
+Azure.Core diagnostics do not log request or response bodies by default. If you set
+`OntologyClientOptions.Diagnostics.IsLoggingContentEnabled` to `true`, definition JSON can appear
+in diagnostic logs. Enable content logging only when the log destination is approved for ontology data.
 
 ## Offline serialization
 
@@ -109,7 +116,9 @@ var relationship = new OntologyEntityRelationship
 };
 ```
 
-See [samples](samples/README.md) for item creation, model updates, expanded reads, and error handling.
+See [samples](samples/README.md) for model updates, expanded reads, and error handling.
+See [TMSL++ schema coverage](docs/schema-coverage.md) for typed concepts,
+lossless passthrough behavior, and intentional deferrals.
 
 ## Contributing
 

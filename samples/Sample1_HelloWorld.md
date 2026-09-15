@@ -1,4 +1,4 @@
-# Sample 1: synchronous lifecycle
+# Sample 1: synchronous definition update
 
 ```csharp
 using Azure;
@@ -7,25 +7,19 @@ using Microsoft.Fabric.Ontology.Sdk;
 using Microsoft.Fabric.Ontology.Sdk.Models;
 
 Guid workspaceId = Guid.Parse("<workspace-id>");
+Guid ontologyId = Guid.Parse("<ontology-id>");
 var client = new OntologyClient(
     new Uri("https://api.fabric.microsoft.com"),
     new DefaultAzureCredential());
 
-Response<OntologyItem> created = client.CreateOntology(
-    workspaceId,
-    "Operations ontology");
-
-OntologyModel model = client.GetOntologyModel(workspaceId, created.Value.Id).Value;
+OntologyModel model = client.GetOntologyModel(workspaceId, ontologyId).Value;
 model.Description = "Equipment and operating sites";
 
 OntologyModel committed = client.UpdateOntologyModel(
     WaitUntil.Completed,
     workspaceId,
-    created.Value.Id,
+    ontologyId,
     model).Value;
 
 Console.WriteLine(committed.Description);
-client.DeleteOntology(workspaceId, created.Value.Id);
 ```
-
-Item creation and definition replacement are separate operations. If definition replacement fails, the created item still exists.

@@ -4,6 +4,10 @@
 using Azure;
 using Azure.Core;
 using Microsoft.Fabric.Ontology.Sdk.Models;
+using FabricCreateOntologyRequest = Microsoft.Fabric.Api.Ontology.Models.CreateOntologyRequest;
+using FabricItemsClient = Microsoft.Fabric.Api.Ontology.ItemsClient;
+using FabricOntology = Microsoft.Fabric.Api.Ontology.Models.Ontology;
+using FabricOntologyClientOptions = Microsoft.Fabric.Api.Ontology.OntologyClientOptions;
 
 namespace Microsoft.Fabric.Ontology.Sdk.E2E.Tests;
 
@@ -17,31 +21,40 @@ public class PublicDefinitionEndToEndTests
         await using RecordedTestSession session = await RecordedTestSession.StartAsync().ConfigureAwait(false);
         E2EConfiguration configuration = E2EConfiguration.Load(session.Mode, session.PlaybackVariables);
         TokenCredential credential = E2EConfiguration.BuildCredential(session.Mode);
+        var transport = session.CreateTransport();
         var options = new OntologyClientOptions
         {
-            Transport = session.CreateTransport()
+            Transport = transport
         };
         OntologyClient client = configuration.CreateClient(credential, options);
+        var itemsClient = new FabricItemsClient(
+            credential,
+            new Uri(configuration.Endpoint + "/v1"),
+            new FabricOntologyClientOptions { Transport = transport });
         Guid workspaceId = Guid.Parse(configuration.WorkspaceId);
         string displayName = session.GenerateId("definition-sdk");
 
-        Response<OntologyItem> created = await client.CreateOntologyAsync(
+        Response<FabricOntology> created = await itemsClient.CreateOntologyAsync(
             workspaceId,
-            displayName,
-            new CreateOntologyOptions { Description = "Definition SDK E2E" }).ConfigureAwait(false);
+            new FabricCreateOntologyRequest(displayName)
+            {
+                Description = "Definition SDK E2E"
+            }).ConfigureAwait(false);
+        Guid ontologyId = created.Value.Id
+            ?? throw new InvalidOperationException("The create response did not contain an ontology id.");
 
         try
         {
             Response<OntologyModel> canonicalResponse = await client.GetOntologyModelAsync(
                 workspaceId,
-                created.Value.Id).ConfigureAwait(false);
+                ontologyId).ConfigureAwait(false);
             OntologyModel firstEdit = canonicalResponse.Value;
             firstEdit.Description = "First SDK update";
 
             Operation<OntologyModel> firstUpdate = await client.UpdateOntologyModelAsync(
                 WaitUntil.Completed,
                 workspaceId,
-                created.Value.Id,
+                ontologyId,
                 firstEdit).ConfigureAwait(false);
             OntologyModel secondEdit = firstUpdate.Value;
             secondEdit.Description = "Second SDK update";
@@ -49,14 +62,14 @@ public class PublicDefinitionEndToEndTests
             Operation<OntologyModel> secondUpdate = await client.UpdateOntologyModelAsync(
                 WaitUntil.Completed,
                 workspaceId,
-                created.Value.Id,
+                ontologyId,
                 secondEdit).ConfigureAwait(false);
             Response<OntologyModel> finalCanonical = await client.GetOntologyModelAsync(
                 workspaceId,
-                created.Value.Id).ConfigureAwait(false);
+                ontologyId).ConfigureAwait(false);
             Response<OntologyModel> expanded = await client.GetOntologyModelAsync(
                 workspaceId,
-                created.Value.Id,
+                ontologyId,
                 new GetOntologyModelOptions { Expand = true }).ConfigureAwait(false);
 
             Assert.Multiple(() =>
@@ -68,7 +81,7 @@ public class PublicDefinitionEndToEndTests
         }
         finally
         {
-            await client.DeleteOntologyAsync(workspaceId, created.Value.Id).ConfigureAwait(false);
+            await itemsClient.DeleteOntologyAsync(workspaceId, ontologyId).ConfigureAwait(false);
         }
     }
 }
