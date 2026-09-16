@@ -164,15 +164,15 @@ public class OntologyClient
     /// <param name="cancellationToken">The cancellation token.</param>
     /// <returns>An operation whose value is the server-returned ontology model.</returns>
     /// <exception cref="ArgumentNullException"><paramref name="model"/> is <see langword="null"/>.</exception>
-    /// <exception cref="InvalidOperationException">An outgoing entity name is invalid or duplicated, or compatibilityLevel is not an integer.</exception>
+    /// <exception cref="InvalidOperationException">The outgoing compatibilityLevel is not an integer.</exception>
     /// <exception cref="NotSupportedException">The outgoing compatibility level does not support the update.</exception>
     /// <exception cref="RequestFailedException">The service returned a non-success response.</exception>
     /// <remarks>
     /// This operation replaces the complete definition. Update requests are not retried automatically.
-    /// A request-specific clone checks compatibility and canonical entity names and removes the
+    /// A request-specific clone checks compatibility and removes the
     /// server-derived namespace/displayName fields on entities, entity relationships, rules and metrics.
-    /// The caller's model is not mutated. Backend required fields, references, variants and feature
-    /// policy are not validated locally; ordinary serialization does not perform this preparation.
+    /// The caller's model is not mutated. Fabric validates entity names and other semantic authoring
+    /// rules; ordinary serialization does not perform this preparation.
     /// </remarks>
     public virtual Operation<OntologyModel> UpdateOntologyModel(
         WaitUntil waitUntil,
@@ -213,15 +213,15 @@ public class OntologyClient
     /// <param name="cancellationToken">The cancellation token.</param>
     /// <returns>A task containing an operation whose value is the server-returned ontology model.</returns>
     /// <exception cref="ArgumentNullException"><paramref name="model"/> is <see langword="null"/>.</exception>
-    /// <exception cref="InvalidOperationException">An outgoing entity name is invalid or duplicated, or compatibilityLevel is not an integer.</exception>
+    /// <exception cref="InvalidOperationException">The outgoing compatibilityLevel is not an integer.</exception>
     /// <exception cref="NotSupportedException">The outgoing compatibility level does not support the update.</exception>
     /// <exception cref="RequestFailedException">The service returned a non-success response.</exception>
     /// <remarks>
     /// This operation replaces the complete definition. Update requests are not retried automatically.
-    /// A request-specific clone checks compatibility and canonical entity names and removes the
+    /// A request-specific clone checks compatibility and removes the
     /// server-derived namespace/displayName fields on entities, entity relationships, rules and metrics.
-    /// The caller's model is not mutated. Backend required fields, references, variants and feature
-    /// policy are not validated locally; ordinary serialization does not perform this preparation.
+    /// The caller's model is not mutated. Fabric validates entity names and other semantic authoring
+    /// rules; ordinary serialization does not perform this preparation.
     /// </remarks>
     public virtual async Task<Operation<OntologyModel>> UpdateOntologyModelAsync(
         WaitUntil waitUntil,

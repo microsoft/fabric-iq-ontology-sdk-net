@@ -135,38 +135,60 @@ public class OntologyModelClientTests
 
     [TestCase(false)]
     [TestCase(true)]
-    public void Update_Catches_Post_Add_Renames_Without_Rejecting_Reads_Or_Serialization(bool async)
+    public async Task Update_Sends_Post_Add_Duplicate_Renames_Unchanged(bool async)
     {
         OntologyModel model = OntologyModelSerializer.Deserialize(
             """{"compatibilityLevel":1000000,"model":{"entities":[{"name":"A"},{"name":"B"}]}}""");
         model.Entities[1].Name = "default#A";
         string json = OntologyModelSerializer.Serialize(model);
         Assert.That(OntologyModelSerializer.Deserialize(json).Entities, Has.Count.EqualTo(2));
-        var transport = new MockPipelineTransport();
+        var transport = new MockPipelineTransport(new MockPipelineResponse(200, """{"model":{}}"""));
         OntologyClient client = CreateClient(transport);
         if (async)
         {
-            Assert.ThrowsAsync<InvalidOperationException>(async () =>
-                await client.UpdateOntologyModelAsync(WaitUntil.Completed, s_workspaceId, s_ontologyId, model));
+            await client.UpdateOntologyModelAsync(WaitUntil.Completed, s_workspaceId, s_ontologyId, model);
         }
         else
         {
-            Assert.Throws<InvalidOperationException>(() =>
-                client.UpdateOntologyModel(WaitUntil.Completed, s_workspaceId, s_ontologyId, model));
+            client.UpdateOntologyModel(WaitUntil.Completed, s_workspaceId, s_ontologyId, model);
         }
-        Assert.That(transport.Requests, Is.Empty);
+        Assert.That(transport.Requests.Single().Content, Is.EqualTo(JsonNode.Parse(json)!.ToJsonString()));
         Assert.That(OntologyModelSerializer.Serialize(model), Is.EqualTo(json));
     }
 
-    [TestCase("""{"compatibilityLevel":1000000,"model":{"entities":[{}]}}""", typeof(InvalidOperationException))]
-    [TestCase("""{"compatibilityLevel":1000000,"model":{"entities":[{"name":null}]}}""", typeof(InvalidOperationException))]
-    [TestCase("""{"compatibilityLevel":1000000,"model":{"entities":[{"name":42}]}}""", typeof(InvalidOperationException))]
-    [TestCase("""{"compatibilityLevel":1000000,"model":{"entities":[{"name":"bad%"}]}}""", typeof(InvalidOperationException))]
+    [TestCase(false, """{"compatibilityLevel":1000000,"model":{"entities":[{}]}}""")]
+    [TestCase(true, """{"compatibilityLevel":1000000,"model":{"entities":[{}]}}""")]
+    [TestCase(false, """{"compatibilityLevel":1000000,"model":{"entities":[{"name":null}]}}""")]
+    [TestCase(true, """{"compatibilityLevel":1000000,"model":{"entities":[{"name":null}]}}""")]
+    [TestCase(false, """{"compatibilityLevel":1000000,"model":{"entities":[{"name":42}]}}""")]
+    [TestCase(true, """{"compatibilityLevel":1000000,"model":{"entities":[{"name":42}]}}""")]
+    [TestCase(false, """{"compatibilityLevel":1000000,"model":{"entities":[{"name":"bad%"}]}}""")]
+    [TestCase(true, """{"compatibilityLevel":1000000,"model":{"entities":[{"name":"bad%"}]}}""")]
+    [TestCase(false, """{"compatibilityLevel":1000000,"model":{"entities":[{"name":"E"},{"name":"default#E"}]}}""")]
+    [TestCase(true, """{"compatibilityLevel":1000000,"model":{"entities":[{"name":"E"},{"name":"default#E"}]}}""")]
+    public async Task Update_Sends_Missing_Malformed_And_Duplicate_Entity_Names_Unchanged(bool async, string json)
+    {
+        OntologyModel model = OntologyModelSerializer.Deserialize(json);
+        var transport = new MockPipelineTransport(new MockPipelineResponse(200, """{"model":{}}"""));
+        OntologyClient client = CreateClient(transport);
+        if (async)
+        {
+            await client.UpdateOntologyModelAsync(WaitUntil.Completed, s_workspaceId, s_ontologyId, model);
+        }
+        else
+        {
+            client.UpdateOntologyModel(WaitUntil.Completed, s_workspaceId, s_ontologyId, model);
+        }
+
+        Assert.That(transport.Requests.Single().Content, Is.EqualTo(JsonNode.Parse(json)!.ToJsonString()));
+        Assert.That(OntologyModelSerializer.Serialize(model), Is.EqualTo(json));
+    }
+
     [TestCase("""{"compatibilityLevel":1700,"model":{"entities":[{"name":"E"}]}}""", typeof(NotSupportedException))]
     [TestCase("""{"model":{"entities":[{"name":"E"}]}}""", typeof(NotSupportedException))]
     [TestCase("""{"compatibilityLevel":null,"model":{}}""", typeof(InvalidOperationException))]
     [TestCase("""{"compatibilityLevel":"future","model":{}}""", typeof(InvalidOperationException))]
-    public void Update_Rejects_Only_Narrow_Invalid_State_Before_Transport_And_Leaves_Input_Alone(string json, Type exceptionType)
+    public void Update_Rejects_Incompatible_State_Before_Transport_And_Leaves_Input_Alone(string json, Type exceptionType)
     {
         OntologyModel model = OntologyModelSerializer.Deserialize(json);
         var transport = new MockPipelineTransport();
@@ -193,22 +215,6 @@ public class OntologyModelClientTests
         Assert.That(transport.Requests.Single().Content, Is.EqualTo(JsonNode.Parse(json)!.ToJsonString()));
     }
 
-    [TestCase("E", "default#E")]
-    [TestCase("E", "DEFAULT#e")]
-    [TestCase("ops#E", "OPS#e")]
-    public void Update_Detects_Canonical_CaseInsensitive_Entity_Duplicates(string first, string second)
-    {
-        var model = new OntologyModel
-        {
-            Entities = { new OntologyEntity { Name = first }, new OntologyEntity { Name = second } }
-        };
-        var transport = new MockPipelineTransport();
-        OntologyClient client = CreateClient(transport);
-        Assert.Throws<InvalidOperationException>(() =>
-            client.UpdateOntologyModel(WaitUntil.Completed, s_workspaceId, s_ontologyId, model));
-        Assert.That(transport.Requests, Is.Empty);
-    }
-
     [Test]
     public void Get_Uses_Exact_Canonical_Route_Without_Query()
     {
@@ -231,6 +237,7 @@ public class OntologyModelClientTests
         var source = new OntologyClientOptions();
         source.Diagnostics.IsLoggingContentEnabled = true;
         source.Diagnostics.LoggedContentSizeLimit = 1024 * 1024;
+        source.Diagnostics.LoggedHeaderNames.Add("x-ontology-test");
 
         OntologyClientOptions getOptions =
             OntologyClient.CreateDefinitionClientOptions(source, allowRetries: true);
@@ -247,6 +254,8 @@ public class OntologyModelClientTests
             Assert.That(
                 postOptions.Diagnostics.LoggedContentSizeLimit,
                 Is.EqualTo(1024 * 1024));
+            Assert.That(getOptions.Diagnostics.LoggedHeaderNames, Does.Contain("x-ontology-test"));
+            Assert.That(postOptions.Diagnostics.LoggedHeaderNames, Does.Contain("x-ontology-test"));
         });
     }
 

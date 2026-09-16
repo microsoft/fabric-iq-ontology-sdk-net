@@ -202,16 +202,16 @@ public class BugBashRegressionTests
     }
 
     [Test]
-    public void Duplicate_Entity_Names_Are_Checked_Only_When_Preparing_An_Update()
+    public void Duplicate_Entity_Names_Remain_Lossless_When_Preparing_An_Update()
     {
         var model = new OntologyModel();
         model.Entities.Add(new OntologyEntity { Name = "Order" });
 
         model.Entities.Add(new OntologyEntity { Name = "Order" });
         Assert.That(model.Entities, Has.Count.EqualTo(2));
-        Assert.DoesNotThrow(() => OntologyModelSerializer.Serialize(model));
-        InvalidOperationException? error = Assert.Throws<InvalidOperationException>(() => OntologyUpdateRequest.Prepare(model));
-        Assert.That(error!.Message, Does.Contain("Order"));
+        string json = OntologyModelSerializer.Serialize(model);
+        Assert.That(OntologyModelSerializer.Serialize(OntologyUpdateRequest.Prepare(model)), Is.EqualTo(json));
+        Assert.That(OntologyModelSerializer.Serialize(model), Is.EqualTo(json));
     }
 
     [Test]
@@ -232,7 +232,7 @@ public class BugBashRegressionTests
     }
 
     [Test]
-    public void Update_Preparation_Rejects_PostAttach_Duplicate_And_Missing_Entity_Names()
+    public void Update_Preparation_Preserves_PostAttach_Duplicate_And_Missing_Entity_Names()
     {
         var duplicateModel = new OntologyModel();
         duplicateModel.Entities.Add(new OntologyEntity { Name = "Order" });
@@ -245,15 +245,19 @@ public class BugBashRegressionTests
         missingNameModel.Entities.Add(cleared);
         cleared.Name = null;
 
-        Assert.DoesNotThrow(() => OntologyModelSerializer.Serialize(duplicateModel));
-        Assert.DoesNotThrow(() => OntologyModelSerializer.SerializeToJsonObject(missingNameModel));
-        InvalidOperationException? duplicate = Assert.Throws<InvalidOperationException>(() => OntologyUpdateRequest.Prepare(duplicateModel));
-        InvalidOperationException? missing = Assert.Throws<InvalidOperationException>(() => OntologyUpdateRequest.Prepare(missingNameModel));
+        string duplicateJson = OntologyModelSerializer.Serialize(duplicateModel);
+        string missingJson = OntologyModelSerializer.Serialize(missingNameModel);
 
         Assert.Multiple(() =>
         {
-            Assert.That(duplicate!.Message, Does.Contain("default#Order"));
-            Assert.That(missing!.Message, Does.Contain("name").IgnoreCase);
+            Assert.That(
+                OntologyModelSerializer.Serialize(OntologyUpdateRequest.Prepare(duplicateModel)),
+                Is.EqualTo(duplicateJson));
+            Assert.That(
+                OntologyModelSerializer.Serialize(OntologyUpdateRequest.Prepare(missingNameModel)),
+                Is.EqualTo(missingJson));
+            Assert.That(OntologyModelSerializer.Serialize(duplicateModel), Is.EqualTo(duplicateJson));
+            Assert.That(OntologyModelSerializer.Serialize(missingNameModel), Is.EqualTo(missingJson));
         });
     }
 
@@ -298,14 +302,16 @@ public class BugBashRegressionTests
     }
 
     [Test]
-    public void Malformed_Entity_Names_Remain_Visible_Until_Update()
+    public void Malformed_Entity_Names_Remain_Visible_Through_Update_Preparation()
     {
         var model = new OntologyModel();
 
         model.Entities.Add(new OntologyEntity { Name = "bad%name" });
         Assert.That(model.Entities[0].Name, Is.EqualTo("bad%name"));
         Assert.That(model.Entities[0].QualifiedName, Is.Null);
-        Assert.Throws<InvalidOperationException>(() => OntologyUpdateRequest.Prepare(model));
+        Assert.That(
+            OntologyModelSerializer.Serialize(OntologyUpdateRequest.Prepare(model)),
+            Is.EqualTo(OntologyModelSerializer.Serialize(model)));
     }
 
     [Test]

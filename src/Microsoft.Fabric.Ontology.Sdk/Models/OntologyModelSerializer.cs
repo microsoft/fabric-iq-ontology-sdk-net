@@ -11,7 +11,8 @@ namespace Microsoft.Fabric.Ontology.Sdk.Models;
 /// <remarks>
 /// Incomplete objects, unknown content, duplicate entity names and incoming compatibility values
 /// are retained. Ordinary serialization preserves property and array order. The client prepares
-/// a separate update-request clone for its narrow outgoing checks and removal of derived name projections.
+/// a separate update-request clone for compatibility checks and removal of derived name projections.
+/// Fabric validates entity names and other semantic authoring rules.
 /// </remarks>
 public static class OntologyModelSerializer
 {

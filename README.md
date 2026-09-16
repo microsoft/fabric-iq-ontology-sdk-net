@@ -96,11 +96,12 @@ Known entity objects remain visible even when their names are absent or malforme
 Typed getters return nullable/default values instead of throwing on incomplete
 service names. Unknown variants remain visible through explicit unknown wrappers.
 
-`UpdateOntologyModel` prepares a separate request clone. It checks only outgoing
-compatibility and required/unique canonical entity names, then removes server-derived
+`UpdateOntologyModel` prepares a separate request clone. It checks outgoing
+compatibility, then removes server-derived
 `namespace`/`displayName` projections on entities, entity relationships, rules, and
 metrics. The caller's model is never changed by this preparation. Ordinary
-serialization remains lossless and does not sanitize those fields.
+serialization remains lossless and does not sanitize those fields. Missing, malformed,
+and duplicate entity names pass through to Fabric, which owns semantic validation.
 
 The current contract does not expose ETags or `If-Match`. The SDK does not automatically retry a whole-document POST, but two independent readers can still overwrite each other's changes.
 

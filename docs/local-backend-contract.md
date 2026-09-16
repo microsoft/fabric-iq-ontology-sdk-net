@@ -191,8 +191,8 @@ and optional entity-source fields. The client suite covers sync/async `201`.
 The tests run in the SDK repository. No backend build, test, generated-file
 update, or source modification was performed. Backend validators described in
 this trace are not SDK rules: general codecs remain permissive, and the client
-checks only outgoing compatibility and canonical entity names before preparing
-the projection-free request clone.
+checks only outgoing compatibility before preparing the projection-free request
+clone. Fabric validates entity names and other semantic authoring rules.
 
 Validation after the codec/request-boundary and error-envelope corrections:
 245 targeted tests and all 251 Release unit tests passed. The existing explicit

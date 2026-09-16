@@ -11,7 +11,6 @@ internal static class OntologyUpdateRequest
     {
         OntologyModel request = model.DeepClone();
         ValidateCompatibility(request.Root);
-        ValidateEntityNames(request.Root);
         RemoveNameProjections(request.Root);
         return request;
     }
@@ -47,38 +46,6 @@ internal static class OntologyUpdateRequest
         {
             throw new NotSupportedException(
                 $"Updates containing TMSL++ constructs require compatibility level {OntologyModelSerializer.OntologyPreviewCompatibilityLevel} or above.");
-        }
-    }
-
-    private static void ValidateEntityNames(JsonObject root)
-    {
-        if ((root[JsonPropertyNames.Model] as JsonObject)?[JsonPropertyNames.Entities] is not JsonArray entities)
-        {
-            return;
-        }
-
-        var names = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
-        for (int index = 0; index < entities.Count; index++)
-        {
-            if (entities[index] is not JsonObject entity)
-            {
-                continue;
-            }
-
-            string? name = Discriminator.Read(entity, JsonPropertyNames.Name);
-            if (!OntologyQualifiedName.TryParse(name, out OntologyQualifiedName qualified))
-            {
-                throw new InvalidOperationException(
-                    $"model.entities[{index}].name must be a non-empty canonical entity name before update.");
-            }
-
-            string identity = string.Equals(qualified.Namespace, OntologyQualifiedName.DefaultNamespace, StringComparison.OrdinalIgnoreCase)
-                ? new OntologyQualifiedName(OntologyQualifiedName.DefaultNamespace, qualified.DisplayName).ToString()
-                : qualified.ToString();
-            if (!names.Add(identity))
-            {
-                throw new InvalidOperationException($"The update contains duplicate canonical entity name '{name}'.");
-            }
         }
     }
 

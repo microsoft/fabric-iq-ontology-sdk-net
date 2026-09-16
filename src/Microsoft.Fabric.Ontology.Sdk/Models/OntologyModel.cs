@@ -82,7 +82,7 @@ public partial class OntologyModel : JsonNodeBackedModel
 
     /// <summary>
     /// Gets every entity JSON object, including objects with absent or malformed names.
-    /// Names are nullable while editing; required and unique canonical names are checked only before update.
+    /// Names remain lossless through serialization and update preparation; Fabric validates them.
     /// </summary>
     public virtual IList<OntologyEntity> Entities => CreateModelList(JsonPropertyNames.Entities, node => new OntologyEntity(node));
 

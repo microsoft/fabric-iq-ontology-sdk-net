@@ -6,7 +6,7 @@
     "read": "JSON object root and JSON representation safety only; incoming names, compatibility and incomplete/future shapes remain lossless.",
     "serialize": "Owned-document serialization only, with no backend authoring validation or projection removal.",
     "collection": "Safe ownership, null object arguments, indexes and representable container shapes only; incomplete and duplicate entity objects remain visible.",
-    "update": "Clone; check outgoing compatibility and required/unique canonical entity names; remove namespace/displayName on entities, entityRelationships, rules and metrics without mutating the caller.",
+    "update": "Clone; check outgoing compatibility; remove namespace/displayName on entities, entityRelationships, rules and metrics without mutating the caller. Entity-name validation remains backend-owned.",
     "backendOwned": "Required DTO fields, semantic/reference validation, flights, discriminator policy, metric/rule/annotation requirements, cardinality, engine limits and transformations."
   },
   "implementationAuthority": {
@@ -339,7 +339,7 @@
     "referenceShape": "Namespace spec examples use {name} references, while the current engine/backend serialize entity endpoints as strings, rule entity refs as {entity,propertyScope,properties}, and rule relationship refs as strings. The SDK emits these current wire shapes.",
     "bindingShape": "Base/spec examples use backingColumn and relationship backing source. Current serializers use backingConfiguration.valueColumn and relationship/table. Existing convenience APIs emit current wire names.",
     "resourceDiscriminatorCase": "The current backend/resource-link spec use FabricItem, Direct and Variable exactly. The SDK keeps that casing rather than general camel-casing.",
-    "validation": "General codecs are permissive and lossless; no backend authoring validator is mirrored. Outgoing request preparation checks only compatibility and required/unique canonical entity names, and removes derived name projections on a clone. Fabric owns all evolving authoring rules.",
+    "validation": "General codecs and outgoing update preparation preserve missing, malformed and duplicate entity names for backend validation. Request preparation checks compatibility and removes derived name projections on a clone. Fabric owns all evolving authoring rules.",
     "displayNameProperty": "PRD FR-103 and the current base entity specification still define displayNameProperty, while the current REST DTO omits it. Existing APIs retain typed editing support, but they are not a claim that the current definition API persists the field. Product/schema-owner reconciliation is required.",
     "serviceFidelity": "backend/OntologyDocument.cs explicitly describes its read/export projection as lossy for fields outside the V4 DTO contract. SDK-local codecs and edits preserve unknown content, but this does not prove that a service round trip preserves it. Reconcile the service contract with PRD FR-304/305 and design BR-012 before making an end-to-end fidelity claim.",
     "fixtures": "Metamodel example files still contain compatibilityLevel 1800 and legacy backingColumn fields. Tests use preview level 1000000 and current bindings, with those adaptations explicit in schema-coverage.md."

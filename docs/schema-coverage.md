@@ -150,18 +150,16 @@ Normalized serialization only performs its explicitly requested property sorting
 
 1. Checks the outgoing integer compatibility value against the supported update
    floor, and requires level `1000000` for Ontology constructs.
-2. Requires valid canonical names on entity objects and rejects duplicate canonical
-   names case-insensitively, including default-namespace aliases. This runs at
-   every update, so post-add renames are covered.
-3. Removes `namespace` and `displayName`, case-insensitively, from entity,
+2. Removes `namespace` and `displayName`, case-insensitively, from entity,
    entity-relationship, rule, and metric objects where the backend rejects those
    projections. It preserves the rest of each object and leaves other collections
    and nested properties alone.
 
-The caller's model is untouched, even when preparation fails. Invalid outgoing
-names or non-integer compatibility produce `InvalidOperationException`; an
-unsupported outgoing level produces `NotSupportedException`, before transport.
-Ordinary serialization does not run this preparation.
+The caller's model is untouched, even when preparation fails. A non-integer
+compatibility value produces `InvalidOperationException`; an unsupported outgoing
+level produces `NotSupportedException`, before transport. Missing, malformed, and
+duplicate entity names pass through unchanged for backend validation. Ordinary
+serialization does not run this preparation.
 
 Fabric owns required DTO fields, reference/semantic validation, discriminator
 policy, feature flights, metric and annotation rules, cardinality, engine limits,
