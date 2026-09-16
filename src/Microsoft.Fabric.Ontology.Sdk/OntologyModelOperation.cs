@@ -28,7 +28,7 @@ internal sealed class OntologyModelOperation : Operation<OntologyModel>
         _pipeline = pipeline;
         _response = initialResponse;
 
-        if (initialResponse.Status == 200)
+        if (initialResponse.Status is 200 or 201)
         {
             Complete(initialResponse);
             Id = string.Empty;

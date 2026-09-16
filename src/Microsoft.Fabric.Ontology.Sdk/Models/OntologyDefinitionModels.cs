@@ -151,12 +151,13 @@ public readonly struct OntologyQualifiedName : IEquatable<OntologyQualifiedName>
         }
     }
 
-    /// <inheritdoc />
+    /// <summary>Returns the canonical wire name, or an empty string for the default value.</summary>
+    /// <returns>The encoded wire name, or an empty string when <see cref="IsEmpty"/> is true.</returns>
     public override string ToString()
     {
         if (IsEmpty)
         {
-            throw new InvalidOperationException("An uninitialized qualified name has no wire representation.");
+            return string.Empty;
         }
 
         string encodedDisplayName = Encode(DisplayName);
@@ -230,7 +231,7 @@ public readonly struct OntologyQualifiedName : IEquatable<OntologyQualifiedName>
 /// <summary>
 /// Represents a backing table.
 /// </summary>
-public class OntologyTable : JsonNodeBackedModel
+public partial class OntologyTable : JsonNodeBackedModel
 {
     /// <summary>
     /// Initializes an empty table.
@@ -254,33 +255,25 @@ public class OntologyTable : JsonNodeBackedModel
     }
 
     /// <summary>
-    /// Gets or sets the entity description.
+    /// Gets or sets the table description, retaining an existing string-line array representation.
     /// </summary>
     public virtual string? Description
     {
-        get => GetString(JsonPropertyNames.Description);
-        set => SetString(JsonPropertyNames.Description, value);
+        get => GetText(JsonPropertyNames.Description);
+        set => SetText(JsonPropertyNames.Description, value);
     }
 
     /// <summary>
     /// Gets the table columns.
     /// </summary>
-    public virtual IList<OntologyColumn> Columns => new JsonNodeList<OntologyColumn>(
-        Node,
-        JsonPropertyNames.Columns,
-        HasProjectableName,
-        node => new OntologyColumn((JsonObject)node),
-        value => value.Node);
+    public virtual IList<OntologyColumn> Columns =>
+        CreateObjectList(JsonPropertyNames.Columns, OntologyColumn.Create);
 
     /// <summary>
     /// Gets the table partitions.
     /// </summary>
-    public virtual IList<OntologyPartition> Partitions => new JsonNodeList<OntologyPartition>(
-        Node,
-        JsonPropertyNames.Partitions,
-        HasProjectableName,
-        node => new OntologyPartition((JsonObject)node),
-        value => value.Node);
+    public virtual IList<OntologyPartition> Partitions =>
+        CreateObjectList(JsonPropertyNames.Partitions, node => new OntologyPartition(node));
 
     /// <summary>
     /// Adds a column.
@@ -302,7 +295,7 @@ public class OntologyTable : JsonNodeBackedModel
 /// <summary>
 /// Represents a table column.
 /// </summary>
-public class OntologyColumn : JsonNodeBackedModel
+public partial class OntologyColumn : JsonNodeBackedModel
 {
     /// <summary>
     /// Initializes an empty column.
@@ -338,7 +331,7 @@ public class OntologyColumn : JsonNodeBackedModel
 /// <summary>
 /// Represents a table partition.
 /// </summary>
-public class OntologyPartition : JsonNodeBackedModel
+public partial class OntologyPartition : JsonNodeBackedModel
 {
     /// <summary>
     /// Initializes an empty partition.
@@ -366,7 +359,7 @@ public class OntologyPartition : JsonNodeBackedModel
     /// </summary>
     public virtual string? SourceType
     {
-        get => GetObject(JsonPropertyNames.Source, node => new PartitionSource(node))?.Type;
+        get => Source?.Type;
         set
         {
             JsonObject source = GetOrCreateSource();
@@ -379,11 +372,11 @@ public class OntologyPartition : JsonNodeBackedModel
     /// </summary>
     public virtual string? SourceExpression
     {
-        get => GetObject(JsonPropertyNames.Source, node => new PartitionSource(node))?.Expression;
+        get => Source?.ReadExpression();
         set
         {
             JsonObject source = GetOrCreateSource();
-            source[JsonPropertyNames.Expression] = value is null ? null : JsonValue.Create(value);
+            OntologyPartitionSource.Create(source).WriteExpression(value);
         }
     }
 
@@ -399,23 +392,12 @@ public class OntologyPartition : JsonNodeBackedModel
         return source;
     }
 
-    private sealed class PartitionSource : JsonNodeBackedModel
-    {
-        internal PartitionSource(JsonObject node)
-            : base(node)
-        {
-        }
-
-        internal string? Type => GetString(JsonPropertyNames.Type);
-
-        internal string? Expression => GetString(JsonPropertyNames.Expression);
-    }
 }
 
 /// <summary>
 /// Represents a relationship between two table columns.
 /// </summary>
-public class OntologyTableRelationship : JsonNodeBackedModel
+public partial class OntologyTableRelationship : JsonNodeBackedModel
 {
     /// <summary>
     /// Initializes an empty table relationship.
@@ -478,7 +460,7 @@ public class OntologyTableRelationship : JsonNodeBackedModel
 /// <summary>
 /// Represents an ontology entity.
 /// </summary>
-public class OntologyEntity : JsonNodeBackedModel
+public partial class OntologyEntity : JsonNodeBackedModel
 {
     /// <summary>
     /// Initializes an empty entity.
@@ -544,43 +526,26 @@ public class OntologyEntity : JsonNodeBackedModel
     /// </summary>
     public virtual string? Description
     {
-        get => GetString(JsonPropertyNames.Description);
-        set => SetString(JsonPropertyNames.Description, value);
+        get => GetText(JsonPropertyNames.Description);
+        set => SetText(JsonPropertyNames.Description, value);
     }
 
     /// <summary>
     /// Gets the entity annotations.
     /// </summary>
-    public virtual IList<OntologyAnnotation> Annotations => new JsonNodeList<OntologyAnnotation>(
-        Node,
-        JsonPropertyNames.Annotations,
-        node => node is JsonObject,
-        node => new OntologyAnnotation((JsonObject)node),
-        value => value.Node);
+    public virtual IList<OntologyAnnotation> Annotations =>
+        CreateObjectList(JsonPropertyNames.Annotations, node => new OntologyAnnotation(node));
 
     /// <summary>
     /// Gets the entity synonyms.
     /// </summary>
-    public virtual IList<string> Synonyms => new JsonNodeList<string>(
-        Node,
-        JsonPropertyNames.Synonyms,
-        node => node is JsonValue value && value.TryGetValue(out string? _),
-        node => node.GetValue<string>(),
-        value => JsonValue.Create(value)!,
-        (node, value) => node is JsonValue jsonValue
-            && jsonValue.TryGetValue(out string? existing)
-            && string.Equals(existing, value, StringComparison.Ordinal));
+    public virtual IList<string> Synonyms => CreateStringList(JsonPropertyNames.Synonyms);
 
     /// <summary>
     /// Gets the entity's additional backing tables.
     /// </summary>
     public virtual IList<OntologyAdditionalBackingTable> AdditionalBackingTables =>
-        new JsonNodeList<OntologyAdditionalBackingTable>(
-            Node,
-            JsonPropertyNames.AdditionalBackingTables,
-            node => node is JsonObject,
-            node => new OntologyAdditionalBackingTable((JsonObject)node),
-            value => value.Node);
+        CreateObjectList(JsonPropertyNames.AdditionalBackingTables, node => new OntologyAdditionalBackingTable(node));
 
     /// <summary>
     /// Gets or sets the display-name property.
@@ -603,25 +568,13 @@ public class OntologyEntity : JsonNodeBackedModel
     /// <summary>
     /// Gets the entity key property names.
     /// </summary>
-    public virtual IList<string> KeyProperties => new JsonNodeList<string>(
-        Node,
-        JsonPropertyNames.KeyProperties,
-        node => node is JsonValue value && value.TryGetValue(out string? _),
-        node => node.GetValue<string>(),
-        value => JsonValue.Create(value)!,
-        (node, value) => node is JsonValue jsonValue
-            && jsonValue.TryGetValue(out string? existing)
-            && string.Equals(existing, value, StringComparison.Ordinal));
+    public virtual IList<string> KeyProperties => CreateStringList(JsonPropertyNames.KeyProperties);
 
     /// <summary>
     /// Gets the entity properties.
     /// </summary>
-    public virtual IList<OntologyEntityProperty> Properties => new JsonNodeList<OntologyEntityProperty>(
-        Node,
-        JsonPropertyNames.Properties,
-        HasProjectableName,
-        node => new OntologyEntityProperty((JsonObject)node),
-        value => value.Node);
+    public virtual IList<OntologyEntityProperty> Properties =>
+        CreateObjectList(JsonPropertyNames.Properties, node => new OntologyEntityProperty(node));
 
     /// <summary>
     /// Adds an entity property.
@@ -635,7 +588,7 @@ public class OntologyEntity : JsonNodeBackedModel
 /// <summary>
 /// Represents an entity property.
 /// </summary>
-public class OntologyEntityProperty : JsonNodeBackedModel
+public partial class OntologyEntityProperty : JsonNodeBackedModel
 {
     /// <summary>
     /// Initializes an empty entity property.
@@ -701,32 +654,20 @@ public class OntologyEntityProperty : JsonNodeBackedModel
     /// </summary>
     public virtual string? Description
     {
-        get => GetString(JsonPropertyNames.Description);
-        set => SetString(JsonPropertyNames.Description, value);
+        get => GetText(JsonPropertyNames.Description);
+        set => SetText(JsonPropertyNames.Description, value);
     }
 
     /// <summary>
     /// Gets the property annotations.
     /// </summary>
-    public virtual IList<OntologyAnnotation> Annotations => new JsonNodeList<OntologyAnnotation>(
-        Node,
-        JsonPropertyNames.Annotations,
-        node => node is JsonObject,
-        node => new OntologyAnnotation((JsonObject)node),
-        value => value.Node);
+    public virtual IList<OntologyAnnotation> Annotations =>
+        CreateObjectList(JsonPropertyNames.Annotations, node => new OntologyAnnotation(node));
 
     /// <summary>
     /// Gets the property synonyms.
     /// </summary>
-    public virtual IList<string> Synonyms => new JsonNodeList<string>(
-        Node,
-        JsonPropertyNames.Synonyms,
-        node => node is JsonValue value && value.TryGetValue(out string? _),
-        node => node.GetValue<string>(),
-        value => JsonValue.Create(value)!,
-        (node, value) => node is JsonValue jsonValue
-            && jsonValue.TryGetValue(out string? existing)
-            && string.Equals(existing, value, StringComparison.Ordinal));
+    public virtual IList<string> Synonyms => CreateStringList(JsonPropertyNames.Synonyms);
 
     /// <summary>
     /// Gets or sets the property backing configuration.
@@ -735,7 +676,7 @@ public class OntologyEntityProperty : JsonNodeBackedModel
     {
         get => GetObject(
             JsonPropertyNames.BackingConfiguration,
-            node => new OntologyEntityPropertyBackingConfiguration(node));
+            OntologyEntityPropertyBackingConfiguration.Create);
         set => SetObject(JsonPropertyNames.BackingConfiguration, value);
     }
 
@@ -765,9 +706,16 @@ public class OntologyEntityProperty : JsonNodeBackedModel
 }
 
 /// <summary>
-/// Describes how an entity property maps to a value column.
+/// Base model for property bindings. Known subclasses describe default, time-series and struct
+/// bindings; unknown variants retain their original JSON.
 /// </summary>
-public class OntologyEntityPropertyBackingConfiguration : JsonNodeBackedModel
+/// <remarks>
+/// The concrete base constructor and mutable Type/ValueColumn members remain available for source
+/// compatibility. Prefer the named variant constructors for new authoring. Changing Type does not
+/// delete other fields or convert a binding. General codecs and collections do not enforce binding
+/// requirements; Fabric owns authoring-shape and type/reference validation.
+/// </remarks>
+public partial class OntologyEntityPropertyBackingConfiguration : JsonNodeBackedModel
 {
     /// <summary>
     /// Initializes an empty property backing configuration.
@@ -839,7 +787,7 @@ public class OntologyColumnReference : JsonNodeBackedModel
 /// <summary>
 /// Represents a typed relationship between two ontology entities.
 /// </summary>
-public class OntologyEntityRelationship : JsonNodeBackedModel
+public partial class OntologyEntityRelationship : JsonNodeBackedModel
 {
     /// <summary>
     /// Initializes an empty entity relationship.
@@ -895,32 +843,20 @@ public class OntologyEntityRelationship : JsonNodeBackedModel
     /// </summary>
     public virtual string? Description
     {
-        get => GetString(JsonPropertyNames.Description);
-        set => SetString(JsonPropertyNames.Description, value);
+        get => GetText(JsonPropertyNames.Description);
+        set => SetText(JsonPropertyNames.Description, value);
     }
 
     /// <summary>
     /// Gets the relationship annotations.
     /// </summary>
-    public virtual IList<OntologyAnnotation> Annotations => new JsonNodeList<OntologyAnnotation>(
-        Node,
-        JsonPropertyNames.Annotations,
-        node => node is JsonObject,
-        node => new OntologyAnnotation((JsonObject)node),
-        value => value.Node);
+    public virtual IList<OntologyAnnotation> Annotations =>
+        CreateObjectList(JsonPropertyNames.Annotations, node => new OntologyAnnotation(node));
 
     /// <summary>
     /// Gets the relationship synonyms.
     /// </summary>
-    public virtual IList<string> Synonyms => new JsonNodeList<string>(
-        Node,
-        JsonPropertyNames.Synonyms,
-        node => node is JsonValue value && value.TryGetValue(out string? _),
-        node => node.GetValue<string>(),
-        value => JsonValue.Create(value)!,
-        (node, value) => node is JsonValue jsonValue
-            && jsonValue.TryGetValue(out string? existing)
-            && string.Equals(existing, value, StringComparison.Ordinal));
+    public virtual IList<string> Synonyms => CreateStringList(JsonPropertyNames.Synonyms);
 
     /// <summary>
     /// Gets or sets the source entity name.
@@ -965,7 +901,7 @@ public class OntologyEntityRelationship : JsonNodeBackedModel
     {
         get => GetObject(
             JsonPropertyNames.BackingConfiguration,
-            node => new OntologyEntityRelationshipBackingConfiguration(node));
+            OntologyEntityRelationshipBackingConfiguration.Create);
         set => SetObject(JsonPropertyNames.BackingConfiguration, value);
     }
 }
@@ -1009,7 +945,7 @@ public class OntologyAnnotation : JsonNodeBackedModel
 /// <summary>
 /// Identifies an additional table and relationship that back an entity.
 /// </summary>
-public class OntologyAdditionalBackingTable : JsonNodeBackedModel
+public partial class OntologyAdditionalBackingTable : JsonNodeBackedModel
 {
     /// <summary>
     /// Initializes an empty additional backing table.
@@ -1043,9 +979,10 @@ public class OntologyAdditionalBackingTable : JsonNodeBackedModel
 }
 
 /// <summary>
-/// Describes how an entity relationship maps to tabular model objects.
+/// Describes how an entity relationship maps to tabular model objects. Known variants use a
+/// physical relationship or a junction table; other variants remain lossless.
 /// </summary>
-public class OntologyEntityRelationshipBackingConfiguration : JsonNodeBackedModel
+public partial class OntologyEntityRelationshipBackingConfiguration : JsonNodeBackedModel
 {
     /// <summary>
     /// Initializes an empty backing configuration.

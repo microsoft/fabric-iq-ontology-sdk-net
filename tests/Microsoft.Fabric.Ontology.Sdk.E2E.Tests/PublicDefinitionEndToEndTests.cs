@@ -32,7 +32,7 @@ public class PublicDefinitionEndToEndTests
             new Uri(configuration.Endpoint + "/v1"),
             new FabricOntologyClientOptions { Transport = transport });
         Guid workspaceId = Guid.Parse(configuration.WorkspaceId);
-        string displayName = session.GenerateId("definition-sdk");
+        string displayName = session.GenerateId("definition_sdk");
 
         Response<FabricOntology> created = await itemsClient.CreateOntologyAsync(
             workspaceId,

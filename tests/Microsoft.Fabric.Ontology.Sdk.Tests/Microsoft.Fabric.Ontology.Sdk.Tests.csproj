@@ -18,4 +18,9 @@
     <ProjectReference Include="..\..\src\Microsoft.Fabric.Ontology.Sdk\Microsoft.Fabric.Ontology.Sdk.csproj" />
   </ItemGroup>
 
+  <ItemGroup>
+    <None Include="..\..\docs\schema-coverage.json" Link="Fixtures\schema-coverage.json" CopyToOutputDirectory="PreserveNewest" />
+    <None Update="Fixtures\*.json" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+
 </Project>

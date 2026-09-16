@@ -1,0 +1,347 @@
+{
+  "version": 1,
+  "reviewedOn": "2026-09-15",
+  "contract": "Ontology authoring subset of TMSL++, not the complete Analysis Services model",
+  "sdkBoundaries": {
+    "read": "JSON object root and JSON representation safety only; incoming names, compatibility and incomplete/future shapes remain lossless.",
+    "serialize": "Owned-document serialization only, with no backend authoring validation or projection removal.",
+    "collection": "Safe ownership, null object arguments, indexes and representable container shapes only; incomplete and duplicate entity objects remain visible.",
+    "update": "Clone; check outgoing compatibility and required/unique canonical entity names; remove namespace/displayName on entities, entityRelationships, rules and metrics without mutating the caller.",
+    "backendOwned": "Required DTO fields, semantic/reference validation, flights, discriminator policy, metric/rule/annotation requirements, cardinality, engine limits and transformations."
+  },
+  "implementationAuthority": {
+    "repository": "Q:\\Repos\\workload-digitaloperations",
+    "branch": "master",
+    "commit": "9ddf48ffa998f5916cf74bde952583e8e69370e9",
+    "workingTree": "clean; inspected read-only",
+    "rule": "The local checkout is authoritative for implemented REST behavior. Newer engine/spec APIs remain explicitly distinguished from this REST subset."
+  },
+  "access": {
+    "editable": "Typed public read/write or mutable collection.",
+    "readOnly": "Typed inspection; the service or a backing object owns edits.",
+    "serviceOwned": "Not an authoring field.",
+    "outOfScope": "Not supported by the current Ontology authoring contract."
+  },
+  "sources": {
+    "prd": "powerbi/Ontology/ontology-process PR 1066439, 38f32f55211f0794786bb28538bf7a7a3a0ca210, docs/prds/WS-2150082-ontology-tmsl-sdk/WS-2150082-ontology-tmsl-sdk.md, G-002, FR-101..109, FR-304..305",
+    "design": "powerbi/Ontology/ontology-process PR 1027534, 2098cc348d6ca1ff9600695e17634d7d82e37395, docs/workstreams/WS-2150082-ontology-sdk-tmslpp/design/backend-design.md, SDK-owned public model decisions and BR-016",
+    "feedback": "powerbi work items 2291644 and 2150082; Ontology SDK beta.3 bug-bash bugs, 2026-09-15",
+    "engine": "powerbi/Analysis Services/engine feature/Ontology, 1687f7a1b5d7a0dad55486a070e3772608bb4b63, Sql/Picasso/Engine/src/tm/LogicalMetadata.xsd",
+    "wire": "same engine revision, Sql/Picasso/objectmodels/src/tom/Serialization/JsonPropertyName.cs",
+    "complex": "same engine revision, Sql/Picasso/objectmodels/src/tom/ComplexDataTypes.cs and PropertyBackingConfiguration.cs; testsrc/Picasso/Engine/CIT/ObjectModels/Tom/ComplexDataTypeTests.cs",
+    "backend": "Q:\\Repos\\workload-digitaloperations master, 9ddf48ffa998f5916cf74bde952583e8e69370e9, Library/Ontology/src/Models/V4; Service/Microsoft.Trident.Workload.DigitalOperations/Models/V4/Ontology",
+    "upstreamBackend": "Earlier remote comparison only: powerbi/MWC/workload-digitaloperations 8c049e243b59a0190276cd4fd416c9b6931d7458. Not authoritative for the local REST implementation.",
+    "backendSubset": "same backend revision, OntologyDocument.cs, DataSource.cs, TmslEnums.cs; Library/Ontology/src/Extensions/OntologyDocumentTOMppExtensions.cs, ToOntologyDocument; Library/Ontology/src/Validation/V4/Rules/MetricShapeRule.cs",
+    "backendFixtures": "local backend revision 9ddf48ffa998f5916cf74bde952583e8e69370e9, test/Microsoft.Trident.Workload.DigitalOperations.UnitTests/ControllerTests/V4/Ontology/OntologyDefinitionControllerTests.cs; Library/Ontology/test/Validation/V4/MetricBindingRuleTests.cs and PartitionSourceExpressionShapeRuleTests.cs; Library/Ontology/test/Conformance/AutoProjection/ConformanceDialect.cs",
+    "localPipeline": "local backend Service/Microsoft.Trident.Workload.DigitalOperations/Controllers/V4/Ontology/OntologyDefinitionController.cs; WorkloadApp.cs; Library/Ontology/src/Managers/V4/OntologyDefinitionManager.cs; Repositories/V4/OntologyDefinitionRepository.cs; Validation/V4/OntologyDocumentValidator.cs; Store/V4/SegmentedOntologyDefinitionStore.cs",
+    "specs": "powerbi/Ontology/ontology-process main, 4dcbc25883fafa33c2633c3072ce878a799c2f2a, docs/workstreams/tmslpp-metamodel-spec/design",
+    "inheritance": "specs/inheritance.md and specs/reusable-properties.md",
+    "metrics": "specs/tmslpp-spec-metrics.md, Metric schema, Enrichment identity, Table measures are plain TMSL, Out of scope",
+    "resources": "specs/tmslpp-spec-resource-links.md; backend/ResourceLink.cs and FabricItemReference.cs",
+    "union": "specs/tmslpp-spec-union-of-tables.md; docs/prds/Ontology-FL2/Binding.md, Open questions; backendFixtures/ConformanceDialect.cs explicitly excludes unions",
+    "compatibility": "specs/tmslpp-spec-compatibility-level.md",
+    "names": "specs/tmslpp-spec-namespaces.md; backend/Namespace.cs, EntityType.cs, EntityRelationship.cs and Rule.cs",
+    "relationships": "specs/tmslpp-spec-multicolumnrelationships.md and tmslpp-spec-entityrelationships.md; backend/Relationship.cs and EntityRelationship.cs"
+  },
+  "localRestDtoCoverage": [
+    { "dto": "TmslDocumentDto", "objects": ["document"], "properties": ["description", "compatibilityLevel"], "container": "model" },
+    { "dto": "TmslModelDto", "objects": ["document"], "prefix": "model.", "properties": ["expressions", "tables", "relationships", "entityRelationships", "entities", "namespaces", "rules", "metrics", "reusableProperties", "annotations"] },
+    { "dto": "EntityTypeDto", "objects": ["entity"], "properties": ["lineageTag", "name", "namespace", "displayName", "description", "backingTable", "baseEntityType", "overriddenMetadataFields", "keyProperties", "additionalBackingTables", "properties", "synonyms", "annotations", "resourceLinks"] },
+    { "dto": "EntityPropertyDto", "objects": ["property"], "properties": ["name", "description", "lineageTag", "dataType", "backingConfiguration", "redefines", "overriddenMetadataFields", "reusableProperty", "synonyms", "annotations"] },
+    { "dto": "DefaultPropertyBackingConfigurationDto", "objects": ["defaultBinding"], "properties": ["type", "valueColumn"] },
+    { "dto": "TimeSeriesPropertyBackingConfigurationDto", "objects": ["timeSeriesBinding"], "properties": ["type", "valueColumn", "orderingColumn"] },
+    { "dto": "RedefinesRefDto", "objects": ["propertyReference"], "properties": ["entity", "property"] },
+    { "dto": "BackingColumnRefDto", "objects": ["columnReference"], "properties": ["table", "column"] },
+    { "dto": "AdditionalBackingTableDto", "objects": ["additionalBackingTable"], "properties": ["table", "relationship", "annotations"] },
+    { "dto": "EntityRelationshipDto", "objects": ["entityRelationship"], "properties": ["lineageTag", "name", "label", "namespace", "displayName", "description", "fromEntity", "toEntity", "backingConfiguration", "synonyms", "annotations"] },
+    { "dto": "RelationshipBackingConfigurationDto", "objects": ["relationshipBinding"], "properties": ["type", "relationship", "annotations"] },
+    { "dto": "TableBackingConfigurationDto", "objects": ["tableBinding"], "properties": ["type", "table", "fromRelationship", "toRelationship", "annotations"] },
+    { "dto": "NamespaceDto", "objects": ["namespace"], "properties": ["lineageTag", "name", "description", "annotations"] },
+    { "dto": "ReusablePropertyDto", "objects": ["reusableProperty"], "properties": ["name", "description", "lineageTag"] },
+    { "dto": "RuleDto", "objects": ["rule"], "properties": ["lineageTag", "name", "namespace", "displayName", "description", "statement", "referencedEntities", "referencedRelationships", "synonyms", "annotations"] },
+    { "dto": "ReferencedEntityDto", "objects": ["ruleReference"], "properties": ["entity", "propertyScope", "properties"] },
+    { "dto": "MetricDto", "objects": ["explicitMetric", "enrichmentMetric", "projectedMetric"], "properties": ["type", "name", "displayName", "namespace", "description", "expression", "formatString", "formatStringDefinition", "dataType", "synonyms", "lineageTag", "sourceLineageTag", "backingMeasure", "targetScopes", "annotations"] },
+    { "dto": "MetricExpressionDto", "objects": ["metricExpression"], "properties": ["dialect", "expression"] },
+    { "dto": "MetricFormatStringDefinitionDto", "objects": ["formatStringDefinition"], "properties": ["expression"] },
+    { "dto": "MeasureRefDto", "objects": ["measureReference"], "properties": ["table", "measure"] },
+    { "dto": "MetricTargetScopeDto", "objects": ["metricScope"], "properties": ["table"] },
+    { "dto": "FabricItemResourceLinkDto", "objects": ["resourceLink"], "properties": ["type", "description", "annotations", "synonyms", "item"] },
+    { "dto": "FabricItemDirectReferenceDto", "objects": ["directItem"], "properties": ["type", "workspaceId", "itemId"] },
+    { "dto": "FabricItemVariableReferenceDto", "objects": ["variableItem"], "properties": ["type", "variableReference"] },
+    { "dto": "DataSourceDto", "objects": ["table"], "properties": ["lineageTag", "name", "description", "isHidden", "dataCategory", "sourceLineageTag", "columns", "partitions", "measures", "annotations"] },
+    { "dto": "ColumnDto", "objects": ["column"], "properties": ["name", "lineageTag", "type", "dataType", "sourceColumn", "description", "isHidden", "isKey", "isNullable", "isUnique", "formatString", "dataCategory", "sourceLineageTag", "annotations"] },
+    { "dto": "PartitionDto", "objects": ["partition"], "properties": ["name", "mode", "description", "source", "annotations"] },
+    { "dto": "PartitionSourceDto", "objects": ["mSource", "entitySource"], "properties": ["type", "expression", "expressionSource", "entityName", "schemaName"] },
+    { "dto": "MeasureDto", "objects": ["measure"], "properties": ["name", "expression", "lineageTag", "sourceLineageTag", "description", "isHidden", "formatString", "displayFolder", "dataCategory", "annotations"] },
+    { "dto": "ExpressionDto", "objects": ["expression"], "properties": ["lineageTag", "name", "kind", "expression", "description", "annotations"] },
+    { "dto": "SingleColumnRelationshipDto", "objects": ["singleColumnRelationship"], "properties": ["type", "name", "isActive", "fromTable", "fromCardinality", "toTable", "toCardinality", "crossFilteringBehavior", "annotations", "fromColumn", "toColumn"] },
+    { "dto": "MultiColumnRelationshipDto", "objects": ["multiColumnRelationship"], "properties": ["type", "name", "isActive", "fromTable", "fromCardinality", "toTable", "toCardinality", "crossFilteringBehavior", "annotations", "fromColumns", "toColumns"] },
+    { "dto": "AnnotationDto", "objects": ["annotation"], "properties": ["name", "value"] }
+  ],
+  "localRestDifferences": [
+    { "path": "model.entities[].properties[].complexDataType", "state": "notImplemented", "source": "EntityPropertyDto.cs and Library/Ontology/src/Models/V4/EntityType.cs have no complexDataType; TMSLppDataTypeFormat.IsValid rejects the complex token." },
+    { "path": "**.backingConfiguration[type=struct] | **.valueBackingConfiguration", "state": "notImplemented", "source": "PropertyBackingConfigurationDto and domain PropertyBackingConfiguration register only default and timeSeries, both with required valueColumn." },
+    { "path": "model.reusableProperties[].annotations | model.reusableProperties[].synonyms", "state": "notImplemented", "source": "ReusablePropertyDto explicitly defines only name, description and lineageTag; ReusablePropertyMappingExtensions carries exactly those fields." },
+    { "path": "model.tables[].measures[].formatStringDefinition", "state": "notImplemented", "source": "MeasureDto and DataSourceMappingExtensions omit this field. MetricFormatStringDefinitionDto supports it on top-level metrics." },
+    { "path": "model.tables[].measures[].dataType", "state": "serviceOwned", "source": "MeasureDto omits the engine-inferred dataType. SDK getter supports engine documents but it is not a current REST response field." },
+    { "path": "model.metrics[type=projected]", "state": "editable", "source": "MetricDto plus MetricShapeRule/MetricBindingRule accept projected writes. ValidateProjectionMatches intentionally excludes synonyms; source-backed fields must agree with the source measure." },
+    { "path": "model.metrics[type=enrichment].name", "state": "rejected", "source": "MetricShapeRule.ValidateEnrichmentHasNoDefinition rejects a name. Use backingMeasure {table,measure}; named enrichment remains an engine-only editing form." },
+    { "path": "model.metrics[].namespace | model.metrics[].displayName", "state": "responseWriteConflict", "source": "TmslDocumentMappingExtensions maps metrics with ToDtos -> MetricMappingExtensions.ToDto, which populates projections; CompositeNameProjectionRequestValidator rejects them on POST. SDK request preparation removes them on a clone, not during ordinary serialization." },
+    { "path": "model.tables[].partitions[].source[type=m].expressionSource", "state": "dtoRuntimeConflict", "source": "PartitionSourceDto carries it, but PartitionSourceExpressionShapeRule still validates source.expression for m sources. A shared reference alone is not accepted by that rule." },
+    { "path": "POST definition result", "state": "implemented201", "source": "OntologyDefinitionController.CreateOrReplaceOntologyAsync returns Created(requestUrl, result.ToDto()). The manager returns its normalized input document after commit." },
+    { "path": "public /v1/.../__private/definition", "state": "notInLocalCheckout", "source": "Local routes are /v4/.../definition. The public SDK transport is not rerouted to internal V4; public adapter rollout remains external." },
+    { "path": "write completion/linting/minimization", "state": "noOpRegistration", "source": "WorkloadApp registers NoOpOntologyDocumentCompleter, NoOpOntologyDocumentLinter and an empty OntologyDocumentRewriter. Repository seams do not prove enabled transformations." }
+  ],
+  "objects": [
+    {
+      "id": "document", "path": "$", "api": "OntologyModel", "source": "prd",
+      "editable": { "description": "Description", "compatibilityLevel": "CompatibilityLevel", "model.tables": "Tables", "model.relationships": "Relationships", "model.entities": "Entities", "model.entityRelationships": "EntityRelationships", "model.namespaces": "Namespaces", "model.reusableProperties": "ReusableProperties", "model.rules": "Rules", "model.metrics": "Metrics", "model.expressions": "Expressions", "model.annotations": "Annotations" },
+      "serviceOwned": { "name": "backend/OntologyDocument.cs. Existing Name setter retained for offline/source compatibility, not a service write entitlement.", "id": "backend/OntologyDocument.cs, platform envelope identity.", "model.id": "engine Model.ID, server metadata identity.", "compatibilityMode": "compatibility: supplied by the service, not a document field." }
+    },
+    {
+      "id": "namespace", "path": "model.namespaces[]", "api": "OntologyNamespace", "source": "names",
+      "editable": { "name": "Name", "description": "Description", "lineageTag": "LineageTag", "annotations": "Annotations" },
+      "outOfScope": { "extendedProperties": "Namespace spec's placeholder conflicts with engine/wire and backend Namespace.Annotations. No approved namespace extended-property shape." }
+    },
+    {
+      "id": "reusableProperty", "path": "model.reusableProperties[]", "api": "OntologyReusableProperty", "source": "inheritance",
+      "editable": { "name": "Name", "description": "Description", "lineageTag": "LineageTag", "annotations": "Annotations", "synonyms": "Synonyms" },
+      "outOfScope": { "dataType": "Reusable properties share metadata, not type or storage. Each entity property owns its dataType.", "backingConfiguration": "Reusable properties are unbound.", "namespace": "Reusable properties are global, not namespaced." }
+    },
+    {
+      "id": "entity", "path": "model.entities[]", "api": "OntologyEntity", "source": "engine",
+      "editable": { "name": "Name", "description": "Description", "lineageTag": "LineageTag", "backingTable": "BackingTable", "baseEntityType": "BaseEntityType", "overriddenMetadataFields": "OverriddenMetadataFields", "keyProperties": "KeyProperties", "properties": "Properties", "additionalBackingTables": "AdditionalBackingTables", "annotations": "Annotations", "synonyms": "Synonyms", "resourceLinks": "ResourceLinks" },
+      "readOnly": { "namespace": "Namespace", "displayName": "DisplayName" },
+      "outOfScope": { "displayNameProperty": "Present in the current base entity specification and PRD, but absent from the current REST DTO. Existing typed compatibility API retained while the contracts are reconciled.", "backingTable.unionWith": "union: no current implementation shape; not GA authoring scope." }
+    },
+    {
+      "id": "property", "path": "model.entities[].properties[]", "api": "OntologyEntityProperty", "source": "backend",
+      "editable": { "name": "Name", "description": "Description", "lineageTag": "LineageTag", "dataType": "DataType", "complexDataType": "ComplexDataType", "backingConfiguration": "BackingConfiguration", "reusableProperty": "ReusableProperty", "redefines": "Redefines", "overriddenMetadataFields": "OverriddenMetadataFields", "annotations": "Annotations", "synonyms": "Synonyms" },
+      "outOfScope": { "backingColumn": "Superseded by backingConfiguration.valueColumn. Existing BackingColumn convenience property emits the current shape.", "redefinesEntity": "Legacy engine serializer input; current reference is redefines.{entity,property}.", "redefinesProperty": "Legacy engine serializer input; current reference is redefines.{entity,property}." }
+    },
+    {
+      "id": "propertyReference", "path": "model.entities[].properties[].redefines", "api": "OntologyEntityPropertyReference", "source": "inheritance",
+      "editable": { "entity": "Entity", "property": "Property" }
+    },
+    {
+      "id": "columnReference", "path": "**.valueColumn | **.orderingColumn", "api": "OntologyColumnReference", "source": "wire",
+      "editable": { "table": "Table", "column": "Column" }
+    },
+    {
+      "id": "defaultBinding", "path": "**.backingConfiguration | **.valueBackingConfiguration", "api": "OntologyDefaultPropertyBackingConfiguration", "source": "complex",
+      "discriminator": { "property": "type", "value": "default" },
+      "editable": { "type": "Type", "valueColumn": "ValueColumn" }
+    },
+    {
+      "id": "timeSeriesBinding", "path": "**.backingConfiguration | **.valueBackingConfiguration", "api": "OntologyTimeSeriesPropertyBackingConfiguration", "source": "complex",
+      "discriminator": { "property": "type", "value": "timeSeries" },
+      "editable": { "type": "Type", "valueColumn": "ValueColumn", "orderingColumn": "OrderingColumn", "valueBackingConfiguration": "ValueBackingConfiguration" }
+    },
+    {
+      "id": "structBinding", "path": "**.backingConfiguration | **.valueBackingConfiguration", "api": "OntologyStructPropertyBackingConfiguration", "source": "complex",
+      "discriminator": { "property": "type", "value": "struct" },
+      "editable": { "type": "Type", "fields": "Fields" }
+    },
+    {
+      "id": "structBindingField", "path": "**.backingConfiguration.fields[]", "api": "OntologyStructPropertyBackingField", "source": "complex",
+      "editable": { "name": "Name", "backingConfiguration": "BackingConfiguration" }
+    },
+    {
+      "id": "primitiveType", "path": "**.complexDataType.**", "api": "OntologyPrimitiveDataType", "source": "complex",
+      "discriminator": { "property": "kind", "value": "primitive" },
+      "editable": { "dataType": "DataType" }, "readOnly": { "kind": "Kind" }
+    },
+    {
+      "id": "anyType", "path": "**.complexDataType.**", "api": "OntologyAnyDataType", "source": "complex",
+      "discriminator": { "property": "kind", "value": "any" },
+      "editable": {}, "readOnly": { "kind": "Kind" }
+    },
+    {
+      "id": "structType", "path": "**.complexDataType.**", "api": "OntologyStructDataType", "source": "complex",
+      "discriminator": { "property": "kind", "value": "struct" },
+      "editable": { "fields": "Fields" }, "readOnly": { "kind": "Kind" }
+    },
+    {
+      "id": "timeSeriesType", "path": "**.complexDataType.**", "api": "OntologyTimeSeriesDataType", "source": "complex",
+      "discriminator": { "property": "kind", "value": "timeSeries" },
+      "editable": { "elementType": "ElementType" }, "readOnly": { "kind": "Kind" }
+    },
+    {
+      "id": "structField", "path": "**.complexDataType.**.fields[]", "api": "OntologyStructField", "source": "complex",
+      "editable": { "name": "Name", "type": "Type" }
+    },
+    {
+      "id": "additionalBackingTable", "path": "model.entities[].additionalBackingTables[]", "api": "OntologyAdditionalBackingTable", "source": "backend",
+      "editable": { "table": "Table", "relationship": "Relationship", "annotations": "Annotations" },
+      "outOfScope": { "unionWith": "union: no current implementation shape." }
+    },
+    {
+      "id": "entityRelationship", "path": "model.entityRelationships[]", "api": "OntologyEntityRelationship", "source": "relationships",
+      "editable": { "name": "Name", "label": "Label", "description": "Description", "lineageTag": "LineageTag", "fromEntity": "FromEntity", "toEntity": "ToEntity", "backingConfiguration": "BackingConfiguration", "annotations": "Annotations", "synonyms": "Synonyms" },
+      "readOnly": { "namespace": "Namespace", "displayName": "DisplayName" }
+    },
+    {
+      "id": "relationshipBinding", "path": "model.entityRelationships[].backingConfiguration", "api": "OntologyRelationshipBackingConfiguration", "source": "relationships",
+      "discriminator": { "property": "type", "value": "relationship" },
+      "editable": { "type": "Type", "relationship": "Relationship", "annotations": "Annotations" }
+    },
+    {
+      "id": "tableBinding", "path": "model.entityRelationships[].backingConfiguration", "api": "OntologyTableBackingConfiguration", "source": "relationships",
+      "discriminator": { "property": "type", "value": "table" },
+      "editable": { "type": "Type", "table": "Table", "fromRelationship": "FromRelationship", "toRelationship": "ToRelationship", "annotations": "Annotations" }
+    },
+    {
+      "id": "rule", "path": "model.rules[]", "api": "OntologyRule", "source": "backend",
+      "editable": { "name": "Name", "lineageTag": "LineageTag", "description": "Description", "statement": "Statement", "referencedEntities": "ReferencedEntities", "referencedRelationships": "ReferencedRelationships", "annotations": "Annotations", "synonyms": "Synonyms" },
+      "readOnly": { "namespace": "Namespace", "displayName": "DisplayName" }
+    },
+    {
+      "id": "ruleReference", "path": "model.rules[].referencedEntities[]", "api": "OntologyRuleEntityReference", "source": "backend",
+      "editable": { "entity": "Entity", "propertyScope": "PropertyScope", "properties": "Properties" },
+      "values": { "propertyScope": ["none", "specific", "all"] }
+    },
+    {
+      "id": "explicitMetric", "path": "model.metrics[]", "api": "OntologyExplicitMetric", "source": "metrics",
+      "discriminator": { "property": "type", "value": "explicit" },
+      "editable": { "name": "Name", "lineageTag": "LineageTag", "sourceLineageTag": "SourceLineageTag", "description": "Description", "dataType": "DataType", "expression": "Expression", "formatString": "FormatString", "formatStringDefinition": "FormatStringDefinition", "targetScopes": "TargetScopes", "annotations": "Annotations", "synonyms": "Synonyms" },
+      "readOnly": { "type": "Type", "namespace": "Namespace", "displayName": "DisplayName" }
+    },
+    {
+      "id": "enrichmentMetric", "path": "model.metrics[]", "api": "OntologyEnrichmentMetric", "source": "backend",
+      "discriminator": { "property": "type", "value": "enrichment" },
+      "editable": { "name": "Name", "lineageTag": "LineageTag", "sourceLineageTag": "SourceLineageTag", "backingMeasure": "BackingMeasure", "backingTable": "BackingTable", "synonyms": "Synonyms" },
+      "readOnly": { "type": "Type", "namespace": "Namespace", "displayName": "DisplayName" },
+      "conflict": "metricIdentity"
+    },
+    {
+      "id": "projectedMetric", "path": "model.metrics[]", "api": "OntologyProjectedMetric", "source": "metrics",
+      "discriminator": { "property": "type", "value": "projected" },
+      "editable": { "name": "Name", "description": "Description", "lineageTag": "LineageTag", "sourceLineageTag": "SourceLineageTag", "dataType": "DataType", "formatString": "FormatString", "formatStringDefinition": "FormatStringDefinition", "targetScopes": "TargetScopes", "backingMeasure": "BackingMeasure", "annotations": "Annotations", "synonyms": "Synonyms" },
+      "readOnly": { "type": "Type", "namespace": "Namespace", "displayName": "DisplayName" },
+      "reason": "The authoritative local REST implementation accepts projected metrics on write and permits synonym edits. Source-backed fields must match the table measure; Fabric enforces that semantic constraint."
+    },
+    {
+      "id": "metricExpression", "path": "model.metrics[].expression", "api": "OntologyMetricExpression", "source": "metrics",
+      "editable": { "dialect": "Dialect", "expression": "Expression" },
+      "values": { "dialect": ["DAX", "KQL", "SQL", "Generic", "NaturalLanguage"] },
+      "conflict": "metricDialect"
+    },
+    {
+      "id": "formatStringDefinition", "path": "**.formatStringDefinition", "api": "OntologyFormatStringDefinition", "source": "metrics",
+      "editable": { "expression": "Expression" }
+    },
+    {
+      "id": "metricScope", "path": "model.metrics[].targetScopes[]", "api": "OntologyMetricTargetScope", "source": "metrics",
+      "editable": { "table": "Table" }
+    },
+    {
+      "id": "measureReference", "path": "model.metrics[].backingMeasure", "api": "OntologyMeasureReference", "source": "backend",
+      "editable": { "name": "Name", "table": "Table", "measure": "Measure" },
+      "conflict": "metricIdentity"
+    },
+    {
+      "id": "resourceLink", "path": "model.entities[].resourceLinks[]", "api": "OntologyFabricItemResourceLink", "source": "resources",
+      "discriminator": { "property": "type", "value": "FabricItem" },
+      "editable": { "description": "Description", "annotations": "Annotations", "synonyms": "Synonyms", "item": "Item" },
+      "readOnly": { "type": "Type" }
+    },
+    {
+      "id": "directItem", "path": "model.entities[].resourceLinks[].item", "api": "OntologyFabricItemDirectReference", "source": "resources",
+      "discriminator": { "property": "type", "value": "Direct" },
+      "editable": { "workspaceId": "WorkspaceId", "itemId": "ItemId" },
+      "readOnly": { "type": "Type" }
+    },
+    {
+      "id": "variableItem", "path": "model.entities[].resourceLinks[].item", "api": "OntologyFabricItemVariableReference", "source": "resources",
+      "discriminator": { "property": "type", "value": "Variable" },
+      "editable": { "variableReference": "VariableReference" },
+      "readOnly": { "type": "Type" }
+    },
+    {
+      "id": "table", "path": "model.tables[]", "api": "OntologyTable", "source": "backendSubset",
+      "editable": { "name": "Name", "description": "Description", "lineageTag": "LineageTag", "sourceLineageTag": "SourceLineageTag", "isHidden": "IsHidden", "dataCategory": "DataCategory", "columns": "Columns", "partitions": "Partitions", "measures": "Measures", "annotations": "Annotations" }
+    },
+    {
+      "id": "column", "path": "model.tables[].columns[]", "api": "OntologyColumn", "source": "backendSubset",
+      "discriminator": { "property": "type", "value": "data", "defaultWhenAbsent": true },
+      "editable": { "name": "Name", "type": "Type", "dataType": "DataType", "description": "Description", "lineageTag": "LineageTag", "sourceLineageTag": "SourceLineageTag", "sourceColumn": "SourceColumn", "isHidden": "IsHidden", "isKey": "IsKey", "isNullable": "IsNullable", "isUnique": "IsUnique", "formatString": "FormatString", "dataCategory": "DataCategory", "annotations": "Annotations" }
+    },
+    {
+      "id": "partition", "path": "model.tables[].partitions[]", "api": "OntologyPartition", "source": "backendSubset",
+      "editable": { "name": "Name", "description": "Description", "mode": "Mode", "source": "Source", "annotations": "Annotations" },
+      "values": { "mode": ["directLake", "directQuery"] }
+    },
+    {
+      "id": "mSource", "path": "model.tables[].partitions[].source", "api": "OntologyMPartitionSource", "source": "backendSubset",
+      "discriminator": { "property": "type", "value": "m" },
+      "editable": { "expression": "Expression", "expressionSource": "ExpressionSource" }, "readOnly": { "type": "Type" }
+    },
+    {
+      "id": "entitySource", "path": "model.tables[].partitions[].source", "api": "OntologyEntityPartitionSource", "source": "backendSubset",
+      "discriminator": { "property": "type", "value": "entity" },
+      "editable": { "expressionSource": "ExpressionSource", "entityName": "EntityName", "schemaName": "SchemaName" }, "readOnly": { "type": "Type" }
+    },
+    {
+      "id": "measure", "path": "model.tables[].measures[]", "api": "OntologyMeasure", "source": "metrics",
+      "editable": { "name": "Name", "expression": "Expression", "description": "Description", "lineageTag": "LineageTag", "sourceLineageTag": "SourceLineageTag", "isHidden": "IsHidden", "formatString": "FormatString", "formatStringDefinition": "FormatStringDefinition", "displayFolder": "DisplayFolder", "dataCategory": "DataCategory", "annotations": "Annotations" },
+      "readOnly": { "dataType": "DataType" },
+      "reason": "engine Measure.DataType is DDL=false and inferred from the DAX expression."
+    },
+    {
+      "id": "expression", "path": "model.expressions[]", "api": "OntologyNamedExpression", "source": "backendSubset",
+      "editable": { "name": "Name", "kind": "Kind", "expression": "Expression", "description": "Description", "lineageTag": "LineageTag", "annotations": "Annotations" },
+      "values": { "kind": ["m"] }
+    },
+    {
+      "id": "singleColumnRelationship", "path": "model.relationships[]", "api": "OntologyTableRelationship", "source": "relationships",
+      "discriminator": { "property": "type", "value": "singleColumn", "defaultWhenAbsent": true },
+      "editable": { "name": "Name", "type": "Type", "fromTable": "FromTable", "toTable": "ToTable", "fromColumn": "FromColumn", "toColumn": "ToColumn", "fromCardinality": "FromCardinality", "toCardinality": "ToCardinality", "isActive": "IsActive", "crossFilteringBehavior": "CrossFilteringBehavior", "annotations": "Annotations" }
+    },
+    {
+      "id": "multiColumnRelationship", "path": "model.relationships[]", "api": "OntologyMultiColumnRelationship", "source": "relationships",
+      "discriminator": { "property": "type", "value": "multiColumn" },
+      "editable": { "name": "Name", "type": "Type", "fromTable": "FromTable", "toTable": "ToTable", "fromColumns": "FromColumns", "toColumns": "ToColumns", "fromCardinality": "FromCardinality", "toCardinality": "ToCardinality", "isActive": "IsActive", "crossFilteringBehavior": "CrossFilteringBehavior", "annotations": "Annotations" }
+    },
+    {
+      "id": "annotation", "path": "**.annotations[]", "api": "OntologyAnnotation", "source": "wire",
+      "editable": { "name": "Name", "value": "Value" }
+    }
+  ],
+  "unknownVariants": {
+    "propertyBacking": "OntologyUnknownPropertyBackingConfiguration",
+    "complexDataType": "OntologyUnknownDataType",
+    "entityRelationshipBacking": "OntologyUnknownEntityRelationshipBackingConfiguration",
+    "metric": "OntologyUnknownMetric",
+    "resourceLink": "OntologyUnknownResourceLink",
+    "fabricItemReference": "OntologyUnknownFabricItemReference",
+    "partitionSource": "OntologyUnknownPartitionSource",
+    "column": "OntologyUnknownColumn",
+    "tableRelationship": "OntologyUnknownTableRelationship"
+  },
+  "exclusions": [
+    { "path": "model.entities[].backingTable.unionWith[] | model.entities[].additionalBackingTables[].unionWith[]", "access": "outOfScope", "source": "union", "properties": ["table"], "reason": "The proposal has an object backingTable and object members; the prototype corpus instead has string union members. The current engine and whole-document backend support neither. ConformanceDialect explicitly excludes union cases, and the Binding PRD says no for GA." },
+    { "path": "model.entityRelationships[].backingConfiguration[type=entity]", "access": "outOfScope", "source": "relationships", "properties": ["type", "source", "fromRelationship", "toRelationship"], "reason": "Proposed only. Current engine discriminator and backend union have relationship and table variants only." },
+    { "path": "model.entityRelationships[]", "access": "outOfScope", "source": "relationships", "properties": ["properties", "fromCardinality", "toCardinality", "baseEntityType"], "reason": "Relationship properties, conceptual cardinality, inheritance and n-ary relationships are future requirements, not current authoring fields." },
+    { "path": "model.tables[].partitions[].source[type=query|calculated|policyRange|calculationGroup|inferred|parquet|none]", "access": "outOfScope", "source": "backendSubset", "properties": ["type", "query", "dataSource", "expression", "retainDataTillForceCalculate", "start", "end", "granularity", "refreshBookmark", "location"], "reason": "Only M and entity sources are in the Ontology definition contract. Classic AS query/processing/incremental-refresh sources are not Ontology authoring APIs." },
+    { "path": "model.tables[].partitions[].source", "access": "outOfScope", "source": "backendSubset", "properties": ["attributes", "dataSource"], "reason": "M mashup attributes and legacy dataSource objects are absent from the current definition payload contract; use named expressions." },
+    { "path": "model.tables[].columns[type=calculated|calculatedTable|rowNumber]", "access": "outOfScope", "source": "backendSubset", "properties": ["type", "expression", "expressionContext", "columnOrigin", "sourceColumn", "isNameInferred", "isDataTypeInferred"], "reason": "TmslEnums.ColumnType and ToOntologyDocument explicitly limit Ontology authoring to data columns." },
+    { "path": "model", "access": "outOfScope", "source": "backendSubset", "properties": ["dataSources", "cultures", "roles", "perspectives", "relationships.securityFilteringBehavior", "queryGroups", "functions", "packages", "linguisticMetadata", "defaultMode", "culture", "collation", "dataAccessOptions", "discourageImplicitMeasures", "defaultPowerBIDataSourceVersion", "sourceQueryCulture", "directLakeBehavior"], "reason": "Base semantic-model import/authoring is PRD FR-102/305 P2. These are not in the approved Ontology definition authoring subset." },
+    { "path": "model.tables[]", "access": "outOfScope", "source": "backendSubset", "properties": ["hierarchies", "calculationGroup", "refreshPolicy", "defaultDetailRowsDefinition", "variations", "partitions.processingState", "excludeFromModelRefresh", "isPrivate", "alternateSourcePrecedence", "showAsVariationsOnly", "extendedProperties", "calendars"], "reason": "Semantic-model processing, reporting and refresh metadata are outside the Ontology table contract." },
+    { "path": "model.tables[].measures[]", "access": "outOfScope", "source": "metrics", "properties": ["kpi", "detailRowsDefinition", "extendedProperties"], "reason": "Metrics specification explicitly defers KPIs. Detail rows and generic extended-property bags are not Ontology measure authoring fields." },
+    { "path": "**.complexDataType", "access": "outOfScope", "source": "complex", "properties": ["array", "map", "required", "nullable", "additionalProperties"], "reason": "Current logical kinds are primitive, any, struct and timeSeries. No row-schema, array/map or per-field required/nullable contract exists." },
+    { "path": "**.resourceLinks", "access": "outOfScope", "source": "resources", "properties": ["WebUrl", "FabricItemVariable", "PowerBIReport", "itemType"], "reason": "v1 attaches FabricItem links to entities only. Variable is a nested item-reference variant, and Fabric item type is resolved, not persisted." },
+    { "path": "**.id | **.modifiedTime | **.refreshedTime | **.state | **.errorMessage", "access": "serviceOwned", "source": "engine", "properties": [], "reason": "Engine runtime identities, processing state and timestamps are not authoring fields." }
+  ],
+  "conflicts": {
+    "metricIdentity": "Current backend Metric.cs, MetricShapeRule.cs and adapted conformance fixture 15 require nameless enrichment plus backingMeasure {table,measure}. The current metamodel specification also uses nameless enrichment, but its reference is backingMeasure {name} with optional backingTable. Older engine documents may carry a named enrichment. All evidenced fields have typed APIs; no automatic conversion or identity inference is performed. Use table/measure for the current definition API. Schema owners must reconcile the wire shapes before model freeze.",
+    "metricDialect": "The approved metamodel accepts explicit DAX; current backend Metric.cs requires non-DAX explicit expressions. Dialect is an open string, and the SDK does not run service semantic validation. Put DAX in a table measure for the current definition API.",
+    "projectedMetric": "The metamodel calls projected metrics immutable, but the authoritative local REST implementation accepts projected writes and explicitly permits synonym changes. SDK projected wrappers are editable; source-measure matching stays service-owned.",
+    "referenceShape": "Namespace spec examples use {name} references, while the current engine/backend serialize entity endpoints as strings, rule entity refs as {entity,propertyScope,properties}, and rule relationship refs as strings. The SDK emits these current wire shapes.",
+    "bindingShape": "Base/spec examples use backingColumn and relationship backing source. Current serializers use backingConfiguration.valueColumn and relationship/table. Existing convenience APIs emit current wire names.",
+    "resourceDiscriminatorCase": "The current backend/resource-link spec use FabricItem, Direct and Variable exactly. The SDK keeps that casing rather than general camel-casing.",
+    "validation": "General codecs are permissive and lossless; no backend authoring validator is mirrored. Outgoing request preparation checks only compatibility and required/unique canonical entity names, and removes derived name projections on a clone. Fabric owns all evolving authoring rules.",
+    "displayNameProperty": "PRD FR-103 and the current base entity specification still define displayNameProperty, while the current REST DTO omits it. Existing APIs retain typed editing support, but they are not a claim that the current definition API persists the field. Product/schema-owner reconciliation is required.",
+    "serviceFidelity": "backend/OntologyDocument.cs explicitly describes its read/export projection as lossy for fields outside the V4 DTO contract. SDK-local codecs and edits preserve unknown content, but this does not prove that a service round trip preserves it. Reconcile the service contract with PRD FR-304/305 and design BR-012 before making an end-to-end fidelity claim.",
+    "fixtures": "Metamodel example files still contain compatibilityLevel 1800 and legacy backingColumn fields. Tests use preview level 1000000 and current bindings, with those adaptations explicit in schema-coverage.md."
+  }
+}

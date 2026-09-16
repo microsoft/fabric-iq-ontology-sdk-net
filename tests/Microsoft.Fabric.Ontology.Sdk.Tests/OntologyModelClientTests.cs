@@ -2,6 +2,7 @@
 // Licensed under the MIT License.
 
 using System.Text.Json;
+using System.Text.Json.Nodes;
 using Azure;
 using Azure.Core;
 using Azure.Core.Pipeline;
@@ -14,6 +15,199 @@ public class OntologyModelClientTests
 {
     private static readonly Guid s_workspaceId = Guid.Parse("11111111-1111-1111-1111-111111111111");
     private static readonly Guid s_ontologyId = Guid.Parse("22222222-2222-2222-2222-222222222222");
+
+    [TestCase(false, false)]
+    [TestCase(true, false)]
+    [TestCase(false, true)]
+    [TestCase(true, true)]
+    public void Flat_Fabric_Error_Envelope_Preserves_Code_Message_RequestId_And_Response(bool async, bool update)
+    {
+        const string body = """
+            {"requestId":"request-123","errorCode":"EntityNotFound","message":"The ontology does not exist.","isRetriable":false}
+            """;
+        var response = new MockPipelineResponse(404, body).WithHeader("Content-Type", "application/json");
+        var transport = new MockPipelineTransport(response);
+        OntologyClient client = CreateClient(transport);
+        RequestFailedException? error;
+        if (async)
+        {
+            error = Assert.ThrowsAsync<RequestFailedException>(async () =>
+            {
+                if (update)
+                {
+                    await client.UpdateOntologyModelAsync(WaitUntil.Completed, s_workspaceId, s_ontologyId, new OntologyModel());
+                }
+                else
+                {
+                    await client.GetOntologyModelAsync(s_workspaceId, s_ontologyId);
+                }
+            });
+        }
+        else
+        {
+            error = Assert.Throws<RequestFailedException>(() =>
+            {
+                if (update)
+                {
+                    client.UpdateOntologyModel(WaitUntil.Completed, s_workspaceId, s_ontologyId, new OntologyModel());
+                }
+                else
+                {
+                    client.GetOntologyModel(s_workspaceId, s_ontologyId);
+                }
+            });
+        }
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(error!.Status, Is.EqualTo(404));
+            Assert.That(error.ErrorCode, Is.EqualTo("EntityNotFound"));
+            Assert.That(error.Message, Does.Contain("The ontology does not exist."));
+            Assert.That(error.Message, Does.Contain("request-123"));
+            Assert.That(error.GetRawResponse(), Is.SameAs(response));
+            Assert.That(response.Content.ToString(), Is.EqualTo(body));
+            Assert.That(transport.Requests, Has.Count.EqualTo(1));
+        });
+    }
+
+    [TestCase("""{"error":{"code":"StandardCode","message":"Standard error"}}""", "StandardCode")]
+    [TestCase("""{"errorCode":42,"message":"Malformed code"}""", null)]
+    [TestCase("""<html>Bad gateway</html>""", null)]
+    public void Other_Error_Envelopes_Retain_Azure_Fallback_Behavior(string body, string? code)
+    {
+        var response = new MockPipelineResponse(400, body).WithHeader("Content-Type", "application/json");
+        var transport = new MockPipelineTransport(response);
+        RequestFailedException? error = Assert.Throws<RequestFailedException>(() =>
+            CreateClient(transport).GetOntologyModel(s_workspaceId, s_ontologyId));
+        Assert.That(error!.Status, Is.EqualTo(400));
+        Assert.That(error.ErrorCode, Is.EqualTo(code));
+        Assert.That(error.GetRawResponse(), Is.SameAs(response));
+    }
+
+    [TestCase(false)]
+    [TestCase(true)]
+    public async Task Update_Prepares_A_Clone_And_Removes_Get_Shaped_Name_Projections(bool async)
+    {
+        const string responseJson = """
+            {"compatibilityLevel":1000000,"model":{
+            "entities":[{"name":"E","namespace":"default","displayName":"E","properties":[{"name":"P","namespace":"keep-property-extension"}]}],
+            "entityRelationships":[{"name":"R","Namespace":null,"DisplayName":42,"future":true}],
+            "rules":[{"name":"Rule","namespace":"default","displayName":"Rule"}],
+            "metrics":[{"type":"explicit","name":"ops#M","namespace":"ops","displayName":"M","future":null},
+            {"type":"futureMetric","NAMESPACE":"future","DISPLAYNAME":"future","payload":{"namespace":"keep"}}],
+            "futureCollection":[{"namespace":"keep","displayName":"keep"}]}}
+            """;
+        var transport = new MockPipelineTransport(
+            new MockPipelineResponse(200, responseJson),
+            new MockPipelineResponse(200, """{"model":{}}"""));
+        OntologyClient client = CreateClient(transport);
+        OntologyModel model = async
+            ? (await client.GetOntologyModelAsync(s_workspaceId, s_ontologyId)).Value
+            : client.GetOntologyModel(s_workspaceId, s_ontologyId).Value;
+        model.Description = "Unrelated edit";
+        string callerJson = OntologyModelSerializer.Serialize(model);
+        if (async)
+        {
+            await client.UpdateOntologyModelAsync(WaitUntil.Completed, s_workspaceId, s_ontologyId, model);
+        }
+        else
+        {
+            client.UpdateOntologyModel(WaitUntil.Completed, s_workspaceId, s_ontologyId, model);
+        }
+
+        JsonObject expected = (JsonObject)JsonNode.Parse(callerJson)!;
+        foreach (string collection in new[] { "entities", "entityRelationships", "rules", "metrics" })
+        {
+            foreach (JsonObject item in ((JsonArray)expected["model"]![collection]!).OfType<JsonObject>())
+            {
+                foreach (string key in item.Select(pair => pair.Key)
+                    .Where(key => key.Equals("namespace", StringComparison.OrdinalIgnoreCase)
+                        || key.Equals("displayName", StringComparison.OrdinalIgnoreCase)).ToArray())
+                {
+                    item.Remove(key);
+                }
+            }
+        }
+        Assert.That(transport.Requests[1].Content, Is.EqualTo(expected.ToJsonString()));
+        Assert.That(OntologyModelSerializer.Serialize(model), Is.EqualTo(callerJson));
+        Assert.That(model.Metrics[0].ToJsonObject().ContainsKey("namespace"), Is.True);
+    }
+
+    [TestCase(false)]
+    [TestCase(true)]
+    public void Update_Catches_Post_Add_Renames_Without_Rejecting_Reads_Or_Serialization(bool async)
+    {
+        OntologyModel model = OntologyModelSerializer.Deserialize(
+            """{"compatibilityLevel":1000000,"model":{"entities":[{"name":"A"},{"name":"B"}]}}""");
+        model.Entities[1].Name = "default#A";
+        string json = OntologyModelSerializer.Serialize(model);
+        Assert.That(OntologyModelSerializer.Deserialize(json).Entities, Has.Count.EqualTo(2));
+        var transport = new MockPipelineTransport();
+        OntologyClient client = CreateClient(transport);
+        if (async)
+        {
+            Assert.ThrowsAsync<InvalidOperationException>(async () =>
+                await client.UpdateOntologyModelAsync(WaitUntil.Completed, s_workspaceId, s_ontologyId, model));
+        }
+        else
+        {
+            Assert.Throws<InvalidOperationException>(() =>
+                client.UpdateOntologyModel(WaitUntil.Completed, s_workspaceId, s_ontologyId, model));
+        }
+        Assert.That(transport.Requests, Is.Empty);
+        Assert.That(OntologyModelSerializer.Serialize(model), Is.EqualTo(json));
+    }
+
+    [TestCase("""{"compatibilityLevel":1000000,"model":{"entities":[{}]}}""", typeof(InvalidOperationException))]
+    [TestCase("""{"compatibilityLevel":1000000,"model":{"entities":[{"name":null}]}}""", typeof(InvalidOperationException))]
+    [TestCase("""{"compatibilityLevel":1000000,"model":{"entities":[{"name":42}]}}""", typeof(InvalidOperationException))]
+    [TestCase("""{"compatibilityLevel":1000000,"model":{"entities":[{"name":"bad%"}]}}""", typeof(InvalidOperationException))]
+    [TestCase("""{"compatibilityLevel":1700,"model":{"entities":[{"name":"E"}]}}""", typeof(NotSupportedException))]
+    [TestCase("""{"model":{"entities":[{"name":"E"}]}}""", typeof(NotSupportedException))]
+    [TestCase("""{"compatibilityLevel":null,"model":{}}""", typeof(InvalidOperationException))]
+    [TestCase("""{"compatibilityLevel":"future","model":{}}""", typeof(InvalidOperationException))]
+    public void Update_Rejects_Only_Narrow_Invalid_State_Before_Transport_And_Leaves_Input_Alone(string json, Type exceptionType)
+    {
+        OntologyModel model = OntologyModelSerializer.Deserialize(json);
+        var transport = new MockPipelineTransport();
+        OntologyClient client = CreateClient(transport);
+        Assert.Throws(exceptionType, () =>
+            client.UpdateOntologyModel(WaitUntil.Completed, s_workspaceId, s_ontologyId, model));
+        Assert.That(transport.Requests, Is.Empty);
+        Assert.That(OntologyModelSerializer.Serialize(model), Is.EqualTo(json));
+    }
+
+    [Test]
+    public void Update_Does_Not_Run_Backend_Required_Field_Or_Polymorphic_Policy()
+    {
+        const string json = """
+            {"compatibilityLevel":1000000,"model":{
+            "entities":[{"name":"E","properties":[{}],"resourceLinks":[{"type":"FabricItem","item":{}}]}],
+            "rules":[{}],"annotations":[{}],"metrics":[{}],
+            "relationships":[{"type":"multiColumn","fromColumns":["A"],"toColumns":["B"]}]}}
+            """;
+        OntologyModel model = OntologyModelSerializer.Deserialize(json);
+        var transport = new MockPipelineTransport(new MockPipelineResponse(200, """{"model":{}}"""));
+        OntologyClient client = CreateClient(transport);
+        client.UpdateOntologyModel(WaitUntil.Completed, s_workspaceId, s_ontologyId, model);
+        Assert.That(transport.Requests.Single().Content, Is.EqualTo(JsonNode.Parse(json)!.ToJsonString()));
+    }
+
+    [TestCase("E", "default#E")]
+    [TestCase("E", "DEFAULT#e")]
+    [TestCase("ops#E", "OPS#e")]
+    public void Update_Detects_Canonical_CaseInsensitive_Entity_Duplicates(string first, string second)
+    {
+        var model = new OntologyModel
+        {
+            Entities = { new OntologyEntity { Name = first }, new OntologyEntity { Name = second } }
+        };
+        var transport = new MockPipelineTransport();
+        OntologyClient client = CreateClient(transport);
+        Assert.Throws<InvalidOperationException>(() =>
+            client.UpdateOntologyModel(WaitUntil.Completed, s_workspaceId, s_ontologyId, model));
+        Assert.That(transport.Requests, Is.Empty);
+    }
 
     [Test]
     public void Get_Uses_Exact_Canonical_Route_Without_Query()
@@ -245,6 +439,27 @@ public class OntologyModelClientTests
                 OntologyModelSerializer.Serialize(second.Value),
                 Does.Contain("\"id\":\"33333333-3333-3333-3333-333333333333\""));
         });
+    }
+
+    [TestCase(false)]
+    [TestCase(true)]
+    public async Task Created_Definition_Response_Completes_Without_Polling(bool async)
+    {
+        // Local OntologyDefinitionController.CreateOrReplaceOntologyAsync returns Created(...).
+        var transport = new MockPipelineTransport(new MockPipelineResponse(
+            201, """{"compatibilityLevel":1000000,"model":{"namespaces":[{"name":"default","lineageTag":"default"}]}}"""));
+        OntologyClient client = CreateClient(transport);
+        var input = new OntologyModel();
+        Operation<OntologyModel> operation = async
+            ? await client.UpdateOntologyModelAsync(WaitUntil.Completed, s_workspaceId, s_ontologyId, input)
+            : client.UpdateOntologyModel(WaitUntil.Completed, s_workspaceId, s_ontologyId, input);
+
+        Assert.That(operation.HasCompleted, Is.True);
+        Assert.That(operation.HasValue, Is.True);
+        Assert.That(operation.GetRawResponse().Status, Is.EqualTo(201));
+        Assert.That(operation.Value, Is.Not.SameAs(input));
+        Assert.That(operation.Value.Namespaces[0].LineageTag, Is.EqualTo("default"));
+        Assert.That(transport.Requests, Has.Count.EqualTo(1));
     }
 
     [Test]

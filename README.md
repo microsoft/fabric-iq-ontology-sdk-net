@@ -12,6 +12,11 @@ Use the Microsoft Fabric REST API or `Microsoft.Fabric.Api` to create, list, or 
 > [!IMPORTANT]
 > The definition transport currently targets the workload's `__private/definition` preview route. Do not treat this package as a public definition API release until the matching Fabric Public API contract is approved.
 
+The authoritative local backend checkout implements internal `/v4/.../definition`,
+not that public adapter. See the [local controller-to-storage trace](docs/local-backend-contract.md)
+for the route gap and actual REST capabilities. The SDK is not redirected to
+internal V4 routes.
+
 ## Install
 
 ```dotnetcli
@@ -21,6 +26,8 @@ dotnet add package Azure.Identity
 
 The SDK targets .NET Standard 2.0 and accepts any `Azure.Core.TokenCredential`.
 The second package supplies `DefaultAzureCredential` for the example below.
+Pass the Fabric API base endpoint without the API-version segment, for example
+`https://api.fabric.microsoft.com`, not `https://api.fabric.microsoft.com/v1`.
 
 ```csharp
 using Azure.Identity;
@@ -56,7 +63,11 @@ Operation<OntologyModel> update = await client.UpdateOntologyModelAsync(
 OntologyModel committed = update.Value;
 ```
 
-The update replaces the whole document. Use the returned canonical model for the next edit because the service may assign IDs, lineage tags, or other canonical values.
+The update replaces the whole document. Use the returned server document for the
+next edit because the service may assign lineage tags or normalize values. The
+SDK does not apply canonicalization, and a successful response alone does not
+prove that completion or minimization ran. Synchronous `200` and `201` responses
+complete immediately; the existing `202` operation contract remains supported.
 
 Use `expand=true` when projected concepts must be materialized:
 
@@ -71,15 +82,36 @@ Response<OntologyModel> expanded = await client.GetOntologyModelAsync(
 
 The model is backed by the original JSON tree. Editing a known property changes its original JSON object, so unrelated unknown properties and unknown collection entries survive serialization. Service-defined string values remain open rather than closed C# enums.
 
-The SDK accepts documents with no `compatibilityLevel` and classic semantic-model levels at or above `OntologyModelSerializer.MinimumSupportedCompatibilityLevel`, currently `1700`. TMSL++ ontology constructs require `OntologyModelSerializer.OntologyPreviewCompatibilityLevel`, currently `1000000`. New models use the preview level. A deserialized document also moves to the preview level when you add ontology entities or entity relationships. The SDK rejects older integer levels with `NotSupportedException` and a present non-integer level with `JsonException`.
+General parsing and serialization preserve incoming `compatibilityLevel` values,
+including absent, older, malformed, or future values. New models use preview level
+`1000000`. Adding entities, entity relationships, namespaces, reusable properties,
+rules, metrics, or multi-column relationships upgrades the model to that level.
+Compatibility is checked before an outgoing update, not while reading or saving
+an offline document.
 
-The SDK does not depend on or package TOM, TMDL, Microsoft.AnalysisServices, or the Analysis Services runtime. Fabric owns projection, completion, minimization, opinionated linting, authoritative semantic validation, and canonical persistence. The SDK checks the JSON root, compatibility level, and required unique entity names while parsing.
+The SDK does not depend on or package TOM, TMDL, Microsoft.AnalysisServices, or the
+Analysis Services runtime. Fabric owns backend authoring validation, references,
+feature flights, projection, completion, minimization, and canonical persistence.
+Known entity objects remain visible even when their names are absent or malformed.
+Typed getters return nullable/default values instead of throwing on incomplete
+service names. Unknown variants remain visible through explicit unknown wrappers.
+
+`UpdateOntologyModel` prepares a separate request clone. It checks only outgoing
+compatibility and required/unique canonical entity names, then removes server-derived
+`namespace`/`displayName` projections on entities, entity relationships, rules, and
+metrics. The caller's model is never changed by this preparation. Ordinary
+serialization remains lossless and does not sanitize those fields.
 
 The current contract does not expose ETags or `If-Match`. The SDK does not automatically retry a whole-document POST, but two independent readers can still overwrite each other's changes.
 
 Azure.Core diagnostics do not log request or response bodies by default. If you set
 `OntologyClientOptions.Diagnostics.IsLoggingContentEnabled` to `true`, definition JSON can appear
 in diagnostic logs. Enable content logging only when the log destination is approved for ontology data.
+
+Service failures use `RequestFailedException`. The SDK recognizes Fabric's flat
+`errorCode`/`message` envelope as well as standard Azure errors, preserving the
+HTTP status, service code, request ID, and original response. Unknown or non-JSON
+errors keep Azure.Core's fallback behavior.
 
 ## Offline serialization
 
@@ -94,6 +126,12 @@ string updatedJson = OntologyModelSerializer.Serialize(model);
 Normal serialization preserves the source document's property and array order. `SerializeNormalized` is an explicit JSON normalization helper that sorts object properties ordinally while preserving arrays and values; it is not the service's canonical TMSL++ form. `OntologyModel.JsonStructurallyEquals` compares that normalized JSON and treats array order, number representation, explicit nulls, and unknown content as significant. True TMSL++ semantic equality remains blocked on approved schema and canonicalization rules. `DeepClone` copies the complete document, including lineage tags and unknown content.
 
 Use `OntologyQualifiedName` for entity, entity-property, and entity-relationship names and typed references. It keeps namespace and display name separate while encoding only `#` and `%` in the wire `name`. New `OntologyEntity` and `OntologyEntityProperty` instances mint one stable offline lineage tag as required by the SDK model contract. Fabric still owns lineage completion, normalization, and canonical persistence. New relationships do not mint a tag.
+
+Collections adopt unowned objects and copy already owned ones. Reading an absent
+collection does not create it; clearing an absent collection is a no-op. Clearing
+an existing collection retains opaque entries. Text APIs also read TMSL string-line arrays and retain
+that representation when edited. `ToJsonObject()` returns an independent inspection
+snapshot. Neither snapshots nor the general serializer validate the backend contract.
 
 `Namespace` and `DisplayName` are server-derived projections. Setting `QualifiedName` writes only the composite `name` accepted by the service. Property column bindings use `backingConfiguration.type` and `backingConfiguration.valueColumn`; relationship bindings use `backingConfiguration.type` and `backingConfiguration.relationship`:
 
@@ -116,9 +154,127 @@ var relationship = new OntologyEntityRelationship
 };
 ```
 
+## Author namespaces, reuse, inheritance, and rules
+
+These operations need no Fabric connection:
+
+```csharp
+var definition = new OntologyModel();
+definition.Namespaces.Add(OntologyNamespace.CreateDefault());
+definition.Namespaces.Add(new OntologyNamespace { Name = "urn:operations" });
+definition.ReusableProperties.Add(new OntologyReusableProperty
+{
+    Name = "Owner",
+    Description = "The team responsible for this asset"
+});
+
+definition.Entities.Add(new OntologyEntity
+{
+    Name = "Asset",
+    Properties =
+    {
+        new OntologyEntityProperty
+        {
+            Name = "Owner",
+            DataType = "string",
+            ReusableProperty = "Owner"
+        }
+    }
+});
+
+var pump = new OntologyEntity
+{
+    QualifiedName = new OntologyQualifiedName("urn:operations", "Pump"),
+    BaseEntityType = "Asset",
+    Description = "An industrial pump",
+    OverriddenMetadataFields = { "description" }
+};
+definition.Entities.Add(pump);
+definition.Rules.Add(new OntologyRule
+{
+    Name = "OwnerRequired",
+    Statement = "Every pump must have a responsible team.",
+    ReferencedEntities =
+    {
+        new OntologyRuleEntityReference
+        {
+            EntityQualifiedName = pump.QualifiedName,
+            PropertyScope = "specific",
+            Properties = { "Owner" }
+        }
+    }
+});
+
+string json = OntologyModelSerializer.Serialize(definition);
+```
+
+Use `RevertMetadataOverride("description")` on an entity or property to remove a
+local value and its override marker. Inheritance resolution remains service-owned;
+this does not promise that the current REST read materializes an effective view.
+The SDK does not copy inherited objects or cascade renames.
+`OverrideDescription`, `OverrideAnnotations`, and `OverrideSynonyms` set a value
+and its marker together. Passing an empty sequence to the latter two explicitly
+overrides an inherited collection with `[]`.
+
+## Bind values and attach resources
+
+`OntologyTimeSeriesPropertyBackingConfiguration` exposes `OrderingColumn` and
+the direct `ValueColumn` supported by current REST. Its recursive
+`ValueBackingConfiguration` is a newer engine-only form.
+`OntologyStructPropertyBackingConfiguration` binds named fields. Their logical
+counterparts are `OntologyStructDataType` and `OntologyTimeSeriesDataType`, with
+`OntologyPrimitiveDataType` and `OntologyAnyDataType` for nested values.
+These recursive APIs support offline engine documents; the authoritative local
+REST DTOs do not support `complexDataType`, `type: "struct"`, or recursive bindings.
+
+Tables expose data columns, measures, annotations, and typed M/entity partition
+sources. `OntologyNamedExpression` supplies shared M expressions.
+`OntologyMultiColumnRelationship` authors positional composite joins.
+
+Resource links have a nested, typed item reference:
+
+```csharp
+pump.ResourceLinks.Add(new OntologyFabricItemResourceLink
+{
+    Description = "Operations dashboard",
+    Item = new OntologyFabricItemVariableReference
+    {
+        VariableReference = "$(/**/OperationsVariables/Dashboard)"
+    }
+});
+```
+
+For direct references, use `OntologyFabricItemDirectReference` with workspace and
+item GUIDs. No Fabric API package is required to construct a link.
+
+Metrics use `OntologyExplicitMetric` and `OntologyEnrichmentMetric`. For the
+current definition API, an enrichment has `BackingMeasure = new
+OntologyMeasureReference { Table = "...", Measure = "..." }` and no name.
+The current metamodel specification uses `OntologyMeasureReference.Name` plus
+an optional metric `BackingTable`; the SDK types both shapes without converting
+between them.
+Projected metrics are editable in the current REST contract, including their
+synonym enrichment. Keep materialized fields and backing references consistent
+with the source table measure; Fabric validates that agreement.
+The engine and backend currently
+disagree about metric identity and explicit DAX; see the
+[documented contract conflicts](docs/schema-coverage.md#source-conflicts-requiring-schema-owner-reconciliation).
+
+The [complete authoring example](tests/Microsoft.Fabric.Ontology.Sdk.Tests/CompleteOntologyFactory.cs)
+has separate ungated-REST and engine-superset profiles, both using public APIs
+without accessing `JsonObject`. Tests check the REST DTO-member inventory and
+compare the engine profile with a complete contract fixture. The ungated REST
+profile excludes inheritance, custom rule namespaces, reusable-property
+annotations/synonyms, recursive types, and dynamic format definitions on table
+measures.
+
+The production package explicitly references `Azure.Core` and `System.Text.Json`;
+the latter's JSON types are part of the public API.
+
 See [samples](samples/README.md) for model updates, expanded reads, and error handling.
-See [TMSL++ schema coverage](docs/schema-coverage.md) for typed concepts,
-lossless passthrough behavior, and intentional deferrals.
+See [TMSL++ schema coverage](docs/schema-coverage.md) and its checked JSON inventory
+for every typed member, lossless behavior, evidence-backed exclusions, and
+unresolved schema-owner decisions.
 
 ## Contributing
 

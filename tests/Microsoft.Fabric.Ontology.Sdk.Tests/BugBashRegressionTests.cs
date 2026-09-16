@@ -51,15 +51,14 @@ public class BugBashRegressionTests
 
     [TestCase(1700)]
     [TestCase(1800)]
-    public void Deserializing_Numbered_Compatibility_With_Entities_Is_Rejected(int compatibilityLevel)
+    public void Incoming_Numbered_Compatibility_With_Entities_Is_Preserved(int compatibilityLevel)
     {
         string json =
             $"{{\"compatibilityLevel\":{compatibilityLevel},\"model\":{{\"entities\":[{{\"name\":\"Order\"}}]}}}}";
 
-        NotSupportedException? error = Assert.Throws<NotSupportedException>(() =>
-            OntologyModelSerializer.Deserialize(json));
-
-        Assert.That(error!.Message, Does.Contain("1000000"));
+        OntologyModel model = OntologyModelSerializer.Deserialize(json);
+        Assert.That(model.CompatibilityLevel, Is.EqualTo(compatibilityLevel));
+        Assert.That(OntologyModelSerializer.Serialize(model), Is.EqualTo(json));
     }
 
     [Test]
@@ -203,19 +202,20 @@ public class BugBashRegressionTests
     }
 
     [Test]
-    public void Adding_A_Duplicate_Entity_Name_Fails_At_The_Collection_Boundary()
+    public void Duplicate_Entity_Names_Are_Checked_Only_When_Preparing_An_Update()
     {
         var model = new OntologyModel();
         model.Entities.Add(new OntologyEntity { Name = "Order" });
 
-        ArgumentException? error = Assert.Throws<ArgumentException>(() =>
-            model.Entities.Add(new OntologyEntity { Name = "Order" }));
-
+        model.Entities.Add(new OntologyEntity { Name = "Order" });
+        Assert.That(model.Entities, Has.Count.EqualTo(2));
+        Assert.DoesNotThrow(() => OntologyModelSerializer.Serialize(model));
+        InvalidOperationException? error = Assert.Throws<InvalidOperationException>(() => OntologyUpdateRequest.Prepare(model));
         Assert.That(error!.Message, Does.Contain("Order"));
     }
 
     [Test]
-    public void Entity_Collection_Rejects_Missing_And_Canonical_Duplicates_On_All_Writes()
+    public void Entity_Collection_Exposes_Incomplete_And_Duplicate_Editing_States()
     {
         var model = new OntologyModel();
         var order = new OntologyEntity { Name = "Order" };
@@ -223,20 +223,16 @@ public class BugBashRegressionTests
         model.Entities.Add(order);
         model.Entities.Add(customer);
 
-        Assert.Multiple(() =>
-        {
-            Assert.Throws<ArgumentException>(() => model.Entities.Add(new OntologyEntity()));
-            Assert.Throws<ArgumentException>(() =>
-                model.Entities.Insert(0, new OntologyEntity { Name = "default#Order" }));
-            Assert.Throws<ArgumentException>(() =>
-                model.Entities[1] = new OntologyEntity { Name = "Order" });
-            Assert.That(model.Entities[0].Name, Is.EqualTo("Order"));
-            Assert.That(model.Entities[1].Name, Is.EqualTo("Customer"));
-        });
+        model.Entities.Add(new OntologyEntity());
+        model.Entities.Insert(0, new OntologyEntity { Name = "default#Order" });
+        model.Entities[1] = new OntologyEntity { Name = "Order" };
+        Assert.That(model.Entities, Has.Count.EqualTo(4));
+        Assert.That(model.Entities[3].Name, Is.Null);
+        Assert.DoesNotThrow(() => OntologyModelSerializer.Serialize(model));
     }
 
     [Test]
-    public void Serialization_Rejects_PostAttach_Duplicate_And_Missing_Entity_Names()
+    public void Update_Preparation_Rejects_PostAttach_Duplicate_And_Missing_Entity_Names()
     {
         var duplicateModel = new OntologyModel();
         duplicateModel.Entities.Add(new OntologyEntity { Name = "Order" });
@@ -249,10 +245,10 @@ public class BugBashRegressionTests
         missingNameModel.Entities.Add(cleared);
         cleared.Name = null;
 
-        InvalidOperationException? duplicate = Assert.Throws<InvalidOperationException>(() =>
-            OntologyModelSerializer.Serialize(duplicateModel));
-        InvalidOperationException? missing = Assert.Throws<InvalidOperationException>(() =>
-            OntologyModelSerializer.SerializeToJsonObject(missingNameModel));
+        Assert.DoesNotThrow(() => OntologyModelSerializer.Serialize(duplicateModel));
+        Assert.DoesNotThrow(() => OntologyModelSerializer.SerializeToJsonObject(missingNameModel));
+        InvalidOperationException? duplicate = Assert.Throws<InvalidOperationException>(() => OntologyUpdateRequest.Prepare(duplicateModel));
+        InvalidOperationException? missing = Assert.Throws<InvalidOperationException>(() => OntologyUpdateRequest.Prepare(missingNameModel));
 
         Assert.Multiple(() =>
         {
@@ -262,14 +258,14 @@ public class BugBashRegressionTests
     }
 
     [Test]
-    public void Serialization_Rejects_Downgraded_Compatibility_With_Ontology_Content()
+    public void Update_Preparation_Rejects_Downgraded_Compatibility_With_Ontology_Content()
     {
         var model = new OntologyModel();
         model.Entities.Add(new OntologyEntity { Name = "Order" });
         model.CompatibilityLevel = 1700;
 
         NotSupportedException? error = Assert.Throws<NotSupportedException>(() =>
-            OntologyModelSerializer.Serialize(model));
+            OntologyUpdateRequest.Prepare(model));
 
         Assert.That(error!.Message, Does.Contain("1000000"));
     }
@@ -302,59 +298,58 @@ public class BugBashRegressionTests
     }
 
     [Test]
-    public void Entity_Collections_Reject_Malformed_Qualified_Names()
+    public void Malformed_Entity_Names_Remain_Visible_Until_Update()
     {
         var model = new OntologyModel();
 
-        ArgumentException? error = Assert.Throws<ArgumentException>(() =>
-            model.Entities.Add(new OntologyEntity { Name = "bad%name" }));
-
-        Assert.That(error!.Message, Does.Contain("canonical ontology qualified name"));
+        model.Entities.Add(new OntologyEntity { Name = "bad%name" });
+        Assert.That(model.Entities[0].Name, Is.EqualTo("bad%name"));
+        Assert.That(model.Entities[0].QualifiedName, Is.Null);
+        Assert.Throws<InvalidOperationException>(() => OntologyUpdateRequest.Prepare(model));
     }
 
     [Test]
-    public void Deserialization_Rejects_Compatibility_Levels_Outside_Int32()
+    public void Incoming_Compatibility_Outside_Int32_Is_Preserved()
     {
-        JsonException? error = Assert.Throws<JsonException>(() =>
-            OntologyModelSerializer.Deserialize("""{"compatibilityLevel":2147483648}"""));
-
-        Assert.That(error!.Message, Does.Contain("integer"));
+        const string json = """{"compatibilityLevel":2147483648}""";
+        OntologyModel model = OntologyModelSerializer.Deserialize(json);
+        Assert.That(model.CompatibilityLevel, Is.Null);
+        Assert.That(OntologyModelSerializer.Serialize(model), Is.EqualTo(json));
     }
 
     [Test]
-    public void Deserializing_Duplicate_Entity_Names_Fails_At_The_Parse_Boundary()
+    public void Incoming_Duplicate_Entity_Names_Are_Visible_And_Lossless()
     {
         const string json =
             """{"compatibilityLevel":1000000,"model":{"entities":[{"name":"Order"},{"name":"Order"}]}}""";
 
-        JsonException? error = Assert.Throws<JsonException>(() =>
-            OntologyModelSerializer.Deserialize(json));
-
-        Assert.That(error!.Message, Does.Contain("Order"));
+        OntologyModel model = OntologyModelSerializer.Deserialize(json);
+        Assert.That(model.Entities, Has.Count.EqualTo(2));
+        Assert.That(OntologyModelSerializer.Serialize(model), Is.EqualTo(json));
     }
 
     [Test]
-    public void Deserializing_Canonical_Duplicate_Entity_Names_Fails_At_The_Parse_Boundary()
+    public void Incoming_Canonical_Duplicate_Names_Are_Not_Rewritten()
     {
         const string json =
             """{"compatibilityLevel":1000000,"model":{"entities":[{"name":"Order"},{"name":"default#Order"}]}}""";
 
-        JsonException? error = Assert.Throws<JsonException>(() =>
-            OntologyModelSerializer.Deserialize(json));
-
-        Assert.That(error!.Message, Does.Contain("default#Order"));
+        OntologyModel model = OntologyModelSerializer.Deserialize(json);
+        Assert.That(model.Entities[1].Name, Is.EqualTo("default#Order"));
+        Assert.That(OntologyModelSerializer.Serialize(model), Is.EqualTo(json));
     }
 
     [Test]
-    public void Deserializing_An_Entity_Without_A_Name_Fails_At_The_Parse_Boundary()
+    public void Bug_2291459_Entity_Without_A_Name_Is_Visible_Not_Rejected()
     {
         const string json =
             """{"compatibilityLevel":1000000,"model":{"entities":[{"backingTable":"X","displayName":"Ghost"}]}}""";
 
-        JsonException? error = Assert.Throws<JsonException>(() =>
-            OntologyModelSerializer.Deserialize(json));
-
-        Assert.That(error!.Message, Does.Contain("name").IgnoreCase);
+        OntologyModel model = OntologyModelSerializer.Deserialize(json);
+        Assert.That(model.Entities, Has.Count.EqualTo(1));
+        Assert.That(model.Entities[0].Name, Is.Null);
+        Assert.That(model.Entities[0].DisplayName, Is.EqualTo("Ghost"));
+        Assert.That(OntologyModelSerializer.Serialize(model), Is.EqualTo(json));
     }
 
     [Test]

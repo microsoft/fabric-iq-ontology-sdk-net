@@ -1,7 +1,6 @@
 // Copyright (c) Microsoft Corporation. All rights reserved.
 // Licensed under the MIT License.
 
-using System.Text.Json;
 using System.Text.Json.Nodes;
 
 namespace Microsoft.Fabric.Ontology.Sdk.Models;
@@ -9,7 +8,7 @@ namespace Microsoft.Fabric.Ontology.Sdk.Models;
 /// <summary>
 /// Represents an editable ontology definition backed by its authoritative TMSL++ JSON document.
 /// </summary>
-public class OntologyModel : JsonNodeBackedModel
+public partial class OntologyModel : JsonNodeBackedModel
 {
     private JsonObject _root;
 
@@ -47,12 +46,13 @@ public class OntologyModel : JsonNodeBackedModel
     /// </summary>
     public virtual string? Description
     {
-        get => GetRootString(JsonPropertyNames.Description);
-        set => _root[JsonPropertyNames.Description] = value is null ? null : JsonValue.Create(value);
+        get => GetText(JsonPropertyNames.Description);
+        set => SetText(JsonPropertyNames.Description, value);
     }
 
     /// <summary>
-    /// Gets or sets the TMSL++ compatibility level.
+    /// Gets or sets the TMSL++ compatibility level. Incoming non-integer values read as null but
+    /// remain in the owned JSON until edited. Outgoing updates, not general serialization, check compatibility.
     /// </summary>
     public virtual int? CompatibilityLevel
     {
@@ -65,14 +65,6 @@ public class OntologyModel : JsonNodeBackedModel
                 return;
             }
 
-            if (value.Value < OntologyModelSerializer.MinimumSupportedCompatibilityLevel)
-            {
-                throw new NotSupportedException(
-                    $"Compatibility level {value.Value} is not supported. "
-                    + $"The minimum supported compatibility level is "
-                    + $"{OntologyModelSerializer.MinimumSupportedCompatibilityLevel}.");
-            }
-
             _root[JsonPropertyNames.CompatibilityLevel] = JsonValue.Create(value.Value);
         }
     }
@@ -80,24 +72,52 @@ public class OntologyModel : JsonNodeBackedModel
     /// <summary>
     /// Gets the backing tables.
     /// </summary>
-    public virtual IList<OntologyTable> Tables => CreateObjectList(JsonPropertyNames.Tables, node => new OntologyTable(node));
+    public virtual IList<OntologyTable> Tables => CreateModelList(JsonPropertyNames.Tables, node => new OntologyTable(node));
 
     /// <summary>
     /// Gets the table relationships.
     /// </summary>
     public virtual IList<OntologyTableRelationship> Relationships =>
-        CreateObjectList(JsonPropertyNames.Relationships, node => new OntologyTableRelationship(node));
+        CreateModelList(JsonPropertyNames.Relationships, OntologyTableRelationship.Create);
 
     /// <summary>
-    /// Gets the ontology entities.
+    /// Gets every entity JSON object, including objects with absent or malformed names.
+    /// Names are nullable while editing; required and unique canonical names are checked only before update.
     /// </summary>
-    public virtual IList<OntologyEntity> Entities => CreateObjectList(JsonPropertyNames.Entities, node => new OntologyEntity(node));
+    public virtual IList<OntologyEntity> Entities => CreateModelList(JsonPropertyNames.Entities, node => new OntologyEntity(node));
 
     /// <summary>
     /// Gets the ontology entity relationships.
     /// </summary>
     public virtual IList<OntologyEntityRelationship> EntityRelationships =>
-        CreateObjectList(JsonPropertyNames.EntityRelationships, node => new OntologyEntityRelationship(node));
+        CreateModelList(JsonPropertyNames.EntityRelationships, node => new OntologyEntityRelationship(node));
+
+    /// <summary>Gets namespace declarations. Reading an absent collection does not create JSON.</summary>
+    public virtual IList<OntologyNamespace> Namespaces =>
+        CreateModelList(JsonPropertyNames.Namespaces, node => new OntologyNamespace(node));
+
+    /// <summary>Gets global reusable-property metadata declarations.</summary>
+    public virtual IList<OntologyReusableProperty> ReusableProperties =>
+        CreateModelList(JsonPropertyNames.ReusableProperties, node => new OntologyReusableProperty(node));
+
+    /// <summary>Gets natural-language business rules and their concept references.</summary>
+    public virtual IList<OntologyRule> Rules =>
+        CreateModelList(JsonPropertyNames.Rules, node => new OntologyRule(node));
+
+    /// <summary>
+    /// Gets all metric variants, including nameless enrichments and unknown variants.
+    /// Projected metrics are editable in the current REST contract; Fabric checks their agreement
+    /// with the source measure. No automatic projection or reference rewriting occurs.
+    /// </summary>
+    public virtual IList<OntologyMetric> Metrics => CreateModelList(JsonPropertyNames.Metrics, OntologyMetric.Create);
+
+    /// <summary>Gets shared named expressions used by table partition sources.</summary>
+    public virtual IList<OntologyNamedExpression> Expressions =>
+        CreateModelList(JsonPropertyNames.Expressions, node => new OntologyNamedExpression(node));
+
+    /// <summary>Gets annotations on the model body, not the document envelope.</summary>
+    public virtual IList<OntologyAnnotation> Annotations =>
+        CreateModelList(JsonPropertyNames.Annotations, node => new OntologyAnnotation(node));
 
     /// <summary>
     /// Adds a backing table.
@@ -119,9 +139,6 @@ public class OntologyModel : JsonNodeBackedModel
     /// </summary>
     /// <param name="entity">The entity to add.</param>
     /// <exception cref="ArgumentNullException"><paramref name="entity"/> is <see langword="null"/>.</exception>
-    /// <exception cref="ArgumentException">
-    /// The entity has no valid name or another entity has the same canonical qualified name.
-    /// </exception>
     public void AddEntity(OntologyEntity entity) =>
         Entities.Add(entity ?? throw new ArgumentNullException(nameof(entity)));
 
@@ -165,9 +182,10 @@ public class OntologyModel : JsonNodeBackedModel
     internal void Refresh(JsonObject root)
     {
         _root = root;
+        ReplaceNode(root);
     }
 
-    private JsonNodeList<T> CreateObjectList<T>(string propertyName, Func<JsonObject, T> factory)
+    private JsonNodeList<T> CreateModelList<T>(string propertyName, Func<JsonObject, T> factory)
         where T : JsonNodeBackedModel
     {
         return new JsonNodeList<T>(
@@ -175,28 +193,41 @@ public class OntologyModel : JsonNodeBackedModel
             () =>
             {
                 JsonObject model = GetModelObject(_root, create: true)!;
-                if (propertyName == JsonPropertyNames.Entities
-                    || propertyName == JsonPropertyNames.EntityRelationships)
-                {
-                    EnsureOntologyCompatibilityLevel();
-                }
-
                 if (model[propertyName] is JsonArray array)
                 {
                     return array;
+                }
+
+                if (model[propertyName] is not null)
+                {
+                    throw new InvalidOperationException($"'{propertyName}' must be an array before it can be edited.");
                 }
 
                 array = new JsonArray();
                 model[propertyName] = array;
                 return array;
             },
-            HasProjectableName,
+            node => node is JsonObject,
             node => factory((JsonObject)node),
             value => value.Node,
-            validateWrite: propertyName == JsonPropertyNames.Entities
-                ? OntologyEntityNameValidator.ValidateCollectionWrite
-                : null);
+            onItemAdded: value =>
+            {
+                if (IsOntologyCollection(propertyName)
+                    || propertyName == JsonPropertyNames.Relationships
+                        && Discriminator.Read(value.Node, JsonPropertyNames.Type) == "multiColumn")
+                {
+                    EnsureOntologyCompatibilityLevel();
+                }
+            });
     }
+
+    internal static bool IsOntologyCollection(string propertyName) =>
+        propertyName == JsonPropertyNames.Entities
+        || propertyName == JsonPropertyNames.EntityRelationships
+        || propertyName == JsonPropertyNames.Namespaces
+        || propertyName == JsonPropertyNames.ReusableProperties
+        || propertyName == JsonPropertyNames.Rules
+        || propertyName == JsonPropertyNames.Metrics;
 
     private void EnsureOntologyCompatibilityLevel()
     {
@@ -235,107 +266,13 @@ public class OntologyModel : JsonNodeBackedModel
             return null;
         }
 
+        if (root[JsonPropertyNames.Model] is not null)
+        {
+            throw new InvalidOperationException("The model must be a JSON object before a collection can be edited.");
+        }
+
         model = new JsonObject();
         root[JsonPropertyNames.Model] = model;
         return model;
-    }
-}
-
-internal static class OntologyEntityNameValidator
-{
-    internal static void ValidateDeserializedModel(JsonObject root)
-    {
-        ValidateModel(root, message => new JsonException(message));
-    }
-
-    internal static void ValidateSerializedModel(JsonObject root)
-    {
-        ValidateModel(root, message => new InvalidOperationException(message));
-    }
-
-    internal static void ValidateCollectionWrite(
-        JsonArray entities,
-        JsonNode candidate,
-        int? replacedRawIndex)
-    {
-        Func<string, Exception> createException =
-            message => new ArgumentException(message);
-        string name = GetRequiredName(
-            candidate,
-            createException);
-        string identity = GetIdentity(name, createException);
-
-        for (int index = 0; index < entities.Count; index++)
-        {
-            if (index == replacedRawIndex || entities[index] is not JsonObject entity)
-            {
-                continue;
-            }
-
-            string existingName = GetRequiredName(
-                entity,
-                createException);
-            if (string.Equals(
-                identity,
-                GetIdentity(existingName, createException),
-                StringComparison.Ordinal))
-            {
-                throw new ArgumentException($"An entity named '{name}' already exists.");
-            }
-        }
-    }
-
-    private static void ValidateModel(
-        JsonObject root,
-        Func<string, Exception> createException)
-    {
-        if (root[JsonPropertyNames.Model] is not JsonObject model
-            || model[JsonPropertyNames.Entities] is not JsonArray entities)
-        {
-            return;
-        }
-
-        var names = new HashSet<string>(StringComparer.Ordinal);
-        foreach (JsonNode? node in entities)
-        {
-            if (node is not JsonObject)
-            {
-                continue;
-            }
-
-            string name = GetRequiredName(node, createException);
-            if (!names.Add(GetIdentity(name, createException)))
-            {
-                throw createException($"The ontology contains duplicate entity name '{name}'.");
-            }
-        }
-    }
-
-    private static string GetRequiredName(
-        JsonNode node,
-        Func<string, Exception> createException)
-    {
-        if (node is not JsonObject entity
-            || entity[JsonPropertyNames.Name] is not JsonValue value
-            || !value.TryGetValue(out string? name)
-            || string.IsNullOrEmpty(name))
-        {
-            throw createException("An ontology entity must have a non-empty string name.");
-        }
-
-        return name;
-    }
-
-    private static string GetIdentity(
-        string name,
-        Func<string, Exception> createException)
-    {
-        if (!OntologyQualifiedName.TryParse(name, out OntologyQualifiedName qualifiedName))
-        {
-            throw createException(
-                $"Entity name '{name}' is not a canonical ontology qualified name.");
-        }
-
-        return qualifiedName.ToString();
     }
 }

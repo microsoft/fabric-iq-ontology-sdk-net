@@ -20,7 +20,7 @@ public class OntologyModelSerializerTests
             "futureModel": 7,
             "tables": [
               "unknown-table-entry",
-              { "name": { "unexpected": true }, "lineageTag": "unknown-object" },
+              [{ "name": { "unexpected": true }, "lineageTag": "unknown-object" }],
               {
                 "name": "Sensors",
                 "lineageTag": "table-lineage",
@@ -46,7 +46,7 @@ public class OntologyModelSerializerTests
                 "lineageTag": "entity-lineage",
                 "properties": [
                   { "name": "Temperature", "dataType": "double", "backingConfiguration": { "type": "default", "valueColumn": { "table": "Sensors", "column": "Temperature", "futureReference": 1 }, "futurePropertyBacking": true }, "lineageTag": "property-lineage" },
-                  { "name": 9, "futurePropertyVariant": true }
+                  [{ "name": 9, "futurePropertyVariant": true }]
                 ]
               }
             ],
@@ -83,17 +83,13 @@ public class OntologyModelSerializerTests
     }
 
     [Test]
-    public void Reading_Unexpected_Model_And_Collection_Shapes_Does_Not_Replace_Them()
+    public void Unexpected_Collection_Shapes_Remain_Lossless_When_Read()
     {
         const string original = """{"model":{"tables":{"unexpected":true},"entities":null}}""";
         OntologyModel model = OntologyModelSerializer.Deserialize(original);
-
-        Assert.Multiple(() =>
-        {
-            Assert.That(model.Tables, Is.Empty);
-            Assert.That(model.Entities, Is.Empty);
-            Assert.That(OntologyModelSerializer.Serialize(model), Is.EqualTo(original));
-        });
+        Assert.That(model.Tables, Is.Empty);
+        Assert.That(model.Entities, Is.Empty);
+        Assert.That(OntologyModelSerializer.Serialize(model), Is.EqualTo(original));
     }
 
     [Test]
@@ -152,10 +148,10 @@ public class OntologyModelSerializerTests
         {
             Assert.That(tables, Has.Count.EqualTo(3));
             Assert.That(tables[0]!.GetValue<string>(), Is.EqualTo("unknown-table-entry"));
-            Assert.That(tables[1]!["name"], Is.InstanceOf<JsonObject>());
+            Assert.That(tables[1]![0]!["name"], Is.InstanceOf<JsonObject>());
             Assert.That(tables[2]!["name"]!.GetValue<string>(), Is.EqualTo("Sites"));
             Assert.That(properties, Has.Count.EqualTo(1));
-            Assert.That(properties[0]!["futurePropertyVariant"]!.GetValue<bool>(), Is.True);
+            Assert.That(properties[0]![0]!["futurePropertyVariant"]!.GetValue<bool>(), Is.True);
         });
     }
 
@@ -168,7 +164,7 @@ public class OntologyModelSerializerTests
                 "tables": [
                   "before",
                   { "name": "A" },
-                  { "name": { "future": true }, "unknown": 1 },
+                  [{ "name": { "future": true }, "unknown": 1 }],
                   { "name": "B" },
                   42
                 ]
@@ -187,7 +183,7 @@ public class OntologyModelSerializerTests
             Assert.That(tables[0]!.GetValue<string>(), Is.EqualTo("before"));
             Assert.That(tables[1]!["name"]!.GetValue<string>(), Is.EqualTo("B"));
             Assert.That(tables[2]!["name"]!.GetValue<string>(), Is.EqualTo("A"));
-            Assert.That(tables[3]!["unknown"]!.GetValue<int>(), Is.EqualTo(1));
+            Assert.That(tables[3]![0]!["unknown"]!.GetValue<int>(), Is.EqualTo(1));
             Assert.That(tables[4]!["name"]!.GetValue<string>(), Is.EqualTo("B"));
             Assert.That(tables[5]!.GetValue<int>(), Is.EqualTo(42));
         });
@@ -349,12 +345,12 @@ public class OntologyModelSerializerTests
     }
 
     [Test]
-    public void Object_Without_String_Name_Remains_Opaque()
+    public void Object_Without_String_Name_Remains_Visible_And_Lossless()
     {
         const string json = """{"model":{"tables":[{"futureVariant":true}]}}""";
         OntologyModel model = OntologyModelSerializer.Deserialize(json);
-
-        Assert.That(model.Tables, Is.Empty);
+        Assert.That(model.Tables, Has.Count.EqualTo(1));
+        Assert.That(model.Tables[0].Name, Is.Null);
         Assert.That(OntologyModelSerializer.Serialize(model), Is.EqualTo(json));
     }
 
@@ -421,14 +417,14 @@ public class OntologyModelSerializerTests
     }
 
     [Test]
-    public void Empty_QualifiedName_Has_No_Wire_Representation()
+    public void Empty_QualifiedName_Has_A_NonThrowing_Empty_Representation()
     {
         OntologyQualifiedName value = default;
 
         Assert.Multiple(() =>
         {
             Assert.That(value.IsEmpty, Is.True);
-            Assert.Throws<InvalidOperationException>(() => value.ToString());
+            Assert.That(value.ToString(), Is.Empty);
             Assert.Throws<ArgumentException>(() => new OntologyQualifiedName("", "Name"));
             Assert.Throws<ArgumentException>(() => new OntologyQualifiedName("default", ""));
         });
@@ -535,7 +531,8 @@ public class OntologyModelSerializerTests
             Assert.That(entity.Name, Is.Null);
             Assert.That(entity.Namespace, Is.Null);
             Assert.That(entity.DisplayName, Is.Null);
-            Assert.Throws<ArgumentException>(() => model.AddEntity(entity));
+            Assert.DoesNotThrow(() => model.AddEntity(entity));
+            Assert.That(model.Entities[0].Name, Is.Null);
         });
     }
 
@@ -737,13 +734,13 @@ public class OntologyModelSerializerTests
     [TestCase("""{"compatibilityLevel":1700.0}""")]
     [TestCase("""{"compatibilityLevel":1700.5}""")]
     [TestCase("""{"compatibilityLevel":true}""")]
-    public void Compatibility_Guard_Rejects_Present_NonInteger_Values(string json)
+    public void General_Codecs_Preserve_NonInteger_Compatibility_Values(string json)
     {
-        Assert.Throws<JsonException>(() => OntologyModelSerializer.Deserialize(json));
+        Assert.That(OntologyModelSerializer.Serialize(OntologyModelSerializer.Deserialize(json)), Is.EqualTo(json));
     }
 
     [Test]
-    public void Compatibility_Guard_Allows_Absent_Or_Future_Levels_And_Rejects_Older_Levels()
+    public void General_Codecs_Preserve_Absent_Older_And_Future_Compatibility()
     {
         OntologyModel absent = OntologyModelSerializer.Deserialize("""{"model":{}}""");
         OntologyModel supported = OntologyModelSerializer.Deserialize(
@@ -766,22 +763,21 @@ public class OntologyModelSerializerTests
                 Is.EqualTo(OntologyModelSerializer.MinimumSupportedCompatibilityLevel));
             Assert.That(future.CompatibilityLevel, Is.EqualTo(1701));
             Assert.That(OntologyModelSerializer.Serialize(future), Is.EqualTo(futureJson));
-            Assert.Throws<NotSupportedException>(() =>
-                OntologyModelSerializer.Deserialize("""{"compatibilityLevel":1699}"""));
-            Assert.Throws<NotSupportedException>(() =>
-                OntologyModelSerializer.Deserialize("""{"compatibilityLevel":-1700}"""));
+            Assert.That(OntologyModelSerializer.Deserialize("""{"compatibilityLevel":1699}""").CompatibilityLevel, Is.EqualTo(1699));
+            Assert.That(OntologyModelSerializer.Deserialize("""{"compatibilityLevel":-1700}""").CompatibilityLevel, Is.EqualTo(-1700));
         });
     }
 
     [Test]
-    public void Compatibility_Property_Rejects_Unsupported_Levels_And_Null_Removes_The_Field()
+    public void Compatibility_Property_Stores_Editing_Values_And_Null_Removes_The_Field()
     {
         var model = new OntologyModel
         {
             CompatibilityLevel = OntologyModelSerializer.MinimumSupportedCompatibilityLevel
         };
 
-        Assert.Throws<NotSupportedException>(() => model.CompatibilityLevel = 1699);
+        model.CompatibilityLevel = 1699;
+        Assert.That(model.CompatibilityLevel, Is.EqualTo(1699));
         model.CompatibilityLevel = 1701;
         Assert.That(model.CompatibilityLevel, Is.EqualTo(1701));
 

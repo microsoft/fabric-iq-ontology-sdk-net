@@ -62,12 +62,12 @@ public class OntologyClient
     public virtual Uri Endpoint => _endpoint;
 
     /// <summary>
-    /// Gets the canonical ontology definition.
+    /// Gets the stored ontology definition.
     /// </summary>
     /// <param name="workspaceId">The workspace identifier.</param>
     /// <param name="ontologyId">The ontology item identifier.</param>
     /// <param name="cancellationToken">The cancellation token.</param>
-    /// <returns>The canonical ontology model and its HTTP response.</returns>
+    /// <returns>The server-returned ontology model and its HTTP response.</returns>
     /// <exception cref="RequestFailedException">The service returned a non-success response.</exception>
     /// <exception cref="JsonException">The response did not contain a valid ontology definition.</exception>
     public virtual Response<OntologyModel> GetOntologyModel(
@@ -106,12 +106,12 @@ public class OntologyClient
     }
 
     /// <summary>
-    /// Gets the canonical ontology definition asynchronously.
+    /// Gets the stored ontology definition asynchronously.
     /// </summary>
     /// <param name="workspaceId">The workspace identifier.</param>
     /// <param name="ontologyId">The ontology item identifier.</param>
     /// <param name="cancellationToken">The cancellation token.</param>
-    /// <returns>A task containing the canonical ontology model and its HTTP response.</returns>
+    /// <returns>A task containing the server-returned ontology model and its HTTP response.</returns>
     /// <exception cref="RequestFailedException">The service returned a non-success response.</exception>
     /// <exception cref="JsonException">The response did not contain a valid ontology definition.</exception>
     public virtual Task<Response<OntologyModel>> GetOntologyModelAsync(
@@ -152,7 +152,7 @@ public class OntologyClient
     }
 
     /// <summary>
-    /// Replaces an ontology definition and optionally waits for the committed canonical model.
+    /// Replaces an ontology definition and optionally waits for the server-returned model.
     /// </summary>
     /// <param name="waitUntil">
     /// <see cref="WaitUntil.Completed"/> to wait for the committed model; otherwise,
@@ -162,11 +162,17 @@ public class OntologyClient
     /// <param name="ontologyId">The ontology item identifier.</param>
     /// <param name="model">The complete ontology definition to write.</param>
     /// <param name="cancellationToken">The cancellation token.</param>
-    /// <returns>An operation whose value is the committed canonical ontology model.</returns>
+    /// <returns>An operation whose value is the server-returned ontology model.</returns>
     /// <exception cref="ArgumentNullException"><paramref name="model"/> is <see langword="null"/>.</exception>
+    /// <exception cref="InvalidOperationException">An outgoing entity name is invalid or duplicated, or compatibilityLevel is not an integer.</exception>
+    /// <exception cref="NotSupportedException">The outgoing compatibility level does not support the update.</exception>
     /// <exception cref="RequestFailedException">The service returned a non-success response.</exception>
     /// <remarks>
     /// This operation replaces the complete definition. Update requests are not retried automatically.
+    /// A request-specific clone checks compatibility and canonical entity names and removes the
+    /// server-derived namespace/displayName fields on entities, entity relationships, rules and metrics.
+    /// The caller's model is not mutated. Backend required fields, references, variants and feature
+    /// policy are not validated locally; ordinary serialization does not perform this preparation.
     /// </remarks>
     public virtual Operation<OntologyModel> UpdateOntologyModel(
         WaitUntil waitUntil,
@@ -183,7 +189,7 @@ public class OntologyClient
         Uri definitionUri = BuildDefinitionUri(workspaceId, ontologyId, expand: false);
         Response response = SendPost(
             definitionUri,
-            OntologyModelSerializer.Serialize(model),
+            OntologyModelSerializer.Serialize(OntologyUpdateRequest.Prepare(model)),
             cancellationToken);
         var operation = new OntologyModelOperation(_getPipeline, definitionUri, response);
         if (waitUntil == WaitUntil.Completed && !operation.HasCompleted)
@@ -195,7 +201,7 @@ public class OntologyClient
     }
 
     /// <summary>
-    /// Replaces an ontology definition asynchronously and optionally waits for the committed canonical model.
+    /// Replaces an ontology definition asynchronously and optionally waits for the server-returned model.
     /// </summary>
     /// <param name="waitUntil">
     /// <see cref="WaitUntil.Completed"/> to wait for the committed model; otherwise,
@@ -205,11 +211,17 @@ public class OntologyClient
     /// <param name="ontologyId">The ontology item identifier.</param>
     /// <param name="model">The complete ontology definition to write.</param>
     /// <param name="cancellationToken">The cancellation token.</param>
-    /// <returns>A task containing an operation whose value is the committed canonical ontology model.</returns>
+    /// <returns>A task containing an operation whose value is the server-returned ontology model.</returns>
     /// <exception cref="ArgumentNullException"><paramref name="model"/> is <see langword="null"/>.</exception>
+    /// <exception cref="InvalidOperationException">An outgoing entity name is invalid or duplicated, or compatibilityLevel is not an integer.</exception>
+    /// <exception cref="NotSupportedException">The outgoing compatibility level does not support the update.</exception>
     /// <exception cref="RequestFailedException">The service returned a non-success response.</exception>
     /// <remarks>
     /// This operation replaces the complete definition. Update requests are not retried automatically.
+    /// A request-specific clone checks compatibility and canonical entity names and removes the
+    /// server-derived namespace/displayName fields on entities, entity relationships, rules and metrics.
+    /// The caller's model is not mutated. Backend required fields, references, variants and feature
+    /// policy are not validated locally; ordinary serialization does not perform this preparation.
     /// </remarks>
     public virtual async Task<Operation<OntologyModel>> UpdateOntologyModelAsync(
         WaitUntil waitUntil,
@@ -226,7 +238,7 @@ public class OntologyClient
         Uri definitionUri = BuildDefinitionUri(workspaceId, ontologyId, expand: false);
         Response response = await SendPostAsync(
             definitionUri,
-            OntologyModelSerializer.Serialize(model),
+            OntologyModelSerializer.Serialize(OntologyUpdateRequest.Prepare(model)),
             cancellationToken).ConfigureAwait(false);
         var operation = new OntologyModelOperation(_getPipeline, definitionUri, response);
         if (waitUntil == WaitUntil.Completed && !operation.HasCompleted)
@@ -378,8 +390,58 @@ public class OntologyClient
     {
         if (response.Status < 200 || response.Status >= 300)
         {
-            throw new RequestFailedException(response);
+            var failure = new RequestFailedException(response);
+            if (failure.ErrorCode is not null || response.ContentStream is null)
+            {
+                throw failure;
+            }
+
+            try
+            {
+                using JsonDocument document = JsonDocument.Parse(response.Content.ToMemory());
+                JsonElement root = document.RootElement;
+                if (root.ValueKind == JsonValueKind.Object
+                    && root.TryGetProperty("errorCode", out JsonElement code)
+                    && code.ValueKind == JsonValueKind.String
+                    && !string.IsNullOrEmpty(code.GetString()))
+                {
+                    string? message = root.TryGetProperty("message", out JsonElement text)
+                        && text.ValueKind == JsonValueKind.String ? text.GetString() : null;
+                    string? requestId = root.TryGetProperty("requestId", out JsonElement id)
+                        && id.ValueKind == JsonValueKind.String ? id.GetString() : null;
+                    failure = new RequestFailedException(
+                        response,
+                        innerException: null,
+                        new FabricErrorDetailsParser(
+                            new ResponseError(code.GetString()!, message ?? response.ReasonPhrase),
+                            requestId));
+                }
+            }
+            catch (JsonException)
+            {
+                // Non-JSON or malformed errors retain Azure.Core's original status, body and headers.
+            }
+
+            throw failure;
         }
     }
 
+    private sealed class FabricErrorDetailsParser : RequestFailedDetailsParser
+    {
+        private readonly ResponseError _error;
+        private readonly IDictionary<string, string>? _data;
+
+        internal FabricErrorDetailsParser(ResponseError error, string? requestId)
+        {
+            _error = error;
+            _data = requestId is null ? null : new Dictionary<string, string> { ["requestId"] = requestId };
+        }
+
+        public override bool TryParse(Response response, out ResponseError? error, out IDictionary<string, string>? data)
+        {
+            error = _error;
+            data = _data;
+            return true;
+        }
+    }
 }
