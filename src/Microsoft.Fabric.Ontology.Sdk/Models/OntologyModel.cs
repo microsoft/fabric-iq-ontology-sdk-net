@@ -106,8 +106,8 @@ public partial class OntologyModel : JsonNodeBackedModel
 
     /// <summary>
     /// Gets all metric variants, including nameless enrichments and unknown variants.
-    /// Projected metrics are editable in the current REST contract; Fabric checks their agreement
-    /// with the source measure. No automatic projection or reference rewriting occurs.
+    /// Network reads include metrics projected by Fabric from visible table measures. The SDK does
+    /// not project offline documents or rewrite references.
     /// </summary>
     public virtual IList<OntologyMetric> Metrics => CreateModelList(JsonPropertyNames.Metrics, OntologyMetric.Create);
 

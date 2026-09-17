@@ -27,7 +27,7 @@ E2E scenario.
 Record mode is opt-in and should be used only when you need to regenerate session files.
 
 ```powershell
-dotnet test tests/Microsoft.Fabric.Ontology.Sdk.E2E.Tests/Microsoft.Fabric.Ontology.Sdk.E2E.Tests.csproj --settings tests/Microsoft.Fabric.Ontology.Sdk.E2E.Tests/e2e.record.runsettings --filter FullyQualifiedName~Canonical_And_Expanded_Definition_RoundTrip
+dotnet test tests/Microsoft.Fabric.Ontology.Sdk.E2E.Tests/Microsoft.Fabric.Ontology.Sdk.E2E.Tests.csproj --settings tests/Microsoft.Fabric.Ontology.Sdk.E2E.Tests/e2e.record.runsettings --filter FullyQualifiedName~Expanded_Definition_RoundTrip
 ```
 
 ## 2) Run a playback pass
@@ -35,13 +35,13 @@ dotnet test tests/Microsoft.Fabric.Ontology.Sdk.E2E.Tests/Microsoft.Fabric.Ontol
 Playback is the default mode for this project. Running the E2E project without `--settings` uses `e2e.playback.runsettings`.
 
 ```powershell
-dotnet test tests/Microsoft.Fabric.Ontology.Sdk.E2E.Tests/Microsoft.Fabric.Ontology.Sdk.E2E.Tests.csproj --filter FullyQualifiedName~Canonical_And_Expanded_Definition_RoundTrip
+dotnet test tests/Microsoft.Fabric.Ontology.Sdk.E2E.Tests/Microsoft.Fabric.Ontology.Sdk.E2E.Tests.csproj --filter FullyQualifiedName~Expanded_Definition_RoundTrip
 ```
 
 Equivalent explicit command:
 
 ```powershell
-dotnet test tests/Microsoft.Fabric.Ontology.Sdk.E2E.Tests/Microsoft.Fabric.Ontology.Sdk.E2E.Tests.csproj --settings tests/Microsoft.Fabric.Ontology.Sdk.E2E.Tests/e2e.playback.runsettings --filter FullyQualifiedName~Canonical_And_Expanded_Definition_RoundTrip
+dotnet test tests/Microsoft.Fabric.Ontology.Sdk.E2E.Tests/Microsoft.Fabric.Ontology.Sdk.E2E.Tests.csproj --settings tests/Microsoft.Fabric.Ontology.Sdk.E2E.Tests/e2e.playback.runsettings --filter FullyQualifiedName~Expanded_Definition_RoundTrip
 ```
 
 ## Proxy lifecycle

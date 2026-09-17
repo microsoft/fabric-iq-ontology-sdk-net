@@ -14,6 +14,7 @@ namespace Microsoft.Fabric.Ontology.Sdk;
 internal sealed class OntologyModelOperation : Operation<OntologyModel>
 {
     private readonly HttpPipeline _pipeline;
+    private readonly Uri _expandedDefinitionUri;
     private Uri? _pollUri;
     private Response _response;
     private OntologyModel? _value;
@@ -23,14 +24,16 @@ internal sealed class OntologyModelOperation : Operation<OntologyModel>
     internal OntologyModelOperation(
         HttpPipeline pipeline,
         Uri requestUri,
+        Uri expandedDefinitionUri,
         Response initialResponse)
     {
         _pipeline = pipeline;
+        _expandedDefinitionUri = expandedDefinitionUri;
         _response = initialResponse;
 
         if (initialResponse.Status is 200 or 201)
         {
-            Complete(initialResponse);
+            ValidateModelResponse(initialResponse);
             Id = string.Empty;
             return;
         }
@@ -83,6 +86,12 @@ internal sealed class OntologyModelOperation : Operation<OntologyModel>
             return _response;
         }
 
+        if (_pollUri is null)
+        {
+            CompleteFromExpandedRead(cancellationToken);
+            return _response;
+        }
+
         HttpMessage message = CreatePollMessage();
         _pipeline.Send(message, cancellationToken);
         ProcessPollResponse(message.Response, cancellationToken);
@@ -93,6 +102,12 @@ internal sealed class OntologyModelOperation : Operation<OntologyModel>
     {
         if (HasCompleted)
         {
+            return _response;
+        }
+
+        if (_pollUri is null)
+        {
+            await CompleteFromExpandedReadAsync(cancellationToken).ConfigureAwait(false);
             return _response;
         }
 
@@ -138,7 +153,9 @@ internal sealed class OntologyModelOperation : Operation<OntologyModel>
             HttpMessage resultMessage = CreateGetMessage(GetResultUri(response));
             _pipeline.Send(resultMessage, cancellationToken);
             OntologyClient.ThrowIfError(resultMessage.Response);
-            Complete(resultMessage.Response);
+            ValidateModelResponse(resultMessage.Response);
+            _pollUri = null;
+            CompleteFromExpandedRead(cancellationToken);
             return;
         }
 
@@ -187,7 +204,9 @@ internal sealed class OntologyModelOperation : Operation<OntologyModel>
             HttpMessage resultMessage = CreateGetMessage(GetResultUri(response));
             await _pipeline.SendAsync(resultMessage, cancellationToken).ConfigureAwait(false);
             OntologyClient.ThrowIfError(resultMessage.Response);
-            Complete(resultMessage.Response);
+            ValidateModelResponse(resultMessage.Response);
+            _pollUri = null;
+            await CompleteFromExpandedReadAsync(cancellationToken).ConfigureAwait(false);
             return;
         }
 
@@ -206,17 +225,37 @@ internal sealed class OntologyModelOperation : Operation<OntologyModel>
             "The operation status response contained an unknown status.");
     }
 
+    private void CompleteFromExpandedRead(CancellationToken cancellationToken)
+    {
+        HttpMessage message = CreateGetMessage(_expandedDefinitionUri);
+        _pipeline.Send(message, cancellationToken);
+        OntologyClient.ThrowIfError(message.Response);
+        Complete(message.Response);
+    }
+
+    private async ValueTask CompleteFromExpandedReadAsync(CancellationToken cancellationToken)
+    {
+        HttpMessage message = CreateGetMessage(_expandedDefinitionUri);
+        await _pipeline.SendAsync(message, cancellationToken).ConfigureAwait(false);
+        OntologyClient.ThrowIfError(message.Response);
+        Complete(message.Response);
+    }
+
     private void Complete(Response response)
+    {
+        _value = ValidateModelResponse(response);
+        _response = response;
+        _hasCompleted = true;
+    }
+
+    private static OntologyModel ValidateModelResponse(Response response)
     {
         if (response.ContentStream is null)
         {
             throw new JsonException("The committed ontology response did not contain a JSON document.");
         }
 
-        OntologyModel committed = OntologyModelSerializer.Deserialize(response.ContentStream);
-        _value = committed;
-        _response = response;
-        _hasCompleted = true;
+        return OntologyModelSerializer.Deserialize(response.ContentStream);
     }
 
     private HttpMessage CreateGetMessage(Uri uri)
@@ -232,13 +271,9 @@ internal sealed class OntologyModelOperation : Operation<OntologyModel>
         if (statusResponse.Headers.TryGetValue("Location", out string? location)
             && Uri.TryCreate(location, UriKind.RelativeOrAbsolute, out Uri? parsedLocation))
         {
-            Uri candidate = parsedLocation.IsAbsoluteUri
+            return parsedLocation.IsAbsoluteUri
                 ? parsedLocation
                 : new Uri(_pollUri!, parsedLocation);
-            if (candidate.AbsolutePath.EndsWith("/result", StringComparison.OrdinalIgnoreCase))
-            {
-                return candidate;
-            }
         }
 
         Uri pollUri = _pollUri!;

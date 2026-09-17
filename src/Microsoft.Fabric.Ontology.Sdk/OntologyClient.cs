@@ -62,12 +62,12 @@ public class OntologyClient
     public virtual Uri Endpoint => _endpoint;
 
     /// <summary>
-    /// Gets the stored ontology definition.
+    /// Gets the expanded ontology definition.
     /// </summary>
     /// <param name="workspaceId">The workspace identifier.</param>
     /// <param name="ontologyId">The ontology item identifier.</param>
     /// <param name="cancellationToken">The cancellation token.</param>
-    /// <returns>The server-returned ontology model and its HTTP response.</returns>
+    /// <returns>The expanded ontology model and its HTTP response.</returns>
     /// <exception cref="RequestFailedException">The service returned a non-success response.</exception>
     /// <exception cref="JsonException">The response did not contain a valid ontology definition.</exception>
     public virtual Response<OntologyModel> GetOntologyModel(
@@ -75,43 +75,18 @@ public class OntologyClient
         Guid ontologyId,
         CancellationToken cancellationToken = default)
     {
-        return GetOntologyModel(workspaceId, ontologyId, new GetOntologyModelOptions(), cancellationToken);
-    }
-
-    /// <summary>
-    /// Gets an ontology definition using the supplied options.
-    /// </summary>
-    /// <param name="workspaceId">The workspace identifier.</param>
-    /// <param name="ontologyId">The ontology item identifier.</param>
-    /// <param name="options">Options that control the definition response.</param>
-    /// <param name="cancellationToken">The cancellation token.</param>
-    /// <returns>The ontology model and its HTTP response.</returns>
-    /// <exception cref="ArgumentNullException"><paramref name="options"/> is <see langword="null"/>.</exception>
-    /// <exception cref="RequestFailedException">The service returned a non-success response.</exception>
-    /// <exception cref="JsonException">The response did not contain a valid ontology definition.</exception>
-    public virtual Response<OntologyModel> GetOntologyModel(
-        Guid workspaceId,
-        Guid ontologyId,
-        GetOntologyModelOptions options,
-        CancellationToken cancellationToken = default)
-    {
-        if (options is null)
-        {
-            throw new ArgumentNullException(nameof(options));
-        }
-
-        Response response = SendGet(BuildDefinitionUri(workspaceId, ontologyId, options.Expand), cancellationToken);
+        Response response = SendGet(BuildExpandedDefinitionUri(workspaceId, ontologyId), cancellationToken);
         OntologyModel model = DeserializeResponse(response);
         return Response.FromValue(model, response);
     }
 
     /// <summary>
-    /// Gets the stored ontology definition asynchronously.
+    /// Gets the expanded ontology definition asynchronously.
     /// </summary>
     /// <param name="workspaceId">The workspace identifier.</param>
     /// <param name="ontologyId">The ontology item identifier.</param>
     /// <param name="cancellationToken">The cancellation token.</param>
-    /// <returns>A task containing the server-returned ontology model and its HTTP response.</returns>
+    /// <returns>A task containing the expanded ontology model and its HTTP response.</returns>
     /// <exception cref="RequestFailedException">The service returned a non-success response.</exception>
     /// <exception cref="JsonException">The response did not contain a valid ontology definition.</exception>
     public virtual Task<Response<OntologyModel>> GetOntologyModelAsync(
@@ -119,40 +94,11 @@ public class OntologyClient
         Guid ontologyId,
         CancellationToken cancellationToken = default)
     {
-        return GetOntologyModelAsync(workspaceId, ontologyId, new GetOntologyModelOptions(), cancellationToken);
+        return GetExpandedOntologyModelAsync(workspaceId, ontologyId, cancellationToken);
     }
 
     /// <summary>
-    /// Gets an ontology definition asynchronously using the supplied options.
-    /// </summary>
-    /// <param name="workspaceId">The workspace identifier.</param>
-    /// <param name="ontologyId">The ontology item identifier.</param>
-    /// <param name="options">Options that control the definition response.</param>
-    /// <param name="cancellationToken">The cancellation token.</param>
-    /// <returns>A task containing the ontology model and its HTTP response.</returns>
-    /// <exception cref="ArgumentNullException"><paramref name="options"/> is <see langword="null"/>.</exception>
-    /// <exception cref="RequestFailedException">The service returned a non-success response.</exception>
-    /// <exception cref="JsonException">The response did not contain a valid ontology definition.</exception>
-    public virtual async Task<Response<OntologyModel>> GetOntologyModelAsync(
-        Guid workspaceId,
-        Guid ontologyId,
-        GetOntologyModelOptions options,
-        CancellationToken cancellationToken = default)
-    {
-        if (options is null)
-        {
-            throw new ArgumentNullException(nameof(options));
-        }
-
-        Response response = await SendGetAsync(
-            BuildDefinitionUri(workspaceId, ontologyId, options.Expand),
-            cancellationToken).ConfigureAwait(false);
-        OntologyModel model = DeserializeResponse(response);
-        return Response.FromValue(model, response);
-    }
-
-    /// <summary>
-    /// Replaces an ontology definition and optionally waits for the server-returned model.
+    /// Replaces an ontology definition and optionally waits for its expanded committed readback.
     /// </summary>
     /// <param name="waitUntil">
     /// <see cref="WaitUntil.Completed"/> to wait for the committed model; otherwise,
@@ -162,7 +108,7 @@ public class OntologyClient
     /// <param name="ontologyId">The ontology item identifier.</param>
     /// <param name="model">The complete ontology definition to write.</param>
     /// <param name="cancellationToken">The cancellation token.</param>
-    /// <returns>An operation whose value is the server-returned ontology model.</returns>
+    /// <returns>An operation whose value is the expanded committed ontology model.</returns>
     /// <exception cref="ArgumentNullException"><paramref name="model"/> is <see langword="null"/>.</exception>
     /// <exception cref="InvalidOperationException">The outgoing compatibilityLevel is not an integer.</exception>
     /// <exception cref="NotSupportedException">The outgoing compatibility level does not support the update.</exception>
@@ -186,13 +132,22 @@ public class OntologyClient
             throw new ArgumentNullException(nameof(model));
         }
 
-        Uri definitionUri = BuildDefinitionUri(workspaceId, ontologyId, expand: false);
+        Uri definitionUri = BuildDefinitionUri(workspaceId, ontologyId);
+        Uri expandedDefinitionUri = BuildExpandedDefinitionUri(workspaceId, ontologyId);
         Response response = SendPost(
             definitionUri,
             OntologyModelSerializer.Serialize(OntologyUpdateRequest.Prepare(model)),
             cancellationToken);
-        var operation = new OntologyModelOperation(_getPipeline, definitionUri, response);
-        if (waitUntil == WaitUntil.Completed && !operation.HasCompleted)
+        var operation = new OntologyModelOperation(
+            _getPipeline,
+            definitionUri,
+            expandedDefinitionUri,
+            response);
+        if (response.Status is 200 or 201)
+        {
+            operation.UpdateStatus(cancellationToken);
+        }
+        else if (waitUntil == WaitUntil.Completed)
         {
             operation.WaitForCompletion(cancellationToken);
         }
@@ -201,7 +156,7 @@ public class OntologyClient
     }
 
     /// <summary>
-    /// Replaces an ontology definition asynchronously and optionally waits for the server-returned model.
+    /// Replaces an ontology definition asynchronously and optionally waits for its expanded committed readback.
     /// </summary>
     /// <param name="waitUntil">
     /// <see cref="WaitUntil.Completed"/> to wait for the committed model; otherwise,
@@ -211,7 +166,7 @@ public class OntologyClient
     /// <param name="ontologyId">The ontology item identifier.</param>
     /// <param name="model">The complete ontology definition to write.</param>
     /// <param name="cancellationToken">The cancellation token.</param>
-    /// <returns>A task containing an operation whose value is the server-returned ontology model.</returns>
+    /// <returns>A task containing an operation whose value is the expanded committed ontology model.</returns>
     /// <exception cref="ArgumentNullException"><paramref name="model"/> is <see langword="null"/>.</exception>
     /// <exception cref="InvalidOperationException">The outgoing compatibilityLevel is not an integer.</exception>
     /// <exception cref="NotSupportedException">The outgoing compatibility level does not support the update.</exception>
@@ -235,13 +190,22 @@ public class OntologyClient
             throw new ArgumentNullException(nameof(model));
         }
 
-        Uri definitionUri = BuildDefinitionUri(workspaceId, ontologyId, expand: false);
+        Uri definitionUri = BuildDefinitionUri(workspaceId, ontologyId);
+        Uri expandedDefinitionUri = BuildExpandedDefinitionUri(workspaceId, ontologyId);
         Response response = await SendPostAsync(
             definitionUri,
             OntologyModelSerializer.Serialize(OntologyUpdateRequest.Prepare(model)),
             cancellationToken).ConfigureAwait(false);
-        var operation = new OntologyModelOperation(_getPipeline, definitionUri, response);
-        if (waitUntil == WaitUntil.Completed && !operation.HasCompleted)
+        var operation = new OntologyModelOperation(
+            _getPipeline,
+            definitionUri,
+            expandedDefinitionUri,
+            response);
+        if (response.Status is 200 or 201)
+        {
+            await operation.UpdateStatusAsync(cancellationToken).ConfigureAwait(false);
+        }
+        else if (waitUntil == WaitUntil.Completed)
         {
             await operation.WaitForCompletionAsync(cancellationToken).ConfigureAwait(false);
         }
@@ -317,7 +281,7 @@ public class OntologyClient
         }
     }
 
-    private Uri BuildDefinitionUri(Guid workspaceId, Guid ontologyId, bool expand)
+    private Uri BuildDefinitionUri(Guid workspaceId, Guid ontologyId)
     {
         string route = string.Format(
             System.Globalization.CultureInfo.InvariantCulture,
@@ -327,7 +291,22 @@ public class OntologyClient
             workspaceId,
             ontologyId,
             DefinitionRouteSegment);
-        return new Uri(expand ? route + "?expand=true" : route);
+        return new Uri(route);
+    }
+
+    private Uri BuildExpandedDefinitionUri(Guid workspaceId, Guid ontologyId) =>
+        new Uri(BuildDefinitionUri(workspaceId, ontologyId).AbsoluteUri + "?expand=true");
+
+    private async Task<Response<OntologyModel>> GetExpandedOntologyModelAsync(
+        Guid workspaceId,
+        Guid ontologyId,
+        CancellationToken cancellationToken)
+    {
+        Response response = await SendGetAsync(
+            BuildExpandedDefinitionUri(workspaceId, ontologyId),
+            cancellationToken).ConfigureAwait(false);
+        OntologyModel model = DeserializeResponse(response);
+        return Response.FromValue(model, response);
     }
 
     private Response SendGet(Uri uri, CancellationToken cancellationToken)

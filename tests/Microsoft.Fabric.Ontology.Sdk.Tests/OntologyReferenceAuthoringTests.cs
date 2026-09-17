@@ -11,6 +11,41 @@ namespace Microsoft.Fabric.Ontology.Sdk.Tests;
 public class OntologyReferenceAuthoringTests
 {
     [Test]
+    public void Measure_Reference_Writes_Only_The_Exact_Table_And_Measure_Names()
+    {
+        var measure = new OntologyMeasure { Name = " Revenue#%23 " };
+        var table = new OntologyTable { Name = " Sales%2f#raw ", Measures = { measure } };
+        var reference = new OntologyMeasureReference(table, measure);
+
+        AssertJson(reference, """{"table":" Sales%2f#raw ","measure":" Revenue#%23 "}""");
+        var enrichment = new OntologyEnrichmentMetric
+        {
+            BackingMeasure = reference,
+            Synonyms = { "Revenue" }
+        };
+        AssertJson(enrichment, """
+            {"type":"enrichment","backingMeasure":{"table":" Sales%2f#raw ","measure":" Revenue#%23 "},"synonyms":["Revenue"]}
+            """);
+    }
+
+    [Test]
+    public void Measure_Reference_Requires_Measure_Ownership_And_Snapshots_Names()
+    {
+        var measure = new OntologyMeasure { Name = "Revenue" };
+        var table = new OntologyTable { Name = "Sales", Measures = { measure } };
+        var foreign = new OntologyMeasure { Name = "Revenue" };
+        var reference = new OntologyMeasureReference(table, measure);
+
+        AssertArgument(() => _ = new OntologyMeasureReference(table, foreign), "measure");
+        table.Name = "Renamed table";
+        measure.Name = "Renamed measure";
+        table.Measures.Clear();
+
+        Assert.That(reference.Table, Is.EqualTo("Sales"));
+        Assert.That(reference.Measure, Is.EqualTo("Revenue"));
+    }
+
+    [Test]
     public void Column_Reference_Writes_Only_The_Exact_Table_And_Column_Names()
     {
         (OntologyTable table, OntologyColumn column) = TableAndColumn(" Orders#%23 ", "Id%2f#raw");
@@ -217,6 +252,8 @@ public class OntologyReferenceAuthoringTests
         {
             AssertNull(() => _ = new OntologyColumnReference(null!, column), "table");
             AssertNull(() => _ = new OntologyColumnReference(table, null!), "column");
+            AssertNull(() => _ = new OntologyMeasureReference(null!, new OntologyMeasure()), "table");
+            AssertNull(() => _ = new OntologyMeasureReference(table, null!), "measure");
             AssertNull(() => _ = new OntologyRelationshipColumnPair(null!, reference), "from");
             AssertNull(() => _ = new OntologyRelationshipColumnPair(reference, null!), "to");
             AssertNull(() => _ = new OntologyRelationshipColumnPair(null!, column, table, column), "fromTable");

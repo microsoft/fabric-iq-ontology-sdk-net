@@ -55,7 +55,7 @@ public abstract class OntologyMetric : JsonNodeBackedModel
 
     /// <summary>
     /// Gets or sets the source lineage tag. For a projected metric, the current REST backend requires
-    /// it to match the source table measure's own lineage tag when supplied.
+    /// it to match the source table measure's source lineage tag when supplied.
     /// </summary>
     public virtual string? SourceLineageTag
     {
@@ -129,8 +129,8 @@ public abstract class OntologyMetric : JsonNodeBackedModel
         CreateObjectList(JsonPropertyNames.TargetScopes, node => new OntologyMetricTargetScope(node));
 
     /// <summary>
-    /// Gets metric annotations. A projected metric's annotations must match its source table
-    /// measure; update both explicitly when editing an expanded document.
+    /// Gets metric annotations. On a projected metric these are authored decoration, independent
+    /// of annotations on the source table measure.
     /// </summary>
     public virtual IList<OntologyAnnotation> Annotations =>
         CreateObjectList(JsonPropertyNames.Annotations, node => new OntologyAnnotation(node));
@@ -182,16 +182,14 @@ public sealed class OntologyEnrichmentMetric : OntologyMetric
 }
 
 /// <summary>
-/// A metric materialized from a table measure and accepted by the current REST whole-document
-/// write contract. Synonyms are editable enrichment. Name, description, static format, annotations
-/// and source lineage must agree with the source measure, as validated by Fabric.
-/// The SDK does not automatically update either side or run projection.
+/// A metric materialized by Fabric from a visible table measure. Synonyms and annotations are
+/// editable enrichment. Fabric derives and validates the remaining projected fields.
 /// </summary>
 public sealed class OntologyProjectedMetric : OntologyMetric
 {
     /// <summary>
-    /// Initializes a projected metric for the current REST contract. Set its name and backing
-    /// measure, and keep materialized fields consistent with the source table measure.
+    /// Initializes a projected metric for the current REST contract. Normal SDK authoring should
+    /// create the table measure and let Fabric materialize this expanded view.
     /// </summary>
     public OntologyProjectedMetric() : base("projected")
     {
@@ -287,7 +285,7 @@ public class OntologyMetricTargetScope : JsonNodeBackedModel
 /// Identifies a table measure. The current definition API uses table/measure fields; the current
 /// metamodel specification uses the composite name field.
 /// </summary>
-public class OntologyMeasureReference : JsonNodeBackedModel
+public partial class OntologyMeasureReference : JsonNodeBackedModel
 {
     /// <summary>Initializes an empty measure reference.</summary>
     public OntologyMeasureReference()

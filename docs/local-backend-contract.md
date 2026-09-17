@@ -1,7 +1,7 @@
 # Local definition API contract
 
 This trace uses `Q:\Repos\workload-digitaloperations`, branch `master`, commit
-`9ddf48ffa998f5916cf74bde952583e8e69370e9`. The checkout was clean and was inspected
+`32cc7e676e11d4a04227be156e771b32b9a97e91`. The checkout was inspected
 without modifying it. It is the implementation authority for this SDK coverage
 review, ahead of the earlier remote-backend comparison. This is source evidence,
 not proof that a particular service ring has deployed that revision.
@@ -137,8 +137,8 @@ composition question as unresolved.
 | Recursive complex types and struct bindings | `EntityPropertyDto`, domain `EntityProperty`, and `PropertyBackingConfigurationDto` have no recursive fields. `TMSLppDataTypeFormat.IsValid` rejects `complex`. | Retain the newer engine-backed typed APIs for offline fidelity, but label them engine-only, not current REST support. |
 | Reusable-property enrichment | `ReusablePropertyDto`, domain `ReusableProperty`, and `ReusablePropertyMappingExtensions` deliberately expose only name, description, lineage. | Existing typed annotation/synonym APIs are newer-engine support. Exclude them from the current REST example. |
 | Dynamic formatting on table measures | `MeasureDto` and `DataSourceMappingExtensions` omit `formatStringDefinition`; top-level metric DTOs have it. | Mark the table-measure member engine-only. Metric dynamic formatting remains current REST support. |
-| Projected metric editing | `MetricBindingRule.ValidateProjectionMatches` deliberately excludes synonyms; projected writes are accepted. | Remove the blanket read-only restriction. Permit explicit typed updates and construction; Fabric checks agreement with the source measure. |
-| Metric source lineage | `MetricDto` and `MetricMappingExtensions.ToDomainModel` carry the field on writes. | Add the missing setter; projected source lineage must match the source measure's own lineage tag. |
+| Projected metric editing | `MetricBindingRule.ValidateProjectionMatches` deliberately excludes annotations and synonyms; projected writes are accepted. | Treat annotations and synonyms as authored enrichment. Fabric derives and checks the other projected fields. |
+| Metric source lineage | `MetricDto` and `MetricMappingExtensions.ToDomainModel` carry the field on writes. | Add the missing setter; projected source lineage must match the source measure's source lineage tag. |
 | Entity source `entityName` | Optional in `PartitionSourceDto`; controller test `GetOntologyAsync_ReturnsStoredPartitionIdentityAnnotationsAsync` returns it omitted. | Do not reject such reads merely for the absent field. |
 | M source `expressionSource` | Present in `PartitionSourceDto`, but `PartitionSourceExpressionShapeRule` still requires inline M text. | Expose the field and document the DTO/validator discrepancy. Do not claim shared-reference-only M is accepted. |
 | Synchronous write status | `CreateOrReplaceOntologyAsync` returns `Created`; `ShouldReturnCreated_CreateOrUpdateOntologyAsync_GivenValidRequestAsync` asserts it. | Accept `201` as completed, alongside existing `200` and `202` support. |
@@ -149,10 +149,10 @@ They do not turn unknown preservation into supported authoring.
 
 ## Unresolved wire and rollout issues
 
-1. **No public adapter in this checkout.** Searches of code and route definitions
-   found no `/v1/.../__private/definition`, `OntologyPublicDefinition`, or
-   `Ontology_PublicDefinitionApi` implementation. The public SDK is not rerouted
-   to internal V4. Its public staging route needs separate deployment/contract evidence.
+1. **The public adapter requires auto-projection.** The `/v1/.../__private/definition`
+   adapter forwards expanded reads to the V4 definition API. The SDK always requests
+   `expand=true`, so deployments without `OntologyTmslAutoProjection` fail instead of
+   returning a stored/minimal document.
 2. **Metric GET/POST projection mismatch.** Whole-document entity, relationship,
    and rule mappings use `ToDefinitionDto`, which removes derived names. Metrics
    instead use `ToDtos` and `MetricMappingExtensions.ToDto`, which populate them.

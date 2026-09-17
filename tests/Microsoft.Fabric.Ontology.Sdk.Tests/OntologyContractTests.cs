@@ -195,7 +195,7 @@ public class OntologyContractTests
     }
 
     [Test]
-    public void Projected_Metric_Fields_Can_Be_Updated_With_Their_Source_Through_Typed_Apis()
+    public void Projected_Metric_Annotations_And_Synonyms_Are_Independent_Authored_Decoration()
     {
         OntologyModel model = ModelFor("projectedMetric");
         OntologyMetric projected = model.Metrics.Last();
@@ -206,7 +206,7 @@ public class OntologyContractTests
         measure.Description = "Updated description";
         projected.Description = measure.Description;
         measure.Annotations[0].Value = "vehicles";
-        projected.Annotations[0].Value = "vehicles";
+        projected.Annotations[0].Value = "fleet";
         projected.Synonyms.Add("Fleet");
 
         OntologyModel reparsed = OntologyModelSerializer.Deserialize(OntologyModelSerializer.Serialize(model));
@@ -214,7 +214,8 @@ public class OntologyContractTests
         Assert.That(reparsed.Metrics.Last().IsReadOnly, Is.False);
         Assert.That(reparsed.Metrics.Last().BackingMeasure!.Measure, Is.EqualTo("Renamed Measure"));
         Assert.That(reparsed.Metrics.Last().Synonyms.Last(), Is.EqualTo("Fleet"));
-        Assert.That(reparsed.Metrics.Last().Annotations[0].Value, Is.EqualTo("vehicles"));
+        Assert.That(reparsed.Tables[0].Measures[0].Annotations[0].Value, Is.EqualTo("vehicles"));
+        Assert.That(reparsed.Metrics.Last().Annotations[0].Value, Is.EqualTo("fleet"));
         Assert.That(model.DeepClone().Metrics.Last().IsReadOnly, Is.False);
     }
 

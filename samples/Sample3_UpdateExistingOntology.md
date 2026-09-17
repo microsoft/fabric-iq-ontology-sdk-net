@@ -28,4 +28,5 @@ Operation<OntologyModel> update = await client.UpdateOntologyModelAsync(
 OntologyModel committed = update.Value;
 ```
 
-The SDK retains unknown JSON on the edited entity. The operation returns the service's canonical document, which should be used for the next edit.
+The SDK retains unknown JSON on the edited entity. The operation performs an expanded
+readback after the write and returns that model for the next edit.

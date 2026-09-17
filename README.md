@@ -63,20 +63,13 @@ Operation<OntologyModel> update = await client.UpdateOntologyModelAsync(
 OntologyModel committed = update.Value;
 ```
 
-The update replaces the whole document. Use the returned server document for the
-next edit because the service may assign lineage tags or normalize values. The
-SDK does not apply canonicalization, and a successful response alone does not
-prove that completion or minimization ran. Synchronous `200` and `201` responses
-complete immediately; the existing `202` operation contract remains supported.
-
-Use `expand=true` when projected concepts must be materialized:
-
-```csharp
-Response<OntologyModel> expanded = await client.GetOntologyModelAsync(
-    workspaceId,
-    ontologyId,
-    new GetOntologyModelOptions { Expand = true });
-```
+The update replaces the whole document. Use the returned expanded model for the
+next edit because Fabric may assign lineage tags, normalize values, and materialize
+projected concepts. Every SDK read uses `?expand=true`. A successful update performs
+an expanded readback before exposing `Operation.Value`; `202` operations still poll
+through the service's standard operation and result URLs first.
+The service must enable ontology auto-projection for the target workspace. The SDK
+does not fall back to an unexpanded document if that capability is unavailable.
 
 ## Compatibility behavior
 
@@ -365,13 +358,13 @@ item GUIDs. No Fabric API package is required to construct a link.
 
 Metrics use `OntologyExplicitMetric` and `OntologyEnrichmentMetric`. For the
 current definition API, an enrichment has `BackingMeasure = new
-OntologyMeasureReference { Table = "...", Measure = "..." }` and no name.
+OntologyMeasureReference(table, measure)` and no name.
 The current metamodel specification uses `OntologyMeasureReference.Name` plus
 an optional metric `BackingTable`; the SDK types both shapes without converting
 between them.
-Projected metrics are editable in the current REST contract, including their
-synonym enrichment. Keep materialized fields and backing references consistent
-with the source table measure; Fabric validates that agreement.
+Fabric materializes visible table measures as projected metrics on every SDK read.
+Projected annotations and synonyms are authored enrichment. Fabric derives and
+validates the other projected fields.
 The engine and backend currently
 disagree about metric identity and explicit DAX; see the
 [documented contract conflicts](docs/schema-coverage.md#source-conflicts-requiring-schema-owner-reconciliation).

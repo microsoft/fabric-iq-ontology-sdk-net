@@ -434,7 +434,7 @@ public class OntologyMeasure : JsonNodeBackedModel
         set => SetString(JsonPropertyNames.DataCategory, value);
     }
 
-    /// <summary>Gets the measure annotations inherited by its projected metric.</summary>
+    /// <summary>Gets annotations stored on the table measure.</summary>
     public virtual IList<OntologyAnnotation> Annotations =>
         CreateObjectList(JsonPropertyNames.Annotations, node => new OntologyAnnotation(node));
 }
