@@ -751,7 +751,7 @@ public partial class OntologyEntityPropertyBackingConfiguration : JsonNodeBacked
 /// <summary>
 /// Identifies a column by table and column name.
 /// </summary>
-public class OntologyColumnReference : JsonNodeBackedModel
+public partial class OntologyColumnReference : JsonNodeBackedModel
 {
     /// <summary>
     /// Initializes an empty column reference.

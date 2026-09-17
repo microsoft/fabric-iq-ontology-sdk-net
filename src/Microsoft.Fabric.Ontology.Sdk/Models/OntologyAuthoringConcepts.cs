@@ -374,7 +374,7 @@ public partial class OntologyEntityRelationshipBackingConfiguration
 }
 
 /// <summary>Backs an entity relationship with one TMSL table relationship.</summary>
-public sealed class OntologyRelationshipBackingConfiguration : OntologyEntityRelationshipBackingConfiguration
+public sealed partial class OntologyRelationshipBackingConfiguration : OntologyEntityRelationshipBackingConfiguration
 {
     /// <summary>Initializes a binding with <c>type: "relationship"</c>.</summary>
     public OntologyRelationshipBackingConfiguration() => Type = "relationship";
@@ -388,7 +388,7 @@ public sealed class OntologyRelationshipBackingConfiguration : OntologyEntityRel
 /// Backs an entity relationship with a junction table and two table relationships.
 /// The wire source is <c>table</c>, not the older draft's <c>source</c>.
 /// </summary>
-public sealed class OntologyTableBackingConfiguration : OntologyEntityRelationshipBackingConfiguration
+public sealed partial class OntologyTableBackingConfiguration : OntologyEntityRelationshipBackingConfiguration
 {
     /// <summary>Initializes a binding with <c>type: "table"</c>.</summary>
     public OntologyTableBackingConfiguration() => Type = "table";

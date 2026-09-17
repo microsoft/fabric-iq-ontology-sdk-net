@@ -19,7 +19,8 @@ var model = new OntologyModel
 };
 
 var table = new OntologyTable { Name = "Equipment" };
-table.AddColumn(new OntologyColumn { Name = "EquipmentId", DataType = "string" });
+var equipmentId = new OntologyColumn { Name = "EquipmentId", DataType = "string" };
+table.AddColumn(equipmentId);
 model.Expressions.Add(new OntologyNamedExpression
 {
     Name = "EquipmentSource",
@@ -52,11 +53,7 @@ entity.AddProperty(new OntologyEntityProperty
 {
     Name = "EquipmentId",
     DataType = "string",
-    BackingColumn = new OntologyColumnReference
-    {
-        Table = "Equipment",
-        Column = "EquipmentId"
-    }
+    BackingColumn = new OntologyColumnReference(table, equipmentId)
 });
 model.AddEntity(entity);
 
@@ -71,5 +68,9 @@ OntologyModel committed = update.Value;
 
 `OntologyMBindingExpressionBuilder` covers the common backend-supported Ontology
 binding scenarios represented by its methods, not arbitrary Power Query M. Fabric
-validates endpoint policy, external identities, and the complete document. Keep
-`update.Value` as the base for later edits.
+validates endpoint policy, external identities, and the complete document.
+
+The column reference snapshots the table and column names after checking column
+ownership. Later renames or removals do not update the reference.
+
+Keep `update.Value` as the base for later edits.

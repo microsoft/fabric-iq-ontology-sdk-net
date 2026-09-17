@@ -493,7 +493,7 @@ public partial class OntologyTableRelationship
 /// A positional multi-column join. The SDK permits incomplete lists, including a single column;
 /// Fabric owns column-count, parity and relationship authoring rules.
 /// </summary>
-public sealed class OntologyMultiColumnRelationship : OntologyTableRelationship
+public sealed partial class OntologyMultiColumnRelationship : OntologyTableRelationship
 {
     /// <summary>Initializes a relationship with <c>type: "multiColumn"</c>.</summary>
     public OntologyMultiColumnRelationship() => Type = "multiColumn";

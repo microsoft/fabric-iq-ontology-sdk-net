@@ -155,6 +155,73 @@ var relationship = new OntologyEntityRelationship
 };
 ```
 
+Direct string authoring through parameterless constructors, setters, and
+collections remains permissive. You can build incomplete or inconsistent
+documents and leave semantic validation to Fabric.
+
+## Author references from objects
+
+Keep the table and column objects when constructing references:
+
+```csharp
+var customerId = new OntologyColumn { Name = "CustomerId", DataType = "int64" };
+var id = new OntologyColumn { Name = "Id", DataType = "int64" };
+var orders = new OntologyTable { Name = "Orders", Columns = { customerId } };
+var customers = new OntologyTable { Name = "Customers", Columns = { id } };
+
+var valueColumn = new OntologyColumnReference(orders, customerId);
+var pair = new OntologyRelationshipColumnPair(orders, customerId, customers, id);
+var join = OntologyTableRelationship.Create("OrderCustomer", pair);
+var backing = new OntologyRelationshipBackingConfiguration(join);
+
+var order = new OntologyEntity { Name = "Order", BackingTable = orders.Name };
+var customer = new OntologyEntity { Name = "Customer", BackingTable = customers.Name };
+var placedBy = OntologyEntityRelationship.Create(
+    new OntologyQualifiedName("sales", "PlacedBy"), order, customer, backing);
+```
+
+For a multi-column join, pass pairs in join order. A single pair is also valid:
+
+```csharp
+var orderRegion = new OntologyColumn { Name = "Region" };
+var customerRegion = new OntologyColumn { Name = "RegionKey" };
+orders.Columns.Add(orderRegion);
+customers.Columns.Add(customerRegion);
+
+var regionPair = new OntologyRelationshipColumnPair(
+    new OntologyColumnReference(orders, orderRegion),
+    new OntologyColumnReference(customers, customerRegion));
+var composite = OntologyMultiColumnRelationship.Create("OrderCustomerRegion", pair, regionPair);
+```
+
+For junction-table backing, use
+`new OntologyTableBackingConfiguration(junctionTable, fromRelationship, toRelationship)`
+to snapshot the table name and both relationship names.
+
+These APIs require source names to be JSON strings. Empty and whitespace strings
+are accepted unchanged. Object-based column constructors check that each column
+belongs to its supplied table by JSON-node identity, not by name. Reprojected
+wrappers over the same node work; same-name foreign columns do not. Collections
+copy already owned objects, so use the destination collection's column when
+referencing a copy. `OntologyEntityRelationship.Create` rejects only an
+uninitialized relationship `OntologyQualifiedName`; the value type's own
+constructor remains responsible for its component rules.
+
+Relationship factories reject uninitialized pairs. Multi-column creation also
+requires at least one pair and ordinally equal source and target table names
+across all pairs. These checks do not validate graph membership, types,
+cardinality, entity/table alignment, or backend support. A supplied relationship
+or backing configuration keeps its variant; the APIs do not reinterpret it.
+Backing configuration assignment retains the existing adopt-or-copy behavior.
+
+> [!WARNING]
+> References snapshot names at construction. The SDK does not update them or
+> detect stale references after target changes. Rebuild or edit references
+> explicitly when you change their targets.
+
+`OntologyRelationshipColumnPair` is an immutable four-name authoring value.
+The existing JSON-backed models remain the only serialized representation.
+
 ## Author namespaces, reuse, inheritance, and rules
 
 These operations need no Fabric connection:
