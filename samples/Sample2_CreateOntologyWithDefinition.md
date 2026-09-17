@@ -20,6 +20,25 @@ var model = new OntologyModel
 
 var table = new OntologyTable { Name = "Equipment" };
 table.AddColumn(new OntologyColumn { Name = "EquipmentId", DataType = "string" });
+model.Expressions.Add(new OntologyNamedExpression
+{
+    Name = "EquipmentSource",
+    Kind = "m",
+    Expression = OntologyMBindingExpressionBuilder.BuildSqlDatabase(
+        "server.datawarehouse.fabric.microsoft.com",
+        "Operations")
+});
+table.AddPartition(new OntologyPartition
+{
+    Name = "Equipment",
+    Mode = "directLake",
+    Source = new OntologyEntityPartitionSource
+    {
+        ExpressionSource = "EquipmentSource",
+        SchemaName = "dbo",
+        EntityName = "Equipment"
+    }
+});
 model.AddTable(table);
 
 var entity = new OntologyEntity
@@ -50,4 +69,7 @@ Operation<OntologyModel> update = await client.UpdateOntologyModelAsync(
 OntologyModel committed = update.Value;
 ```
 
-Fabric validates and canonicalizes the document. Keep `update.Value` as the base for later edits.
+`OntologyMBindingExpressionBuilder` covers the common backend-supported Ontology
+binding scenarios represented by its methods, not arbitrary Power Query M. Fabric
+validates endpoint policy, external identities, and the complete document. Keep
+`update.Value` as the base for later edits.
