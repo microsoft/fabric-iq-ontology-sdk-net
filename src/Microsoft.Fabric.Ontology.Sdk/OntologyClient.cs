@@ -1,24 +1,32 @@
 // Copyright (c) Microsoft Corporation. All rights reserved.
 // Licensed under the MIT License.
 
+using System.Runtime.CompilerServices;
 using System.Text.Json;
 using Azure;
 using Azure.Core;
 using Azure.Core.Pipeline;
 using Microsoft.Fabric.Ontology.Sdk.Models;
+using FabricCreateOntologyRequest = Microsoft.Fabric.Api.Ontology.Models.CreateOntologyRequest;
+using FabricItemsClient = Microsoft.Fabric.Api.Ontology.ItemsClient;
+using FabricOntology = Microsoft.Fabric.Api.Ontology.Models.Ontology;
+using FabricOntologyClientOptions = Microsoft.Fabric.Api.Ontology.OntologyClientOptions;
+using FabricAsyncPageableResponse = Microsoft.Fabric.Api.Utils.AsyncPageableResponse<Microsoft.Fabric.Api.Ontology.Models.Ontology>;
+using FabricPageableResponse = Microsoft.Fabric.Api.Utils.PageableResponse<Microsoft.Fabric.Api.Ontology.Models.Ontology>;
 
 namespace Microsoft.Fabric.Ontology.Sdk;
 
 /// <summary>
-/// Client for reading and updating Fabric ontology definitions.
+/// Client for Fabric ontology items and their definitions.
 /// </summary>
 public class OntologyClient
 {
-    internal const string FabricApiVersion = "v1";
     internal const string DefinitionRouteSegment = "__private/definition";
     private const string FabricScope = "https://api.fabric.microsoft.com/.default";
 
     private readonly Uri _endpoint;
+    private readonly string _apiVersion;
+    private readonly FabricItemsClient _fabricClient;
     private readonly HttpPipeline _getPipeline;
     private readonly HttpPipeline _postPipeline;
 
@@ -42,6 +50,11 @@ public class OntologyClient
         }
 
         options ??= new OntologyClientOptions();
+        _apiVersion = GetApiVersion(options.Version);
+        _fabricClient = new FabricItemsClient(
+            credential,
+            GetVersionedEndpoint(endpoint, _apiVersion),
+            CreateFabricClientOptions(options));
         _getPipeline = BuildDefinitionPipeline(options, credential, allowRetries: true);
         _postPipeline = BuildDefinitionPipeline(options, credential, allowRetries: false);
     }
@@ -52,6 +65,8 @@ public class OntologyClient
     protected OntologyClient()
     {
         _endpoint = null!;
+        _apiVersion = null!;
+        _fabricClient = null!;
         _getPipeline = null!;
         _postPipeline = null!;
     }
@@ -60,6 +75,160 @@ public class OntologyClient
     /// Gets the service endpoint.
     /// </summary>
     public virtual Uri Endpoint => _endpoint;
+
+    /// <summary>
+    /// Lists ontology item metadata.
+    /// </summary>
+    /// <param name="workspaceId">The workspace identifier.</param>
+    /// <param name="cancellationToken">The cancellation token.</param>
+    /// <returns>The ontology items in the workspace.</returns>
+    public virtual IEnumerable<OntologyItem> ListOntologies(
+        Guid workspaceId,
+        CancellationToken cancellationToken = default)
+    {
+        return MapOntologyItems(
+            _fabricClient.ListOntologies(workspaceId, cancellationToken: cancellationToken));
+    }
+
+    /// <summary>
+    /// Lists ontology item metadata asynchronously.
+    /// </summary>
+    /// <param name="workspaceId">The workspace identifier.</param>
+    /// <param name="cancellationToken">The cancellation token.</param>
+    /// <returns>The ontology items in the workspace.</returns>
+    public virtual IAsyncEnumerable<OntologyItem> ListOntologiesAsync(
+        Guid workspaceId,
+        CancellationToken cancellationToken = default)
+    {
+        return MapOntologyItemsAsync(
+            _fabricClient.ListOntologiesAsync(workspaceId, cancellationToken: cancellationToken),
+            cancellationToken);
+    }
+
+    /// <summary>
+    /// Gets ontology item metadata.
+    /// </summary>
+    /// <param name="workspaceId">The workspace identifier.</param>
+    /// <param name="ontologyId">The ontology item identifier.</param>
+    /// <param name="cancellationToken">The cancellation token.</param>
+    /// <returns>The ontology item and its HTTP response.</returns>
+    public virtual Response<OntologyItem> GetOntologyItem(
+        Guid workspaceId,
+        Guid ontologyId,
+        CancellationToken cancellationToken = default)
+    {
+        Response<FabricOntology> response = _fabricClient.GetOntology(
+            workspaceId,
+            ontologyId,
+            cancellationToken);
+        return Response.FromValue(ToOntologyItem(response.Value), response.GetRawResponse());
+    }
+
+    /// <summary>
+    /// Gets ontology item metadata asynchronously.
+    /// </summary>
+    /// <param name="workspaceId">The workspace identifier.</param>
+    /// <param name="ontologyId">The ontology item identifier.</param>
+    /// <param name="cancellationToken">The cancellation token.</param>
+    /// <returns>A task containing the ontology item and its HTTP response.</returns>
+    public virtual async Task<Response<OntologyItem>> GetOntologyItemAsync(
+        Guid workspaceId,
+        Guid ontologyId,
+        CancellationToken cancellationToken = default)
+    {
+        Response<FabricOntology> response = await _fabricClient.GetOntologyAsync(
+            workspaceId,
+            ontologyId,
+            cancellationToken).ConfigureAwait(false);
+        return Response.FromValue(ToOntologyItem(response.Value), response.GetRawResponse());
+    }
+
+    /// <summary>
+    /// Creates a blank ontology item.
+    /// </summary>
+    /// <param name="workspaceId">The workspace identifier.</param>
+    /// <param name="displayName">The ontology display name.</param>
+    /// <param name="options">Optional creation settings.</param>
+    /// <param name="cancellationToken">The cancellation token.</param>
+    /// <returns>The created ontology item and its HTTP response.</returns>
+    /// <exception cref="ArgumentNullException"><paramref name="displayName"/> is <see langword="null"/>.</exception>
+    public virtual Response<OntologyItem> CreateOntology(
+        Guid workspaceId,
+        string displayName,
+        CreateOntologyOptions? options = null,
+        CancellationToken cancellationToken = default)
+    {
+        if (displayName is null)
+        {
+            throw new ArgumentNullException(nameof(displayName));
+        }
+
+        Response<FabricOntology> response = _fabricClient.CreateOntology(
+            workspaceId,
+            BuildCreateRequest(displayName, options),
+            cancellationToken);
+        return Response.FromValue(ToOntologyItem(response.Value), response.GetRawResponse());
+    }
+
+    /// <summary>
+    /// Creates a blank ontology item asynchronously.
+    /// </summary>
+    /// <param name="workspaceId">The workspace identifier.</param>
+    /// <param name="displayName">The ontology display name.</param>
+    /// <param name="options">Optional creation settings.</param>
+    /// <param name="cancellationToken">The cancellation token.</param>
+    /// <returns>A task containing the created ontology item and its HTTP response.</returns>
+    /// <exception cref="ArgumentNullException"><paramref name="displayName"/> is <see langword="null"/>.</exception>
+    public virtual async Task<Response<OntologyItem>> CreateOntologyAsync(
+        Guid workspaceId,
+        string displayName,
+        CreateOntologyOptions? options = null,
+        CancellationToken cancellationToken = default)
+    {
+        if (displayName is null)
+        {
+            throw new ArgumentNullException(nameof(displayName));
+        }
+
+        Response<FabricOntology> response = await _fabricClient.CreateOntologyAsync(
+            workspaceId,
+            BuildCreateRequest(displayName, options),
+            cancellationToken).ConfigureAwait(false);
+        return Response.FromValue(ToOntologyItem(response.Value), response.GetRawResponse());
+    }
+
+    /// <summary>
+    /// Deletes an ontology item.
+    /// </summary>
+    /// <param name="workspaceId">The workspace identifier.</param>
+    /// <param name="ontologyId">The ontology item identifier.</param>
+    /// <param name="cancellationToken">The cancellation token.</param>
+    /// <returns>The HTTP response.</returns>
+    public virtual Response DeleteOntology(
+        Guid workspaceId,
+        Guid ontologyId,
+        CancellationToken cancellationToken = default)
+    {
+        return _fabricClient.DeleteOntology(workspaceId, ontologyId, cancellationToken);
+    }
+
+    /// <summary>
+    /// Deletes an ontology item asynchronously.
+    /// </summary>
+    /// <param name="workspaceId">The workspace identifier.</param>
+    /// <param name="ontologyId">The ontology item identifier.</param>
+    /// <param name="cancellationToken">The cancellation token.</param>
+    /// <returns>A task containing the HTTP response.</returns>
+    public virtual async Task<Response> DeleteOntologyAsync(
+        Guid workspaceId,
+        Guid ontologyId,
+        CancellationToken cancellationToken = default)
+    {
+        return await _fabricClient.DeleteOntologyAsync(
+            workspaceId,
+            ontologyId,
+            cancellationToken).ConfigureAwait(false);
+    }
 
     /// <summary>
     /// Gets the expanded ontology definition.
@@ -225,6 +394,23 @@ public class OntologyClient
             new HttpPipelinePolicy[] { new BearerTokenAuthenticationPolicy(credential, FabricScope) });
     }
 
+    internal static FabricOntologyClientOptions CreateFabricClientOptions(OntologyClientOptions source)
+    {
+        var options = new FabricOntologyClientOptions(ToFabricServiceVersion(source.Version))
+        {
+            Transport = source.Transport,
+            RetryPolicy = source.RetryPolicy
+        };
+        CopyRetry(source.Retry, options.Retry);
+        CopyDiagnostics(source.Diagnostics, options.Diagnostics);
+        foreach ((HttpPipelinePolicy policy, HttpPipelinePosition position) in source.CustomPolicies)
+        {
+            options.AddPolicy(policy, position);
+        }
+
+        return options;
+    }
+
     internal static OntologyClientOptions CreateDefinitionClientOptions(
         OntologyClientOptions source,
         bool allowRetries)
@@ -281,13 +467,81 @@ public class OntologyClient
         }
     }
 
+    private static string GetApiVersion(OntologyClientOptions.ServiceVersion version)
+    {
+        return version switch
+        {
+            OntologyClientOptions.ServiceVersion.V1 => "v1",
+            _ => throw new ArgumentOutOfRangeException(nameof(version), version, "Unsupported service version.")
+        };
+    }
+
+    private static FabricOntologyClientOptions.ServiceVersion ToFabricServiceVersion(
+        OntologyClientOptions.ServiceVersion version)
+    {
+        return version switch
+        {
+            OntologyClientOptions.ServiceVersion.V1 => FabricOntologyClientOptions.ServiceVersion.V1,
+            _ => throw new ArgumentOutOfRangeException(nameof(version), version, "Unsupported service version.")
+        };
+    }
+
+    private static Uri GetVersionedEndpoint(Uri endpoint, string apiVersion)
+    {
+        return new Uri(endpoint.ToString().TrimEnd('/') + "/" + apiVersion);
+    }
+
+    private static FabricCreateOntologyRequest BuildCreateRequest(
+        string displayName,
+        CreateOntologyOptions? options)
+    {
+        return new FabricCreateOntologyRequest(displayName)
+        {
+            Description = options?.Description
+        };
+    }
+
+    private static OntologyItem ToOntologyItem(FabricOntology ontology)
+    {
+        return new OntologyItem
+        {
+            Id = ontology.Id
+                ?? throw new JsonException("The ontology item response did not contain an id."),
+            WorkspaceId = ontology.WorkspaceId
+                ?? throw new JsonException("The ontology item response did not contain a workspaceId."),
+            FolderId = ontology.FolderId,
+            DisplayName = ontology.DisplayName,
+            Description = ontology.Description
+        };
+    }
+
+    private static IEnumerable<OntologyItem> MapOntologyItems(FabricPageableResponse ontologies)
+    {
+        foreach (FabricOntology ontology in ontologies)
+        {
+            yield return ToOntologyItem(ontology);
+        }
+    }
+
+    private static async IAsyncEnumerable<OntologyItem> MapOntologyItemsAsync(
+        FabricAsyncPageableResponse ontologies,
+        [EnumeratorCancellation] CancellationToken cancellationToken)
+    {
+        await foreach (FabricOntology ontology in ontologies
+            .WithCancellation(cancellationToken)
+            .ConfigureAwait(false))
+        {
+            yield return ToOntologyItem(ontology);
+        }
+    }
+
     private Uri BuildDefinitionUri(Guid workspaceId, Guid ontologyId)
     {
         string route = string.Format(
             System.Globalization.CultureInfo.InvariantCulture,
             "{0}/{1}/workspaces/{2:D}/ontologies/{3:D}/{4}",
             _endpoint.ToString().TrimEnd('/'),
-            FabricApiVersion,
+            _apiVersion,
             workspaceId,
             ontologyId,
             DefinitionRouteSegment);
@@ -423,4 +677,5 @@ public class OntologyClient
             return true;
         }
     }
+
 }

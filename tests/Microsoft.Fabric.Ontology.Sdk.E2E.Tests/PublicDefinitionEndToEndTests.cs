@@ -4,10 +4,6 @@
 using Azure;
 using Azure.Core;
 using Microsoft.Fabric.Ontology.Sdk.Models;
-using FabricCreateOntologyRequest = Microsoft.Fabric.Api.Ontology.Models.CreateOntologyRequest;
-using FabricItemsClient = Microsoft.Fabric.Api.Ontology.ItemsClient;
-using FabricOntology = Microsoft.Fabric.Api.Ontology.Models.Ontology;
-using FabricOntologyClientOptions = Microsoft.Fabric.Api.Ontology.OntologyClientOptions;
 
 namespace Microsoft.Fabric.Ontology.Sdk.E2E.Tests;
 
@@ -27,21 +23,17 @@ public class PublicDefinitionEndToEndTests
             Transport = transport
         };
         OntologyClient client = configuration.CreateClient(credential, options);
-        var itemsClient = new FabricItemsClient(
-            credential,
-            new Uri(configuration.Endpoint + "/v1"),
-            new FabricOntologyClientOptions { Transport = transport });
         Guid workspaceId = Guid.Parse(configuration.WorkspaceId);
         string displayName = session.GenerateId("definition_sdk");
 
-        Response<FabricOntology> created = await itemsClient.CreateOntologyAsync(
+        Response<OntologyItem> created = await client.CreateOntologyAsync(
             workspaceId,
-            new FabricCreateOntologyRequest(displayName)
+            displayName,
+            new CreateOntologyOptions
             {
                 Description = "Definition SDK E2E"
             }).ConfigureAwait(false);
-        Guid ontologyId = created.Value.Id
-            ?? throw new InvalidOperationException("The create response did not contain an ontology id.");
+        Guid ontologyId = created.Value.Id;
 
         try
         {
@@ -77,7 +69,7 @@ public class PublicDefinitionEndToEndTests
         }
         finally
         {
-            await itemsClient.DeleteOntologyAsync(workspaceId, ontologyId).ConfigureAwait(false);
+            await client.DeleteOntologyAsync(workspaceId, ontologyId).ConfigureAwait(false);
         }
     }
 }

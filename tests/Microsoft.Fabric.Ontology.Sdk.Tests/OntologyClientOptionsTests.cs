@@ -30,6 +30,8 @@ public class OntologyClientOptionsTests
     public void Throws_On_Invalid_Version()
     {
         _ = Assert.Throws<ArgumentException>(() => new OntologyClientOptions(default));
+        _ = Assert.Throws<ArgumentException>(
+            () => new OntologyClientOptions((OntologyClientOptions.ServiceVersion)2));
     }
 
     [Test]
@@ -68,5 +70,37 @@ public class OntologyClientOptionsTests
         var options = new OntologyClientOptions();
 
         Assert.That(options.CustomPolicies, Is.Empty);
+    }
+
+    [Test]
+    public void Fabric_Client_Options_Forward_Transport_Retry_And_Diagnostics()
+    {
+        using var transport = new MockPipelineTransport();
+        var retryPolicy = new Mock<HttpPipelinePolicy>().Object;
+        var source = new OntologyClientOptions
+        {
+            Transport = transport,
+            RetryPolicy = retryPolicy
+        };
+        source.Retry.MaxRetries = 7;
+        source.Retry.Delay = TimeSpan.FromSeconds(3);
+        source.Diagnostics.IsLoggingContentEnabled = true;
+        source.Diagnostics.ApplicationId = "ontology-tests";
+
+        ClientOptions result = (ClientOptions)typeof(OntologyClient)
+            .GetMethod(
+                "CreateFabricClientOptions",
+                System.Reflection.BindingFlags.Static | System.Reflection.BindingFlags.NonPublic)!
+            .Invoke(null, new object[] { source })!;
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(result.Transport, Is.SameAs(transport));
+            Assert.That(result.RetryPolicy, Is.SameAs(retryPolicy));
+            Assert.That(result.Retry.MaxRetries, Is.EqualTo(7));
+            Assert.That(result.Retry.Delay, Is.EqualTo(TimeSpan.FromSeconds(3)));
+            Assert.That(result.Diagnostics.IsLoggingContentEnabled, Is.True);
+            Assert.That(result.Diagnostics.ApplicationId, Is.EqualTo("ontology-tests"));
+        });
     }
 }

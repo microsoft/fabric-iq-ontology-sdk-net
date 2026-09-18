@@ -22,7 +22,7 @@ public class OntologyClientOptions : ClientOptions
     /// <exception cref="ArgumentException"><paramref name="version"/> is not a valid value.</exception>
     public OntologyClientOptions(ServiceVersion version = _latestVersion)
     {
-        if (version == default)
+        if (version != ServiceVersion.V1)
         {
             throw new ArgumentException($"The service version {version} is not supported by this library.", nameof(version));
         }

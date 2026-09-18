@@ -1,11 +1,12 @@
 # Microsoft Fabric IQ Ontology SDK for .NET
 
-The Microsoft Fabric IQ Ontology SDK for .NET reads and updates TMSL++ definitions for existing Ontology items:
+The Microsoft Fabric IQ Ontology SDK for .NET manages Ontology items and edits their TMSL++ definitions:
 
+- `OntologyItem` is Fabric item metadata owned by this SDK.
 - `OntologyModel` is the editable TMSL++ document.
 - `OntologyModelSerializer` reads and writes TMSL++ JSON without calling Fabric.
 
-Use the Microsoft Fabric REST API or `Microsoft.Fabric.Api` to create, list, or delete Ontology items.
+`OntologyClient` uses `Microsoft.Fabric.Api` for stable item lifecycle operations. Definition reads and updates use the preview HTTP transport described below.
 
 [Source code][source] | [Package][package] | [Microsoft Fabric documentation][fabric_docs]
 
@@ -38,6 +39,33 @@ var client = new OntologyClient(
     new Uri("https://api.fabric.microsoft.com"),
     credential);
 ```
+
+## Manage ontology items
+
+```csharp
+using Azure;
+using Microsoft.Fabric.Ontology.Sdk.Models;
+
+Guid workspaceId = Guid.Parse("<workspace-id>");
+
+Response<OntologyItem> created = await client.CreateOntologyAsync(
+    workspaceId,
+    "Equipment",
+    new CreateOntologyOptions { Description = "Equipment and operating sites" });
+
+OntologyItem item = created.Value;
+
+await foreach (OntologyItem ontology in client.ListOntologiesAsync(workspaceId))
+{
+    Console.WriteLine(ontology.DisplayName);
+}
+
+await client.DeleteOntologyAsync(workspaceId, item.Id);
+```
+
+`CreateOntology` creates a blank item. Write its definition with
+`UpdateOntologyModel` as a separate operation. Lifecycle calls use the stable
+Fabric SDK routes under `/v1`. They do not use the private definition pipeline.
 
 ## Read, edit, and replace a definition
 

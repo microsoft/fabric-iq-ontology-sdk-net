@@ -359,9 +359,9 @@ public class BugBashRegressionTests
     }
 
     [Test]
-    public void Public_Client_Does_Not_Expose_Internal_Item_Operations()
+    public void Public_Client_Exposes_Sdk_Owned_Lifecycle_Operations()
     {
-        string[] forbiddenMethods =
+        string[] lifecycleMethods =
         {
             "ListOntologies",
             "ListOntologiesAsync",
@@ -377,15 +377,39 @@ public class BugBashRegressionTests
             .GetMethods()
             .Select(method => method.Name)
             .ToArray();
+        System.Reflection.MethodInfo[] lifecycleMethodInfos = typeof(OntologyClient)
+            .GetMethods()
+            .Where(method => lifecycleMethods.Contains(method.Name))
+            .ToArray();
         string[] referencedAssemblies = typeof(OntologyClient).Assembly
             .GetReferencedAssemblies()
             .Select(reference => reference.Name ?? string.Empty)
             .ToArray();
+        Type[] publicSignatureTypes = lifecycleMethodInfos
+            .SelectMany(method => method.GetParameters()
+                .Select(parameter => parameter.ParameterType)
+                .Append(method.ReturnType))
+            .ToArray();
+        System.Reflection.PropertyInfo[] createProperties =
+            typeof(CreateOntologyOptions).GetProperties();
+        System.Reflection.MethodInfo listMethod = lifecycleMethodInfos
+            .Single(method => method.Name == "ListOntologies");
+        System.Reflection.MethodInfo listAsyncMethod = lifecycleMethodInfos
+            .Single(method => method.Name == "ListOntologiesAsync");
 
         Assert.Multiple(() =>
         {
-            Assert.That(publicMethods, Has.None.Matches<string>(forbiddenMethods.Contains));
-            Assert.That(referencedAssemblies, Has.None.EqualTo("Microsoft.Fabric.Api"));
+            Assert.That(publicMethods, Is.SupersetOf(lifecycleMethods));
+            Assert.That(lifecycleMethodInfos, Has.Length.EqualTo(lifecycleMethods.Length));
+            Assert.That(lifecycleMethodInfos, Has.All.Property("IsVirtual").True);
+            Assert.That(referencedAssemblies, Does.Contain("Microsoft.Fabric.Api"));
+            Assert.That(
+                publicSignatureTypes.Select(type => type.ToString()),
+                Has.None.Contains("Microsoft.Fabric.Api"));
+            Assert.That(listMethod.ReturnType, Is.EqualTo(typeof(IEnumerable<OntologyItem>)));
+            Assert.That(listAsyncMethod.ReturnType, Is.EqualTo(typeof(IAsyncEnumerable<OntologyItem>)));
+            Assert.That(createProperties, Has.Length.EqualTo(1));
+            Assert.That(createProperties.Single().Name, Is.EqualTo("Description"));
         });
     }
 

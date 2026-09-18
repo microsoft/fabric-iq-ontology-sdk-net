@@ -14,4 +14,6 @@ dotnet add package Azure.Identity
 - [Update an existing model](Sample3_UpdateExistingOntology.md)
 - [Error handling](Sample4_ErrorHandling.md)
 
-The definition API is staged under `__private/definition` while its Fabric Public API contract is under review. The samples use the SDK abstraction and do not call that route directly.
+Use one `OntologyClient` for both parts of the workflow. Item lifecycle calls use
+`Microsoft.Fabric.Api`. Definition reads and updates use the
+`__private/definition` preview route through the SDK.
