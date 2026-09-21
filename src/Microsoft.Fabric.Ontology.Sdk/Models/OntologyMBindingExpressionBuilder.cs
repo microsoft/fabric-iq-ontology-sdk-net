@@ -7,7 +7,7 @@ using System.Text;
 namespace Microsoft.Fabric.Ontology.Sdk.Models;
 
 /// <summary>
-/// Builds canonical, single-line Power Query M connector expressions for the common backend-supported
+/// Builds canonical, single-line Power Query M connector expressions for the supported
 /// Ontology binding scenarios represented by its methods. This class validates required values and encodes
 /// M string literals without raw non-graphic characters; Fabric validates endpoint policy and external identities.
 /// </summary>
@@ -187,13 +187,13 @@ public static class OntologyMBindingExpressionBuilder
 
     /// <summary>
     /// Builds an <c>AzureDataExplorer.KqlDatabase</c> expression that selects an entity in the connector call
-    /// with the backend-supported fixed option record whose values are null. Required strings are validated
+    /// with the fixed option record whose values are null. Required strings are validated
     /// without source existence checks.
     /// </summary>
     /// <param name="clusterUri">The Kusto cluster URI.</param>
     /// <param name="databaseName">The Kusto database name.</param>
     /// <param name="entityName">The table or zero-parameter function name.</param>
-    /// <returns>The canonical single-line M expression, including the option record required by the supported backend form.</returns>
+    /// <returns>The canonical single-line M expression, including the required option record.</returns>
     /// <exception cref="ArgumentNullException">A string argument is null.</exception>
     /// <exception cref="ArgumentException">A string argument is empty, whitespace, or contains malformed UTF-16.</exception>
     public static string BuildKqlDatabaseEntity(string clusterUri, string databaseName, string entityName)

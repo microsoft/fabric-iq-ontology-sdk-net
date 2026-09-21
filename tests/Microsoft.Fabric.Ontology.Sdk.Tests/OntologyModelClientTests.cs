@@ -201,7 +201,7 @@ public class OntologyModelClientTests
     }
 
     [Test]
-    public void Update_Does_Not_Run_Backend_Required_Field_Or_Polymorphic_Policy()
+    public void Update_Sends_Incomplete_And_Unknown_Content_Without_Client_Validation()
     {
         const string json = """
             {"compatibilityLevel":1000000,"model":{
@@ -217,7 +217,7 @@ public class OntologyModelClientTests
     }
 
     [Test]
-    public void Get_Uses_Exact_Expanded_Route()
+    public void Get_Requests_An_Expanded_Definition()
     {
         var transport = new MockPipelineTransport(new MockPipelineResponse(200, """{"model":{}}"""));
         OntologyClient client = CreateClient(transport);
@@ -225,11 +225,15 @@ public class OntologyModelClientTests
         Response<OntologyModel> response = client.GetOntologyModel(s_workspaceId, s_ontologyId);
 
         Assert.That(response.Value, Is.Not.Null);
-        Assert.That(
-            transport.Requests.Single().Uri.AbsoluteUri,
-            Is.EqualTo(
-                "https://example.test/v1/workspaces/11111111-1111-1111-1111-111111111111/ontologies/" +
-                "22222222-2222-2222-2222-222222222222/__private/definition?expand=true"));
+        Uri requestUri = transport.Requests.Single().Uri;
+        string expectedPath =
+            $"/v1/workspaces/{s_workspaceId}/ontologies/{s_ontologyId}/{OntologyClient.DefinitionRouteSegment}";
+        Assert.Multiple(() =>
+        {
+            Assert.That(requestUri.Host, Is.EqualTo("example.test"));
+            Assert.That(requestUri.AbsolutePath, Is.EqualTo(expectedPath));
+            Assert.That(requestUri.Query, Is.EqualTo("?expand=true"));
+        });
     }
 
     [Test]
@@ -456,7 +460,6 @@ public class OntologyModelClientTests
     [TestCase(true)]
     public async Task Created_Definition_Response_Completes_Without_Polling(bool async)
     {
-        // Local OntologyDefinitionController.CreateOrReplaceOntologyAsync returns Created(...).
         var transport = new MockPipelineTransport(new MockPipelineResponse(
             201, """{"compatibilityLevel":1000000,"model":{}}"""),
             new MockPipelineResponse(
@@ -625,9 +628,10 @@ public class OntologyModelClientTests
     public void Accepted_Update_Resolves_Relative_Location_Against_Definition_Request()
     {
         const string relativeOperationUrl = "operations/op-1";
-        const string expectedOperationUrl =
-            "https://example.test/v1/workspaces/11111111-1111-1111-1111-111111111111/ontologies/" +
-            "22222222-2222-2222-2222-222222222222/__private/operations/op-1";
+        var definitionUrl = new Uri(
+            $"https://example.test/v1/workspaces/{s_workspaceId}/ontologies/{s_ontologyId}/" +
+            OntologyClient.DefinitionRouteSegment);
+        string expectedOperationUrl = new Uri(definitionUrl, relativeOperationUrl).AbsoluteUri;
         var transport = new MockPipelineTransport(
             Accepted(relativeOperationUrl),
             new MockPipelineResponse(200, """{"status":"Succeeded"}"""),

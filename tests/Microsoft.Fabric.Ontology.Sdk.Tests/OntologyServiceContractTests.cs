@@ -7,38 +7,12 @@ using Microsoft.Fabric.Ontology.Sdk.Models;
 namespace Microsoft.Fabric.Ontology.Sdk.Tests;
 
 [TestFixture]
-public class LocalBackendContractTests
+public class OntologyServiceContractTests
 {
     [Test]
-    public void Every_Local_WholeDefinition_Dto_Member_Has_An_Inventory_Mapping()
+    public void Service_Profile_RoundTrips_Without_Optional_Extended_Fields()
     {
-        JsonObject inventory = (JsonObject)JsonNode.Parse(File.ReadAllText(Path.Combine(
-            TestContext.CurrentContext.TestDirectory, "Fixtures", "schema-coverage.json")))!;
-        var objects = ((JsonArray)inventory["objects"]!).OfType<JsonObject>()
-            .ToDictionary(entry => entry["id"]!.GetValue<string>(), StringComparer.Ordinal);
-        Assert.That(inventory["implementationAuthority"]!["commit"]!.GetValue<string>(),
-            Is.EqualTo("9ddf48ffa998f5916cf74bde952583e8e69370e9"));
-        foreach (JsonObject dto in ((JsonArray)inventory["localRestDtoCoverage"]!).OfType<JsonObject>())
-        {
-            string prefix = dto["prefix"]?.GetValue<string>() ?? "";
-            foreach (JsonNode? property in (JsonArray)dto["properties"]!)
-            {
-                string wire = prefix + property!.GetValue<string>();
-                bool mapped = ((JsonArray)dto["objects"]!).Any(id =>
-                {
-                    JsonObject entry = objects[id!.GetValue<string>()];
-                    return (entry["editable"] as JsonObject)?.ContainsKey(wire) == true
-                        || (entry["readOnly"] as JsonObject)?.ContainsKey(wire) == true;
-                });
-                Assert.That(mapped, Is.True, $"{dto["dto"]}.{wire} is not covered.");
-            }
-        }
-    }
-
-    [Test]
-    public void Current_Rest_Profile_Is_Authored_Without_EngineOnly_Fields()
-    {
-        OntologyModel model = CompleteOntologyFactory.CreateRest();
+        OntologyModel model = CompleteOntologyFactory.CreateServiceProfile();
         JsonObject json = OntologyModelSerializer.SerializeToJsonObject(model);
         JsonObject reusable = (JsonObject)json["model"]!["reusableProperties"]![0]!;
         Assert.That(reusable.ContainsKey("annotations"), Is.False);
@@ -54,7 +28,7 @@ public class LocalBackendContractTests
     }
 
     [Test]
-    public void Current_Metamodel_Metric_Identity_Has_A_Typed_Writing_Path()
+    public void Metric_Backing_Measure_Name_And_Table_Have_A_Typed_Writing_Path()
     {
         var metric = new OntologyEnrichmentMetric
         {
@@ -72,7 +46,7 @@ public class LocalBackendContractTests
     }
 
     [Test]
-    public void Projected_Metric_Can_Be_Authored_For_The_Current_Rest_Write_Contract()
+    public void Projected_Metric_With_Measure_Backing_RoundTrips()
     {
         var model = new OntologyModel();
         model.Tables.Add(new OntologyTable
@@ -91,9 +65,8 @@ public class LocalBackendContractTests
     }
 
     [Test]
-    public void Projected_Metric_Enrichment_Is_Editable_In_The_Local_Rest_Contract()
+    public void Projected_Metric_Synonyms_Are_Editable()
     {
-        // MetricBindingRule.ValidateProjectionMatches deliberately excludes synonyms from source matching.
         OntologyModel model = OntologyModelSerializer.Deserialize("""
             {"compatibilityLevel":1000000,"model":{
             "tables":[{"name":"T","measures":[{"name":"Src","expression":"1","lineageTag":"source"}]}],
@@ -106,10 +79,8 @@ public class LocalBackendContractTests
     }
 
     [Test]
-    public void Local_Metric_Response_Projections_Are_Preserved_Until_An_Explicit_Name_Edit()
+    public void Metric_Projections_Are_Preserved_Until_The_Name_Is_Edited()
     {
-        // TmslDocumentMappingExtensions currently calls MetricMappingExtensions.ToDto, which
-        // emits these fields even though CompositeNameProjectionRequestValidator rejects them.
         OntologyModel model = OntologyModelSerializer.Deserialize("""
             {"compatibilityLevel":1000000,"model":{"metrics":[{
             "type":"explicit","name":"ops#M","namespace":"ops","displayName":"M",
@@ -130,7 +101,6 @@ public class LocalBackendContractTests
     [Test]
     public void Metric_SourceLineageTag_Has_A_Typed_Writing_Path()
     {
-        // MetricDto and MetricMappingExtensions.ToDomainModel carry this field on the request.
         var property = typeof(OntologyMetric).GetProperty("SourceLineageTag")!;
         Assert.That(property.CanWrite, Is.True);
         var metric = new OntologyExplicitMetric { Name = "M" };
@@ -139,10 +109,8 @@ public class LocalBackendContractTests
     }
 
     [Test]
-    public void Entity_Partition_With_Only_ExpressionSource_Is_Not_Hidden_Or_Rejected()
+    public void Entity_Partition_With_Only_ExpressionSource_RoundTrips()
     {
-        // OntologyDefinitionControllerTests.GetOntologyAsync_ReturnsStoredPartitionIdentityAnnotationsAsync
-        // returns an entity source with no entityName. The DTO does not require it.
         OntologyModel model = OntologyModelSerializer.Deserialize("""
             {"compatibilityLevel":1000000,"model":{
             "expressions":[{"name":"DirectQuery","kind":"m","expression":"let S = Sql.Database(\"s\",\"db\") in S"}],

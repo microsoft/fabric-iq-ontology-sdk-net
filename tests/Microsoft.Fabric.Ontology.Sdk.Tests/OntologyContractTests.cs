@@ -16,11 +16,11 @@ public class OntologyContractTests
     private static string FixtureText => File.ReadAllText(
         Path.Combine(TestContext.CurrentContext.TestDirectory, "Fixtures", "complete-ontology.json"));
 
-    private static JsonObject Inventory => (JsonObject)JsonNode.Parse(File.ReadAllText(
-        Path.Combine(TestContext.CurrentContext.TestDirectory, "Fixtures", "schema-coverage.json")))!;
+    private static JsonObject PublicContract => (JsonObject)JsonNode.Parse(File.ReadAllText(
+        Path.Combine(TestContext.CurrentContext.TestDirectory, "Fixtures", "public-model-contract.json")))!;
 
-    public static IEnumerable<string> ContractObjects =>
-        ((JsonArray)Inventory["objects"]!).Select(node => node!["id"]!.GetValue<string>());
+    public static IEnumerable<string> PublicContractObjects =>
+        ((JsonArray)PublicContract["objects"]!).Select(node => node!["id"]!.GetValue<string>());
 
     [Test]
     public void Complete_Document_Is_Authored_Without_Json_And_Matches_The_Contract_Fixture()
@@ -37,15 +37,16 @@ public class OntologyContractTests
         Assert.That(reparsed.Tables[0].Partitions[0].Source, Is.TypeOf<OntologyEntityPartitionSource>());
     }
 
-    [TestCaseSource(nameof(ContractObjects))]
+    [TestCaseSource(nameof(PublicContractObjects))]
     public void Every_Editable_Member_Writes_Its_Exact_Wire_Key_And_Preserves_Unrelated_Content(string id)
     {
-        JsonObject entry = (JsonObject)((JsonArray)Inventory["objects"]!)
+        JsonObject contract = (JsonObject)((JsonArray)PublicContract["objects"]!)
             .Single(node => node!["id"]!.GetValue<string>() == id)!;
-        foreach (KeyValuePair<string, JsonNode?> member in (JsonObject)entry["editable"]!)
+        foreach (KeyValuePair<string, JsonNode?> member in (JsonObject)contract["editable"]!)
         {
             OntologyModel model = ModelFor(id);
-            JsonNodeBackedModel target = Objects(model).First(item => item.GetType().Name == entry["api"]!.GetValue<string>());
+            JsonNodeBackedModel target = Objects(model)
+                .First(item => item.GetType().Name == contract["api"]!.GetValue<string>());
             if (id == "timeSeriesBinding" && member.Key == "valueColumn")
             {
                 target = Objects(model).OfType<OntologyTimeSeriesPropertyBackingConfiguration>()
@@ -79,7 +80,7 @@ public class OntologyContractTests
                 if (value is JsonNodeBackedModel child)
                 {
                     PropertyInfo? name = child.GetType().GetProperty("Name");
-                    name?.SetValue(child, "AddedForInventory");
+                    name?.SetValue(child, "AddedForPublicContract");
                 }
 
                 Type collection = typeof(ICollection<>).MakeGenericType(elementType);
@@ -104,7 +105,7 @@ public class OntologyContractTests
 
             string actual = OntologyModelSerializer.Serialize(model);
             Assert.That(actual, Is.EqualTo(expected.ToJsonString(JsonNodeBackedModel.JsonOptions)),
-                $"{entry["api"]}.{property.Name} must edit only {member.Key}, preserving order and unknown siblings.");
+                $"{contract["api"]}.{property.Name} must edit only {member.Key}, preserving order and unknown siblings.");
             Assert.DoesNotThrow(() => OntologyModelSerializer.Deserialize(actual));
         }
     }
@@ -256,7 +257,7 @@ public class OntologyContractTests
     }
 
     [Test]
-    public void Both_Evidenced_Metric_Identity_Contracts_Have_Typed_Authoring_Paths()
+    public void Both_Metric_Identity_Shapes_Have_Typed_Authoring_Paths()
     {
         var model = new OntologyModel();
         model.Metrics.Add(new OntologyEnrichmentMetric { Name = "Named Measure", Synonyms = { "Named" } });
@@ -421,7 +422,7 @@ public class OntologyContractTests
     }
 
     [Test]
-    public void TimeSeries_Editing_Does_Not_Enforce_Backend_Source_Exclusivity()
+    public void TimeSeries_Editing_Preserves_Direct_And_Recursive_Value_Bindings()
     {
         OntologyModel model = CompleteOntologyFactory.Create();
         var binding = (OntologyTimeSeriesPropertyBackingConfiguration)model.Entities[1].Properties[2].BackingConfiguration!;
@@ -438,7 +439,7 @@ public class OntologyContractTests
     }
 
     [Test]
-    public void Deep_Recursive_Models_Use_All_Codecs_Without_Mirroring_Engine_Limits()
+    public void Deep_Recursive_Models_RoundTrip_Through_All_Codecs()
     {
         var model = new OntologyModel();
         var property = new OntologyEntityProperty { Name = "P", DataType = "complex", ComplexDataType = NestedType(32) };
@@ -565,4 +566,5 @@ public class OntologyContractTests
     private static JsonNode? At(JsonNode root, IEnumerable<object> path) =>
         path.Aggregate<object, JsonNode?>(root, (node, segment) =>
             segment is int index ? node![index] : node![(string)segment]);
+
 }

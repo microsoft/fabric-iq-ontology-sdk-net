@@ -50,7 +50,7 @@ public abstract class JsonNodeBackedModel
     /// Returns an independent JSON copy, including unknown properties and explicit nulls.
     /// Changes to the returned object do not change this model.
     /// This is an inspection snapshot of the current editing state. Neither this method nor the
-    /// general serializer validates a backend authoring contract.
+    /// general serializer validates a service request.
     /// </summary>
     /// <returns>An owned copy of this object's complete JSON.</returns>
     public JsonObject ToJsonObject() => (JsonObject)Clone(Node);

@@ -7,7 +7,7 @@ using System.Text.Json.Nodes;
 
 namespace Microsoft.Fabric.Ontology.Sdk.Models;
 
-/// <summary>Reads and writes the owned JSON document without validating a backend authoring contract.</summary>
+/// <summary>Reads and writes the owned JSON document without service-side validation.</summary>
 /// <remarks>
 /// Incomplete objects, unknown content, duplicate entity names and incoming compatibility values
 /// are retained. Ordinary serialization preserves property and array order. The client prepares
@@ -22,7 +22,7 @@ public static class OntologyModelSerializer
     /// <summary>Gets the preview level used by new models and required for outgoing Ontology constructs.</summary>
     public static readonly int OntologyPreviewCompatibilityLevel = 1000000;
 
-    /// <summary>Deserializes a JSON document without backend schema or authoring validation.</summary>
+    /// <summary>Deserializes a JSON document without service-side validation.</summary>
     /// <param name="json">The JSON document.</param>
     /// <returns>An editable model that owns the parsed JSON.</returns>
     /// <exception cref="ArgumentNullException"><paramref name="json"/> is null.</exception>
@@ -36,7 +36,7 @@ public static class OntologyModelSerializer
         return CreateModel(JsonNode.Parse(json, documentOptions: JsonNodeBackedModel.DocumentOptions));
     }
 
-    /// <summary>Deserializes UTF-8 JSON from a stream without backend schema or authoring validation.</summary>
+    /// <summary>Deserializes UTF-8 JSON from a stream without service-side validation.</summary>
     /// <param name="stream">The readable stream.</param>
     /// <returns>An editable model that owns the parsed JSON.</returns>
     /// <exception cref="ArgumentNullException"><paramref name="stream"/> is null.</exception>
@@ -50,7 +50,7 @@ public static class OntologyModelSerializer
         return CreateModel(JsonNode.Parse(stream, documentOptions: JsonNodeBackedModel.DocumentOptions));
     }
 
-    /// <summary>Deserializes UTF-8 JSON without backend schema or authoring validation.</summary>
+    /// <summary>Deserializes UTF-8 JSON without service-side validation.</summary>
     /// <param name="utf8Json">The UTF-8 document.</param>
     /// <returns>An editable model that owns the parsed JSON.</returns>
     /// <exception cref="ArgumentNullException"><paramref name="utf8Json"/> is null.</exception>
@@ -65,7 +65,7 @@ public static class OntologyModelSerializer
         return Deserialize(stream);
     }
 
-    /// <summary>Copies a JSON document into an editable model without backend validation.</summary>
+    /// <summary>Copies a JSON document into an editable model without service-side validation.</summary>
     /// <param name="document">The document to copy.</param>
     /// <returns>A model backed by an independent JSON copy.</returns>
     /// <exception cref="ArgumentNullException"><paramref name="document"/> is null.</exception>
@@ -79,7 +79,7 @@ public static class OntologyModelSerializer
         return Deserialize(document.RootElement);
     }
 
-    /// <summary>Copies a JSON element into an editable model without backend validation.</summary>
+    /// <summary>Copies a JSON element into an editable model without service-side validation.</summary>
     /// <param name="element">The object root to copy.</param>
     /// <returns>A model backed by an independent JSON copy.</returns>
     /// <exception cref="JsonException">The root is not an object or exceeds the JSON depth limit.</exception>
@@ -92,7 +92,7 @@ public static class OntologyModelSerializer
         return CreateModel(JsonNode.Parse(element.GetRawText(), documentOptions: JsonNodeBackedModel.DocumentOptions));
     }
 
-    /// <summary>Copies a JSON object into an editable model without backend validation.</summary>
+    /// <summary>Copies a JSON object into an editable model without service-side validation.</summary>
     /// <param name="json">The object to copy.</param>
     /// <returns>A model backed by an independent JSON copy.</returns>
     /// <exception cref="ArgumentNullException"><paramref name="json"/> is null.</exception>
@@ -105,7 +105,7 @@ public static class OntologyModelSerializer
         return new OntologyModel((JsonObject)JsonNodeBackedModel.Clone(json));
     }
 
-    /// <summary>Serializes the complete owned JSON without request preparation or backend validation.</summary>
+    /// <summary>Serializes the complete owned JSON without request preparation or service-side validation.</summary>
     /// <param name="model">The model to serialize.</param>
     /// <returns>The JSON document, preserving property order, array order and values.</returns>
     /// <exception cref="ArgumentNullException"><paramref name="model"/> is null.</exception>
@@ -118,7 +118,7 @@ public static class OntologyModelSerializer
         return model.Root.ToJsonString(JsonNodeBackedModel.JsonOptions);
     }
 
-    /// <summary>Writes the complete owned JSON as UTF-8 without request preparation or backend validation.</summary>
+    /// <summary>Writes the complete owned JSON as UTF-8 without request preparation or service-side validation.</summary>
     /// <param name="stream">The writable destination.</param>
     /// <param name="model">The model to serialize.</param>
     /// <exception cref="ArgumentNullException"><paramref name="stream"/> or <paramref name="model"/> is null.</exception>
@@ -136,13 +136,13 @@ public static class OntologyModelSerializer
         model.Root.WriteTo(writer);
     }
 
-    /// <summary>Serializes the owned document to UTF-8 without backend validation.</summary>
+    /// <summary>Serializes the owned document to UTF-8 without service-side validation.</summary>
     /// <param name="model">The model to serialize.</param>
     /// <returns>The complete UTF-8 document.</returns>
     /// <exception cref="ArgumentNullException"><paramref name="model"/> is null.</exception>
     public static byte[] SerializeToUtf8Bytes(OntologyModel model) => Encoding.UTF8.GetBytes(Serialize(model));
 
-    /// <summary>Copies the complete owned JSON without request preparation or backend validation.</summary>
+    /// <summary>Copies the complete owned JSON without request preparation or service-side validation.</summary>
     /// <param name="model">The model to copy.</param>
     /// <returns>An independent JSON object.</returns>
     /// <exception cref="ArgumentNullException"><paramref name="model"/> is null.</exception>
@@ -155,21 +155,21 @@ public static class OntologyModelSerializer
         return (JsonObject)JsonNodeBackedModel.Clone(model.Root);
     }
 
-    /// <summary>Serializes with ordinally sorted object properties, without backend validation.</summary>
+    /// <summary>Serializes with ordinally sorted object properties, without service-side validation.</summary>
     /// <param name="model">The model to normalize.</param>
     /// <returns>Normalized JSON with unchanged array order and values. This is not service canonicalization.</returns>
     /// <exception cref="ArgumentNullException"><paramref name="model"/> is null.</exception>
     public static string SerializeNormalized(OntologyModel model) =>
         NormalizeToJsonObject(model).ToJsonString(JsonNodeBackedModel.JsonOptions);
 
-    /// <summary>Serializes normalized UTF-8 JSON without backend validation.</summary>
+    /// <summary>Serializes normalized UTF-8 JSON without service-side validation.</summary>
     /// <param name="model">The model to normalize.</param>
     /// <returns>Normalized UTF-8 JSON, preserving array order and values.</returns>
     /// <exception cref="ArgumentNullException"><paramref name="model"/> is null.</exception>
     public static byte[] SerializeNormalizedToUtf8Bytes(OntologyModel model) =>
         Encoding.UTF8.GetBytes(SerializeNormalized(model));
 
-    /// <summary>Copies JSON with ordinally sorted object properties, without backend validation.</summary>
+    /// <summary>Copies JSON with ordinally sorted object properties, without service-side validation.</summary>
     /// <param name="model">The model to normalize.</param>
     /// <returns>An independent normalized object. Array order and values are unchanged.</returns>
     /// <exception cref="ArgumentNullException"><paramref name="model"/> is null.</exception>

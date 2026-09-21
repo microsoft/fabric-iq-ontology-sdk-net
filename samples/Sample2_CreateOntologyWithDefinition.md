@@ -81,7 +81,7 @@ finally
 `CreateOntologyAsync` creates the item through the stable Fabric SDK. The
 definition update remains a separate preview operation.
 
-`OntologyMBindingExpressionBuilder` covers the common backend-supported Ontology
+`OntologyMBindingExpressionBuilder` covers the supported Ontology
 binding scenarios represented by its methods, not arbitrary Power Query M. Fabric
 validates endpoint policy, external identities, and the complete document.
 

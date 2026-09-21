@@ -8,8 +8,8 @@ namespace Microsoft.Fabric.Ontology.Sdk.Models;
 /// <summary>
 /// An ontology metric. Use <see cref="OntologyExplicitMetric"/> for a calculation or intent and
 /// <see cref="OntologyEnrichmentMetric"/> for metadata attached to a table measure.
-/// The current REST backend accepts projected metrics on whole-document writes, including synonym
-/// edits. Fabric validates variant-specific field combinations, source-measure agreement and dialect applicability.
+/// The preview definition service accepts projected metrics on whole-document writes, including
+/// synonym edits. Fabric validates field combinations, source-measure agreement, and dialect applicability.
 /// </summary>
 public abstract class OntologyMetric : JsonNodeBackedModel
 {
@@ -23,9 +23,8 @@ public abstract class OntologyMetric : JsonNodeBackedModel
     public string? Type => GetString(JsonPropertyNames.Type);
 
     /// <summary>
-    /// Gets or sets the composite metric name. Current definition-API enrichments and the current
-    /// metamodel specification identify their source with <see cref="BackingMeasure"/> and omit this
-    /// field. Older engine documents may still carry a named enrichment. The SDK preserves each shape.
+    /// Gets or sets the composite metric name. Enrichments can identify their source with
+    /// <see cref="BackingMeasure"/> and omit this field. The SDK preserves both shapes.
     /// </summary>
     public virtual string? Name
     {
@@ -54,8 +53,8 @@ public abstract class OntologyMetric : JsonNodeBackedModel
     }
 
     /// <summary>
-    /// Gets or sets the source lineage tag. For a projected metric, the current REST backend requires
-    /// it to match the source table measure's source lineage tag when supplied.
+    /// Gets or sets the source lineage tag. For a projected metric, Fabric can require it to match
+    /// the source table measure's lineage tag.
     /// </summary>
     public virtual string? SourceLineageTag
     {
@@ -136,8 +135,7 @@ public abstract class OntologyMetric : JsonNodeBackedModel
         CreateObjectList(JsonPropertyNames.Annotations, node => new OntologyAnnotation(node));
 
     /// <summary>
-    /// Gets alternative terms. The current REST contract permits editing this enrichment on a
-    /// projected metric directly; these values are not required to match the table measure.
+    /// Gets alternative terms. These values are independent of the source table measure.
     /// </summary>
     public virtual IList<string> Synonyms => CreateStringList(JsonPropertyNames.Synonyms);
 
@@ -165,9 +163,8 @@ public sealed class OntologyExplicitMetric : OntologyMetric
 }
 
 /// <summary>
-/// Alternative terms attached to a table measure. The current definition API uses a table/measure
-/// reference. The current metamodel specification uses a name reference plus an optional
-/// <see cref="OntologyMetric.BackingTable"/>. The SDK preserves the chosen representation.
+/// Alternative terms attached to a table measure. The source can use a table and measure reference
+/// or a name reference with an optional <see cref="OntologyMetric.BackingTable"/>.
 /// </summary>
 public sealed class OntologyEnrichmentMetric : OntologyMetric
 {
@@ -188,7 +185,7 @@ public sealed class OntologyEnrichmentMetric : OntologyMetric
 public sealed class OntologyProjectedMetric : OntologyMetric
 {
     /// <summary>
-    /// Initializes a projected metric for the current REST contract. Normal SDK authoring should
+    /// Initializes a projected metric. Normal SDK authoring should
     /// create the table measure and let Fabric materialize this expanded view.
     /// </summary>
     public OntologyProjectedMetric() : base("projected")

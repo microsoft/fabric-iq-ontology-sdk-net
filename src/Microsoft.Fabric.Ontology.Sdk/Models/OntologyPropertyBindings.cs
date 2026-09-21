@@ -100,7 +100,7 @@ public sealed class OntologyTimeSeriesPropertyBackingConfiguration : OntologyEnt
     /// <summary>
     /// Gets or sets the recursive binding for one element. Setting this does not implicitly remove
     /// <see cref="OntologyEntityPropertyBackingConfiguration.ValueColumn"/>; clear that field when changing forms.
-    /// This is a newer engine form; the current local REST contract requires the direct value column.
+    /// The preview definition service might require the direct value column.
     /// </summary>
     public OntologyEntityPropertyBackingConfiguration? ValueBackingConfiguration
     {
@@ -110,7 +110,7 @@ public sealed class OntologyTimeSeriesPropertyBackingConfiguration : OntologyEnt
 }
 
 /// <summary>Assembles a struct from named recursive field bindings, using <c>type: "struct"</c>.</summary>
-/// <remarks>This newer engine variant is not accepted by the current local REST DTO/validator contract.</remarks>
+/// <remarks>The preview definition service might not accept this binding.</remarks>
 public sealed class OntologyStructPropertyBackingConfiguration : OntologyEntityPropertyBackingConfiguration
 {
     /// <summary>Initializes an empty struct binding for in-memory authoring.</summary>
@@ -173,10 +173,10 @@ public sealed class OntologyUnknownPropertyBackingConfiguration : OntologyEntity
 /// primitive and any nodes describe nested values.
 /// </summary>
 /// <remarks>
-/// Engine limits, field-name grammar, type compatibility and row interpretation are service concerns.
+/// Field-name grammar, type compatibility, and row interpretation are service concerns.
 /// The general SDK codecs preserve incomplete and future graphs without enforcing those rules.
 /// The JSON reader/writer has a separate nesting safety limit.
-/// The current local REST DTOs do not expose this recursive family.
+/// The preview definition service might not accept recursive types.
 /// </remarks>
 public abstract class OntologyComplexDataType : JsonNodeBackedModel
 {

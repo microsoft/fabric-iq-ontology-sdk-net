@@ -7,7 +7,7 @@ namespace Microsoft.Fabric.Ontology.Sdk.Tests;
 
 internal static class CompleteOntologyFactory
 {
-    internal static OntologyModel CreateRest()
+    internal static OntologyModel CreateServiceProfile()
     {
         OntologyModel model = Create();
         OntologyReusableProperty reusable = model.ReusableProperties[0];

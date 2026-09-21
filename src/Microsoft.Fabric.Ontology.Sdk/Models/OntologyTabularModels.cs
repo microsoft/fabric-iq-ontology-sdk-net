@@ -238,9 +238,8 @@ public sealed class OntologyMPartitionSource : OntologyPartitionSource
     }
 
     /// <summary>
-    /// Gets or sets the shared-expression field carried by the REST DTO. The current local
-    /// PartitionSourceExpressionShapeRule still requires an inline <see cref="Expression"/>
-    /// for an M source; this reference alone does not satisfy that service rule.
+    /// Gets or sets the shared expression name. Fabric determines whether a partition also
+    /// requires an inline <see cref="Expression"/>.
     /// </summary>
     public string? ExpressionSource
     {
@@ -268,7 +267,7 @@ public sealed class OntologyEntityPartitionSource : OntologyPartitionSource
         set => SetString(JsonPropertyNames.ExpressionSource, value);
     }
 
-    /// <summary>Gets or sets the optional source entity or table name. The current REST DTO permits omission.</summary>
+    /// <summary>Gets or sets the optional source entity or table name.</summary>
     public string? EntityName
     {
         get => GetString(JsonPropertyNames.EntityName);
@@ -372,7 +371,7 @@ public class OntologyMeasure : JsonNodeBackedModel
         set => SetText(JsonPropertyNames.Expression, value);
     }
 
-    /// <summary>Gets the return type inferred by the engine. Change the expression to change its result type.</summary>
+    /// <summary>Gets the inferred return type. Change the expression to change its result type.</summary>
     public virtual string? DataType => GetString(JsonPropertyNames.DataType);
 
     /// <summary>Gets or sets the measure description.</summary>
@@ -411,8 +410,8 @@ public class OntologyMeasure : JsonNodeBackedModel
     }
 
     /// <summary>
-    /// Gets or sets a newer engine dynamic DAX display format. The current local REST MeasureDto
-    /// omits this field; dynamic formatting on top-level metrics is a separate supported contract.
+    /// Gets or sets a dynamic DAX display format. The preview definition service might not accept
+    /// this field on table measures.
     /// </summary>
     public virtual OntologyFormatStringDefinition? FormatStringDefinition
     {

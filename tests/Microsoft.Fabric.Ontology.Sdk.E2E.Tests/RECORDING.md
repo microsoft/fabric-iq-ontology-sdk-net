@@ -1,61 +1,43 @@
-# Recorded E2E Workflow
+# Record and play back E2E tests
 
-This project follows the Azure SDK .NET recorded-test workflow:
+The E2E project uses the Azure SDK test proxy. Record mode sends requests to the
+configured service and writes session files. Playback mode replays committed
+session files without service access.
 
-- Tests run in `Record` or `Playback` mode.
-- The E2E fixture starts a dedicated local test-proxy process for each test run.
-- Developers typically run a record pass and then a playback pass.
+The current preview definition scenario does not have a committed recording.
+Playback for that scenario is unavailable until a sanitized recording is added.
 
-This document focuses on repository-specific commands and defaults. For broader Azure SDK guidance on recorded tests and test-proxy usage, see:
+For test-proxy concepts and troubleshooting, see:
 
-- https://github.com/Azure/azure-sdk-for-net/blob/main/sdk/core/Azure.Core.TestFramework/README.md
-- https://github.com/Azure/azure-sdk-tools/tree/main/tools/test-proxy
+- [Azure.Core.TestFramework recorded tests](https://github.com/Azure/azure-sdk-for-net/blob/main/sdk/core/Azure.Core.TestFramework/README.md)
+- [Azure SDK test proxy](https://github.com/Azure/azure-sdk-tools/tree/main/tools/test-proxy)
 
-Reference patterns in Azure SDK for .NET:
+## Prerequisites
 
-- `sdk/core/Azure.Core.TestFramework/src/RecordedTestBase.cs`
+1. Install the .NET SDK version from `global.json`.
+2. Run `dotnet tool restore` from the repository root.
+3. Obtain access to the preview definition API.
+4. Copy `e2e.record.runsettings` and configure the service and authentication
+   values. Do not commit credentials or tenant-specific settings.
 
-The recordings for the removed `OntologyEndToEndTests` fixture were deleted.
-The current `PublicDefinitionEndToEndTests` fixture is explicit and does not
-yet have a recording. [Work item 2293484](https://dev.azure.com/powerbi/MWC/_workitems/edit/2293484)
-tracks the replacement scenarios and recordings. Until that work is complete,
-normal solution test runs compile this project but do not execute a recorded
-E2E scenario.
+The test fixture starts and stops its own test-proxy process.
 
-## 1) Run a record pass
+## Record a test
 
-Record mode is opt-in and should be used only when you need to regenerate session files.
-
-```powershell
-dotnet test tests/Microsoft.Fabric.Ontology.Sdk.E2E.Tests/Microsoft.Fabric.Ontology.Sdk.E2E.Tests.csproj --settings tests/Microsoft.Fabric.Ontology.Sdk.E2E.Tests/e2e.record.runsettings --filter FullyQualifiedName~Expanded_Definition_RoundTrip
-```
-
-## 2) Run a playback pass
-
-Playback is the default mode for this project. Running the E2E project without `--settings` uses `e2e.playback.runsettings`.
+Use record mode only when you need to create or refresh a session file.
 
 ```powershell
-dotnet test tests/Microsoft.Fabric.Ontology.Sdk.E2E.Tests/Microsoft.Fabric.Ontology.Sdk.E2E.Tests.csproj --filter FullyQualifiedName~Expanded_Definition_RoundTrip
+dotnet test tests\Microsoft.Fabric.Ontology.Sdk.E2E.Tests\Microsoft.Fabric.Ontology.Sdk.E2E.Tests.csproj --settings tests\Microsoft.Fabric.Ontology.Sdk.E2E.Tests\e2e.record.runsettings --filter FullyQualifiedName~Expanded_Definition_RoundTrip
 ```
 
-Equivalent explicit command:
+## Play back a test
 
-```powershell
-dotnet test tests/Microsoft.Fabric.Ontology.Sdk.E2E.Tests/Microsoft.Fabric.Ontology.Sdk.E2E.Tests.csproj --settings tests/Microsoft.Fabric.Ontology.Sdk.E2E.Tests/e2e.playback.runsettings --filter FullyQualifiedName~Expanded_Definition_RoundTrip
-```
+Playback requires a committed session file for the selected test. The current
+preview definition scenario has no recording, so its playback command will not
+work yet.
 
-## Proxy lifecycle
+## Session files
 
-- The fixture attempts a best-effort `dotnet tool restore` and starts test-proxy automatically.
-- The fixture stops only the proxy process it started.
-- No manual proxy start/stop commands are required for standard record/playback runs.
+The test proxy writes recordings under:
 
-For first-time setup, run `dotnet tool restore` from the repo root once before running tests.
-
-## Recording location
-
-Session files are written to:
-
-- `tests/Microsoft.Fabric.Ontology.Sdk.E2E.Tests/SessionRecords/<TestClass>/<TestMethod>.json`
-
-This matches Azure SDK non-assets behavior, where session records are stored under `SessionRecords`.
+`tests\Microsoft.Fabric.Ontology.Sdk.E2E.Tests\SessionRecords\<TestClass>\<TestMethod>.json`

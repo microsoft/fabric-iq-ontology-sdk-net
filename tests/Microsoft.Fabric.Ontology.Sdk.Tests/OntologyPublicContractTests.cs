@@ -8,7 +8,7 @@ using Microsoft.Fabric.Ontology.Sdk.Models;
 namespace Microsoft.Fabric.Ontology.Sdk.Tests;
 
 [TestFixture]
-public class BugBashRegressionTests
+public class OntologyPublicContractTests
 {
     [Test]
     public void Fresh_Model_Uses_The_Ontology_Compatibility_Level()
@@ -62,7 +62,7 @@ public class BugBashRegressionTests
     }
 
     [Test]
-    public void Deserializing_Internal_Compatibility_With_Entities_Is_Allowed()
+    public void Maximum_Int32_Compatibility_With_Entities_Is_Preserved()
     {
         OntologyModel model = OntologyModelSerializer.Deserialize(
             """{"compatibilityLevel":2147483647,"model":{"entities":[{"name":"Order"}]}}""");
@@ -275,7 +275,7 @@ public class BugBashRegressionTests
     }
 
     [Test]
-    public void Failed_Or_NoOp_Entity_Mutations_Do_Not_Create_TmslPlusPlus_Content()
+    public void Failed_Or_Empty_Entity_Mutations_Do_Not_Create_TmslPlusPlus_Content()
     {
         OntologyModel model = OntologyModelSerializer.Deserialize(
             """{"compatibilityLevel":1700,"model":{"tables":[]}}""");
@@ -346,7 +346,7 @@ public class BugBashRegressionTests
     }
 
     [Test]
-    public void Bug_2291459_Entity_Without_A_Name_Is_Visible_Not_Rejected()
+    public void Entity_Without_A_Name_Remains_Visible_And_Lossless()
     {
         const string json =
             """{"compatibilityLevel":1000000,"model":{"entities":[{"backingTable":"X","displayName":"Ghost"}]}}""";

@@ -11,7 +11,7 @@ namespace Microsoft.Fabric.Ontology.Sdk.E2E.Tests;
 public class PublicDefinitionEndToEndTests
 {
     [Test]
-    [Explicit("Requires the Ontology public-definition private preview flight.")]
+    [Explicit("Requires access to the preview definition API.")]
     public async Task Expanded_Definition_RoundTrip()
     {
         await using RecordedTestSession session = await RecordedTestSession.StartAsync().ConfigureAwait(false);

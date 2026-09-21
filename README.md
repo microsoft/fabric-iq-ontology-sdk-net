@@ -6,17 +6,14 @@ The Microsoft Fabric IQ Ontology SDK for .NET manages Ontology items and edits t
 - `OntologyModel` is the editable TMSL++ document.
 - `OntologyModelSerializer` reads and writes TMSL++ JSON without calling Fabric.
 
-`OntologyClient` uses `Microsoft.Fabric.Api` for stable item lifecycle operations. Definition reads and updates use the preview HTTP transport described below.
+`OntologyClient` uses `Microsoft.Fabric.Api` for stable item lifecycle operations.
+Definition reads and updates use a preview service operation.
 
 [Source code][source] | [Package][package] | [Microsoft Fabric documentation][fabric_docs]
 
 > [!IMPORTANT]
-> The definition transport currently targets the workload's `__private/definition` preview route. Do not treat this package as a public definition API release until the matching Fabric Public API contract is approved.
-
-The authoritative local backend checkout implements internal `/v4/.../definition`,
-not that public adapter. See the [local controller-to-storage trace](docs/local-backend-contract.md)
-for the route gap and actual REST capabilities. The SDK is not redirected to
-internal V4 routes.
+> Definition operations are in preview. They may change and are not yet a stable
+> public definition API. Item lifecycle operations use the stable Fabric API.
 
 ## Install
 
@@ -65,7 +62,18 @@ await client.DeleteOntologyAsync(workspaceId, item.Id);
 
 `CreateOntology` creates a blank item. Write its definition with
 `UpdateOntologyModel` as a separate operation. Lifecycle calls use the stable
-Fabric SDK routes under `/v1`. They do not use the private definition pipeline.
+Fabric API.
+
+## API overview
+
+| Operation | Synchronous API | Asynchronous API |
+| --- | --- | --- |
+| List ontology items | `ListOntologies` | `ListOntologiesAsync` |
+| Get ontology item metadata | `GetOntologyItem` | `GetOntologyItemAsync` |
+| Create an ontology item | `CreateOntology` | `CreateOntologyAsync` |
+| Delete an ontology item | `DeleteOntology` | `DeleteOntologyAsync` |
+| Get an ontology definition | `GetOntologyModel` | `GetOntologyModelAsync` |
+| Replace an ontology definition | `UpdateOntologyModel` | `UpdateOntologyModelAsync` |
 
 ## Read, edit, and replace a definition
 
@@ -111,8 +119,8 @@ Compatibility is checked before an outgoing update, not while reading or saving
 an offline document.
 
 The SDK does not depend on or package TOM, TMDL, Microsoft.AnalysisServices, or the
-Analysis Services runtime. Fabric owns backend authoring validation, references,
-feature flights, projection, completion, minimization, and canonical persistence.
+Analysis Services runtime. Fabric performs service-side validation, projection,
+and persistence.
 Known entity objects remain visible even when their names are absent or malformed.
 Typed getters return nullable/default values instead of throwing on incomplete
 service names. Unknown variants remain visible through explicit unknown wrappers.
@@ -153,7 +161,7 @@ Collections adopt unowned objects and copy already owned ones. Reading an absent
 collection does not create it; clearing an absent collection is a no-op. Clearing
 an existing collection retains opaque entries. Text APIs also read TMSL string-line arrays and retain
 that representation when edited. `ToJsonObject()` returns an independent inspection
-snapshot. Neither snapshots nor the general serializer validate the backend contract.
+snapshot. Neither snapshots nor the general serializer validate service requests.
 
 `Namespace` and `DisplayName` are server-derived projections. Setting `QualifiedName` writes only the composite `name` accepted by the service. Property column bindings use `backingConfiguration.type` and `backingConfiguration.valueColumn`; relationship bindings use `backingConfiguration.type` and `backingConfiguration.relationship`:
 
@@ -231,7 +239,7 @@ constructor remains responsible for its component rules.
 Relationship factories reject uninitialized pairs. Multi-column creation also
 requires at least one pair and ordinally equal source and target table names
 across all pairs. These checks do not validate graph membership, types,
-cardinality, entity/table alignment, or backend support. A supplied relationship
+cardinality, entity/table alignment, or service support. A supplied relationship
 or backing configuration keeps its variant; the APIs do not reinterpret it.
 Backing configuration assignment retains the existing adopt-or-copy behavior.
 
@@ -298,8 +306,8 @@ string json = OntologyModelSerializer.Serialize(definition);
 ```
 
 Use `RevertMetadataOverride("description")` on an entity or property to remove a
-local value and its override marker. Inheritance resolution remains service-owned;
-this does not promise that the current REST read materializes an effective view.
+local value and its override marker. Inheritance resolution remains service-owned. Definition reads might not
+materialize an effective inherited view.
 The SDK does not copy inherited objects or cascade renames.
 `OverrideDescription`, `OverrideAnnotations`, and `OverrideSynonyms` set a value
 and its marker together. Passing an empty sequence to the latter two explicitly
@@ -307,21 +315,20 @@ overrides an inherited collection with `[]`.
 
 ## Bind values and attach resources
 
-`OntologyTimeSeriesPropertyBackingConfiguration` exposes `OrderingColumn` and
-the direct `ValueColumn` supported by current REST. Its recursive
-`ValueBackingConfiguration` is a newer engine-only form.
+`OntologyTimeSeriesPropertyBackingConfiguration` exposes `OrderingColumn`, the
+direct `ValueColumn`, and the recursive `ValueBackingConfiguration`.
 `OntologyStructPropertyBackingConfiguration` binds named fields. Their logical
 counterparts are `OntologyStructDataType` and `OntologyTimeSeriesDataType`, with
 `OntologyPrimitiveDataType` and `OntologyAnyDataType` for nested values.
-These recursive APIs support offline engine documents; the authoritative local
-REST DTOs do not support `complexDataType`, `type: "struct"`, or recursive bindings.
+The preview definition service may reject recursive types or bindings. You can
+still use these APIs for offline documents.
 
 Tables expose data columns, measures, annotations, and typed M/entity partition
 sources. `OntologyNamedExpression` supplies shared M expressions.
 `OntologyMultiColumnRelationship` authors positional composite joins.
 
-`OntologyMBindingExpressionBuilder` creates single-line M forms for the common
-backend-supported Ontology binding scenarios represented by its methods. Use a
+`OntologyMBindingExpressionBuilder` creates single-line M forms for the supported
+Ontology binding scenarios represented by its methods. Use a
 named expression with an entity partition when several tables share a connection:
 
 ```csharp
@@ -384,34 +391,22 @@ pump.ResourceLinks.Add(new OntologyFabricItemResourceLink
 For direct references, use `OntologyFabricItemDirectReference` with workspace and
 item GUIDs. No Fabric API package is required to construct a link.
 
-Metrics use `OntologyExplicitMetric` and `OntologyEnrichmentMetric`. For the
-current definition API, an enrichment has `BackingMeasure = new
-OntologyMeasureReference(table, measure)` and no name.
-The current metamodel specification uses `OntologyMeasureReference.Name` plus
-an optional metric `BackingTable`; the SDK types both shapes without converting
+Metrics use `OntologyExplicitMetric` and `OntologyEnrichmentMetric`. An enrichment
+can identify its source with a table and measure reference or with a measure name
+and optional backing table. The SDK preserves both JSON shapes without converting
 between them.
 Fabric materializes visible table measures as projected metrics on every SDK read.
 Projected annotations and synonyms are authored enrichment. Fabric derives and
 validates the other projected fields.
-The engine and backend currently
-disagree about metric identity and explicit DAX; see the
-[documented contract conflicts](docs/schema-coverage.md#source-conflicts-requiring-schema-owner-reconciliation).
 
 The [complete authoring example](tests/Microsoft.Fabric.Ontology.Sdk.Tests/CompleteOntologyFactory.cs)
-has separate ungated-REST and engine-superset profiles, both using public APIs
-without accessing `JsonObject`. Tests check the REST DTO-member inventory and
-compare the engine profile with a complete contract fixture. The ungated REST
-profile excludes inheritance, custom rule namespaces, reusable-property
-annotations/synonyms, recursive types, and dynamic format definitions on table
-measures.
+uses public APIs without accessing `JsonObject`. Its contract test compares the
+serialized model with a complete JSON fixture.
 
 The production package explicitly references `Azure.Core` and `System.Text.Json`;
 the latter's JSON types are part of the public API.
 
 See [samples](samples/README.md) for model updates, expanded reads, and error handling.
-See [TMSL++ schema coverage](docs/schema-coverage.md) and its checked JSON inventory
-for every typed member, lossless behavior, evidence-backed exclusions, and
-unresolved schema-owner decisions.
 
 ## Contributing
 

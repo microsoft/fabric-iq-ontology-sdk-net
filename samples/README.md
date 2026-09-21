@@ -15,5 +15,5 @@ dotnet add package Azure.Identity
 - [Error handling](Sample4_ErrorHandling.md)
 
 Use one `OntologyClient` for both parts of the workflow. Item lifecycle calls use
-`Microsoft.Fabric.Api`. Definition reads and updates use the
-`__private/definition` preview route through the SDK.
+the stable Fabric API. Definition reads and updates are preview operations and
+may change before a stable public definition API is available.
