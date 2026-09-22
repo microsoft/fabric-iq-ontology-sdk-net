@@ -94,7 +94,8 @@ public class OntologyModelClientTests
             "entityRelationships":[{"name":"R","Namespace":null,"DisplayName":42,"future":true}],
             "rules":[{"name":"Rule","namespace":"default","displayName":"Rule"}],
             "metrics":[{"type":"explicit","name":"ops#M","namespace":"ops","displayName":"M","future":null},
-            {"type":"futureMetric","NAMESPACE":"future","DISPLAYNAME":"future","payload":{"namespace":"keep"}}],
+            {"type":"futureMetric","NAMESPACE":"future","DISPLAYNAME":"future","payload":{"namespace":"keep"}},
+            {"namespace":"missing","displayName":"missing"}],
             "futureCollection":[{"namespace":"keep","displayName":"keep"}]}}
             """;
         var transport = new MockPipelineTransport(
@@ -117,7 +118,7 @@ public class OntologyModelClientTests
         }
 
         JsonObject expected = (JsonObject)JsonNode.Parse(callerJson)!;
-        foreach (string collection in new[] { "entities", "entityRelationships", "rules", "metrics" })
+        foreach (string collection in new[] { "entities", "entityRelationships", "rules" })
         {
             foreach (JsonObject item in ((JsonArray)expected["model"]![collection]!).OfType<JsonObject>())
             {
@@ -129,9 +130,22 @@ public class OntologyModelClientTests
                 }
             }
         }
+        JsonObject knownMetric = (JsonObject)expected["model"]!["metrics"]![0]!;
+        knownMetric.Remove("namespace");
+        knownMetric.Remove("displayName");
         Assert.That(transport.Requests[1].Content, Is.EqualTo(expected.ToJsonString()));
         Assert.That(OntologyModelSerializer.Serialize(model), Is.EqualTo(callerJson));
-        Assert.That(model.Metrics[0].ToJsonObject().ContainsKey("namespace"), Is.True);
+        Assert.Multiple(() =>
+        {
+            Assert.That(model.Metrics[0].ToJsonObject().ContainsKey("namespace"), Is.True);
+            Assert.That(
+                transport.Requests[1].Content,
+                Does.Contain(
+                    """"type":"futureMetric","NAMESPACE":"future","DISPLAYNAME":"future""""));
+            Assert.That(
+                transport.Requests[1].Content,
+                Does.Contain(""""namespace":"missing","displayName":"missing""""));
+        });
     }
 
     [TestCase(false)]

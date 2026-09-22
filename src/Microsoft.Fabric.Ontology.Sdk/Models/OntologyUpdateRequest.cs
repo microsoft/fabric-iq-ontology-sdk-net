@@ -64,6 +64,13 @@ internal static class OntologyUpdateRequest
 
                 foreach (JsonObject item in items.OfType<JsonObject>())
                 {
+                    if (collection.Key.Equals(JsonPropertyNames.Metrics, StringComparison.OrdinalIgnoreCase)
+                        && Discriminator.Read(item, JsonPropertyNames.Type) is not
+                            ("explicit" or "enrichment" or "projected"))
+                    {
+                        continue;
+                    }
+
                     string[] projections = item.Select(property => property.Key).Where(key =>
                         key.Equals(JsonPropertyNames.Namespace, StringComparison.OrdinalIgnoreCase)
                         || key.Equals(JsonPropertyNames.DisplayName, StringComparison.OrdinalIgnoreCase)).ToArray();
