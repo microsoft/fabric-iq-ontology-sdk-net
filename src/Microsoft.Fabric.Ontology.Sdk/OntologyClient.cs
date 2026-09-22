@@ -7,6 +7,8 @@ using Azure;
 using Azure.Core;
 using Azure.Core.Pipeline;
 using Microsoft.Fabric.Ontology.Sdk.Models;
+using FabricSensitivityLabelApplyStrategy = Microsoft.Fabric.Api.Core.Models.SensitivityLabelApplyStrategy;
+using FabricSensitivityLabelSettings = Microsoft.Fabric.Api.Core.Models.SensitivityLabelSettings;
 using FabricCreateOntologyRequest = Microsoft.Fabric.Api.Ontology.Models.CreateOntologyRequest;
 using FabricItemsClient = Microsoft.Fabric.Api.Ontology.ItemsClient;
 using FabricOntology = Microsoft.Fabric.Api.Ontology.Models.Ontology;
@@ -497,8 +499,37 @@ public class OntologyClient
     {
         return new FabricCreateOntologyRequest(displayName)
         {
-            Description = options?.Description
+            Description = options?.Description,
+            SensitivityLabelSettings = ToFabricSensitivityLabelSettings(options?.SensitivityLabelSettings)
         };
+    }
+
+    private static FabricSensitivityLabelSettings? ToFabricSensitivityLabelSettings(
+        OntologySensitivityLabelSettings? settings)
+    {
+        if (settings is null)
+        {
+            return null;
+        }
+
+        var result = new FabricSensitivityLabelSettings(settings.LabelId);
+        if (!settings.ApplyStrategy.HasValue)
+        {
+            return result;
+        }
+
+        result.SensitivityLabelApplyStrategy = settings.ApplyStrategy.Value switch
+        {
+            OntologySensitivityLabelApplyStrategy.ApplyOrFail =>
+                FabricSensitivityLabelApplyStrategy.ApplyOrFail,
+            OntologySensitivityLabelApplyStrategy.Ignore =>
+                FabricSensitivityLabelApplyStrategy.Ignore,
+            _ => throw new ArgumentOutOfRangeException(
+                nameof(settings),
+                settings.ApplyStrategy,
+                "Unsupported sensitivity label apply strategy.")
+        };
+        return result;
     }
 
     private static OntologyItem ToOntologyItem(FabricOntology ontology)

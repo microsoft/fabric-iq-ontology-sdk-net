@@ -48,7 +48,15 @@ Guid workspaceId = Guid.Parse("<workspace-id>");
 Response<OntologyItem> created = await client.CreateOntologyAsync(
     workspaceId,
     "Equipment",
-    new CreateOntologyOptions { Description = "Equipment and operating sites" });
+    new CreateOntologyOptions
+    {
+        Description = "Equipment and operating sites",
+        SensitivityLabelSettings = new OntologySensitivityLabelSettings(
+            Guid.Parse("<sensitivity-label-id>"))
+        {
+            ApplyStrategy = OntologySensitivityLabelApplyStrategy.ApplyOrFail
+        }
+    });
 
 OntologyItem item = created.Value;
 

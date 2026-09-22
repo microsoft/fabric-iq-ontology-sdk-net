@@ -12,4 +12,9 @@ public class CreateOntologyOptions
     /// Gets or sets the ontology description.
     /// </summary>
     public virtual string? Description { get; set; }
+
+    /// <summary>
+    /// Gets or sets the sensitivity label to apply when creating the ontology.
+    /// </summary>
+    public virtual OntologySensitivityLabelSettings? SensitivityLabelSettings { get; set; }
 }

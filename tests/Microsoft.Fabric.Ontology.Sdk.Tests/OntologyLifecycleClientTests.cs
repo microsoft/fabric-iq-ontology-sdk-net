@@ -14,6 +14,7 @@ public class OntologyLifecycleClientTests
     private static readonly Guid s_workspaceId = Guid.Parse("11111111-1111-1111-1111-111111111111");
     private static readonly Guid s_ontologyId = Guid.Parse("22222222-2222-2222-2222-222222222222");
     private static readonly Guid s_folderId = Guid.Parse("33333333-3333-3333-3333-333333333333");
+    private static readonly Guid s_sensitivityLabelId = Guid.Parse("44444444-4444-4444-4444-444444444444");
 
     [Test]
     public void List_Maps_Items_And_Traverses_Fabric_Pages()
@@ -156,7 +157,14 @@ public class OntologyLifecycleClientTests
             ItemJson(s_ontologyId, "Equipment", "Equipment description", s_folderId));
         using var transport = new MockPipelineTransport(response);
         OntologyClient client = CreateClient(transport);
-        var options = new CreateOntologyOptions { Description = "Equipment description" };
+        var options = new CreateOntologyOptions
+        {
+            Description = "Equipment description",
+            SensitivityLabelSettings = new OntologySensitivityLabelSettings(s_sensitivityLabelId)
+            {
+                ApplyStrategy = OntologySensitivityLabelApplyStrategy.Ignore
+            }
+        };
 
         Response<OntologyItem> result = async
             ? await client.CreateOntologyAsync(s_workspaceId, "Equipment", options)
@@ -174,8 +182,40 @@ public class OntologyLifecycleClientTests
                 Is.EqualTo($"https://example.test/v1/workspaces/{s_workspaceId}/ontologies"));
             Assert.That(content["displayName"]!.GetValue<string>(), Is.EqualTo("Equipment"));
             Assert.That(content["description"]!.GetValue<string>(), Is.EqualTo("Equipment description"));
+            Assert.That(
+                content["sensitivityLabelSettings"]!["labelId"]!.GetValue<Guid>(),
+                Is.EqualTo(s_sensitivityLabelId));
+            Assert.That(
+                content["sensitivityLabelSettings"]!["sensitivityLabelApplyStrategy"]!.GetValue<string>(),
+                Is.EqualTo("Ignore"));
             Assert.That(content.ContainsKey("definition"), Is.False);
             Assert.That(content.ContainsKey("model"), Is.False);
+        });
+    }
+
+    [Test]
+    public void Create_With_Default_Label_Strategy_Omits_The_Strategy()
+    {
+        var response = new MockPipelineResponse(
+            201,
+            ItemJson(s_ontologyId, "Equipment", string.Empty, folderId: null));
+        using var transport = new MockPipelineTransport(response);
+        OntologyClient client = CreateClient(transport);
+
+        client.CreateOntology(
+            s_workspaceId,
+            "Equipment",
+            new CreateOntologyOptions
+            {
+                SensitivityLabelSettings = new OntologySensitivityLabelSettings(s_sensitivityLabelId)
+            });
+
+        JsonObject content = (JsonObject)JsonNode.Parse(transport.Requests.Single().Content!)!;
+        JsonObject settings = (JsonObject)content["sensitivityLabelSettings"]!;
+        Assert.Multiple(() =>
+        {
+            Assert.That(settings["labelId"]!.GetValue<Guid>(), Is.EqualTo(s_sensitivityLabelId));
+            Assert.That(settings.ContainsKey("sensitivityLabelApplyStrategy"), Is.False);
         });
     }
 
@@ -197,6 +237,7 @@ public class OntologyLifecycleClientTests
             Assert.That(content.ContainsKey("description"), Is.False);
             Assert.That(content.ContainsKey("definition"), Is.False);
             Assert.That(content.ContainsKey("model"), Is.False);
+            Assert.That(content.ContainsKey("sensitivityLabelSettings"), Is.False);
         });
     }
 

@@ -408,8 +408,19 @@ public class OntologyPublicContractTests
                 Has.None.Contains("Microsoft.Fabric.Api"));
             Assert.That(listMethod.ReturnType, Is.EqualTo(typeof(IEnumerable<OntologyItem>)));
             Assert.That(listAsyncMethod.ReturnType, Is.EqualTo(typeof(IAsyncEnumerable<OntologyItem>)));
-            Assert.That(createProperties, Has.Length.EqualTo(1));
-            Assert.That(createProperties.Single().Name, Is.EqualTo("Description"));
+            Assert.That(createProperties, Has.Length.EqualTo(2));
+            Assert.That(
+                createProperties.Select(property => property.Name),
+                Does.Contain("Description").And.Contain("SensitivityLabelSettings"));
+            Assert.That(
+                createProperties.Single(property => property.Name == "SensitivityLabelSettings").PropertyType,
+                Is.EqualTo(typeof(OntologySensitivityLabelSettings)));
+            Assert.That(
+                typeof(OntologySensitivityLabelSettings).Assembly,
+                Is.EqualTo(typeof(OntologyClient).Assembly));
+            Assert.That(
+                typeof(OntologySensitivityLabelApplyStrategy).Assembly,
+                Is.EqualTo(typeof(OntologyClient).Assembly));
         });
     }
 
