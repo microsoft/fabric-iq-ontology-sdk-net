@@ -4,8 +4,8 @@ The E2E project uses the Azure SDK test proxy. Record mode sends requests to the
 configured service and writes session files. Playback mode replays committed
 session files without service access.
 
-The current preview definition scenario does not have a committed recording.
-Playback for that scenario is unavailable until a sanitized recording is added.
+Committed recordings let the PR gates exercise item lifecycle and preview
+definition behavior without live service access.
 
 For test-proxy concepts and troubleshooting, see:
 
@@ -25,16 +25,26 @@ The test fixture starts and stops its own test-proxy process.
 ## Record a test
 
 Use record mode only when you need to create or refresh a session file.
+The fixture registers all repository sanitizers with the test proxy before the
+first service request. The proxy therefore writes the final commit-ready session
+file directly; recording does not require a separate rewrite or cleanup step.
 
 ```powershell
-dotnet test tests\Microsoft.Fabric.Ontology.Sdk.E2E.Tests\Microsoft.Fabric.Ontology.Sdk.E2E.Tests.csproj --settings tests\Microsoft.Fabric.Ontology.Sdk.E2E.Tests\e2e.record.runsettings --filter FullyQualifiedName~Expanded_Definition_RoundTrip
+dotnet test tests\Microsoft.Fabric.Ontology.Sdk.E2E.Tests\Microsoft.Fabric.Ontology.Sdk.E2E.Tests.csproj --settings tests\Microsoft.Fabric.Ontology.Sdk.E2E.Tests\e2e.record.runsettings
 ```
+
+Configured workspace and data-source values are replaced with stable public
+placeholders in request URIs, bodies, headers, and playback variables. Add new
+environment-specific settings to `E2ERecordingVariables.SanitizedValues` so new
+tests inherit the same zero-friction recording behavior.
 
 ## Play back a test
 
-Playback requires a committed session file for the selected test. The current
-preview definition scenario has no recording, so its playback command will not
-work yet.
+Playback uses the committed session files and does not require service access.
+
+```powershell
+dotnet test tests\Microsoft.Fabric.Ontology.Sdk.E2E.Tests\Microsoft.Fabric.Ontology.Sdk.E2E.Tests.csproj --settings tests\Microsoft.Fabric.Ontology.Sdk.E2E.Tests\e2e.playback.runsettings
+```
 
 ## Session files
 

@@ -1,0 +1,33 @@
+trigger: none
+
+pr:
+  branches:
+    include:
+      - main
+
+pool:
+  vmImage: ubuntu-latest
+
+steps:
+  - checkout: self
+
+  - task: UseDotNet@2
+    displayName: Use .NET SDK
+    inputs:
+      packageType: sdk
+      useGlobalJson: true
+
+  - task: PowerShell@2
+    displayName: Build, test, play back E2E recordings, and pack
+    inputs:
+      pwsh: true
+      targetType: inline
+      script: ./build.ps1 -Configuration Release -RunE2EPlayback
+
+  - task: PublishTestResults@2
+    displayName: Publish test results
+    condition: succeededOrFailed()
+    inputs:
+      testResultsFormat: VSTest
+      testResultsFiles: artifacts/test-results/**/*.trx
+      failTaskOnFailedTests: true

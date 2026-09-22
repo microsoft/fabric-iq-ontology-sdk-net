@@ -27,9 +27,8 @@ The repository includes an explicit real-service E2E test suite in:
 
 - `tests/Microsoft.Fabric.Ontology.Sdk.E2E.Tests`
 
-The current preview definition scenario has no committed recording. Contributors
-with access to the preview definition API can record it. Playback becomes
-available after a sanitized recording is committed.
+Committed recordings cover item lifecycle and preview definition behavior.
+Contributors with preview access can refresh them when service behavior changes.
 
 Use the runsettings template to configure workspace, endpoint, and authentication
 values:
@@ -50,6 +49,13 @@ dotnet test tests/Microsoft.Fabric.Ontology.Sdk.E2E.Tests/Microsoft.Fabric.Ontol
 
 See `tests/Microsoft.Fabric.Ontology.Sdk.E2E.Tests/RECORDING.md` for the targeted
 record command and test-proxy details.
+
+## Pull Request Validation
+
+GitHub Actions and Azure Pipelines run the repository build script on public
+hosted agents. Both gates restore public dependencies, verify formatting, build
+the solution, run unit tests, and play back the committed E2E recordings. The
+Azure Pipelines gate also packs the NuGet package.
 
 ### Versioning During Iteration
 

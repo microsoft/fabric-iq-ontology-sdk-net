@@ -17,6 +17,23 @@
 
     <!-- Lakehouse binding tests -->
     <Parameter name="LakehouseId" value="00000000-0000-0000-0000-000000000000" />
+    <Parameter name="LakehouseName" value="" />
+    <Parameter name="LakehouseTableName" value="" />
+    <Parameter name="OneLakeDfsEndpoint" value="" />
+
+    <!-- Eventhouse binding tests -->
+    <Parameter name="KqlDatabaseId" value="00000000-0000-0000-0000-000000000000" />
+    <Parameter name="KqlDatabaseName" value="" />
+    <Parameter name="KqlQueryServiceUri" value="" />
+    <Parameter name="KqlTableName" value="" />
+
+    <!-- Semantic model binding tests -->
+    <Parameter name="SemanticModelWorkspaceId" value="00000000-0000-0000-0000-000000000000" />
+    <Parameter name="SemanticModelWorkspaceName" value="" />
+    <Parameter name="SemanticModelId" value="00000000-0000-0000-0000-000000000000" />
+    <Parameter name="SemanticModelName" value="" />
+    <Parameter name="SemanticModelServer" value="" />
+    <Parameter name="SemanticModelTableName" value="" />
 
     <!-- Auth option A: direct bearer token -->
     <!-- <Parameter name="BearerToken" value="" /> -->
