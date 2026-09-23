@@ -1,25 +1,15 @@
 # Sample 4: error handling
 
+This fragment focuses on handling definition update failures. It assumes that
+the surrounding sample has already created `client`, `workspaceId`,
+`ontologyId`, and `model`.
+
 ```csharp
-using System;
 using Azure;
-using Azure.Identity;
-using Microsoft.Fabric.Ontology.Sdk;
-using Microsoft.Fabric.Ontology.Sdk.Models;
-
-Guid workspaceId = Guid.Parse("<workspace-id>");
-Guid ontologyId = Guid.Parse("<ontology-id>");
-var client = new OntologyClient(
-    new Uri("https://api.fabric.microsoft.com"),
-    new DefaultAzureCredential());
-
-OntologyModel model = (
-    await client.GetOntologyModelAsync(workspaceId, ontologyId)).Value;
-model.Description = "Equipment and operating sites";
 
 try
 {
-    Operation<OntologyModel> update = await client.UpdateOntologyModelAsync(
+    await client.UpdateOntologyModelAsync(
         WaitUntil.Completed,
         workspaceId,
         ontologyId,
