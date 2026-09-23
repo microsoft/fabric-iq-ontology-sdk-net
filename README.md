@@ -110,11 +110,11 @@ OntologyModel committed = update.Value;
 
 The update replaces the whole document. Use the returned expanded model for the
 next edit because Fabric may assign lineage tags, normalize values, and materialize
-projected concepts. Every ontology definition read uses `?expand=true`. A successful update performs
-an expanded readback before exposing `Operation.Value`; `202` operations still poll
-through the service's standard operation and result URLs first.
-The service must enable ontology auto-projection for the target workspace. The SDK
-does not fall back to an unexpanded document if that capability is unavailable.
+service-derived concepts. Every ontology definition read uses `?expand=true`. A
+successful update performs an expanded readback before exposing `Operation.Value`;
+`202` operations still poll through the service's standard operation and result
+URLs first. The target workspace must support expanded definition reads. The SDK
+does not fall back to an unexpanded document if they are unavailable.
 
 ## Compatibility behavior
 
@@ -128,16 +128,16 @@ Compatibility is checked before an outgoing update, not while reading or saving
 an offline document.
 
 The SDK does not depend on or package TOM, TMDL, Microsoft.AnalysisServices, or the
-Analysis Services runtime. Fabric performs service-side validation, projection,
+Analysis Services runtime. Fabric performs service-side validation, completion,
 and persistence.
 Known entity objects remain visible even when their names are absent or malformed.
 Typed getters return nullable/default values instead of throwing on incomplete
 service names. Unknown variants remain visible through explicit unknown wrappers.
 
 `UpdateOntologyModel` prepares a separate request clone. It checks outgoing
-compatibility, then removes server-derived
-`namespace`/`displayName` projections on entities, entity relationships, rules, and
-metrics. The caller's model is never changed by this preparation. Ordinary
+compatibility, then removes server-derived `namespace` and `displayName` fields
+on entities, entity relationships, rules, and metrics. The caller's model is
+never changed by this preparation. Ordinary
 serialization remains lossless and does not sanitize those fields. Missing, malformed,
 and duplicate entity names pass through to Fabric, which owns semantic validation.
 
@@ -165,7 +165,7 @@ an existing collection retains opaque entries. Text APIs also read TMSL string-l
 that representation when edited. `ToJsonObject()` returns an independent inspection
 snapshot. Neither snapshots nor the general serializer validate service requests.
 
-`Namespace` and `DisplayName` are server-derived projections. Setting `QualifiedName` writes only the composite `name` accepted by the service. Property column bindings use `backingConfiguration.type` and `backingConfiguration.valueColumn`; relationship bindings use `backingConfiguration.type` and `backingConfiguration.relationship`:
+`Namespace` and `DisplayName` are server-derived fields. Setting `QualifiedName` writes only the composite `name` accepted by the service. Property column bindings use `backingConfiguration.type` and `backingConfiguration.valueColumn`; relationship bindings use `backingConfiguration.type` and `backingConfiguration.relationship`:
 
 ```csharp
 var property = new OntologyEntityProperty
@@ -231,8 +231,8 @@ to snapshot the table name and both relationship names.
 
 These APIs require source names to be JSON strings. Empty and whitespace strings
 are accepted unchanged. Object-based column constructors check that each column
-belongs to its supplied table by JSON-node identity, not by name. Reprojected
-wrappers over the same node work; same-name foreign columns do not. Collections
+belongs to its supplied table by JSON-node identity, not by name. Fresh wrappers
+over the same node work; same-name foreign columns do not. Collections
 copy already owned objects, so use the destination collection's column when
 referencing a copy. `OntologyEntityRelationship.Create` rejects only an
 uninitialized relationship `OntologyQualifiedName`; the value type's own
@@ -396,9 +396,9 @@ Metrics use `OntologyExplicitMetric` and `OntologyEnrichmentMetric`. An enrichme
 can identify its source with a table and measure reference or with a measure name
 and optional backing table. The SDK preserves both JSON shapes without converting
 between them.
-Fabric materializes visible table measures as projected metrics on every SDK read.
-Projected annotations and synonyms are authored enrichment. Fabric derives and
-validates the other projected fields.
+Fabric materializes visible table measures as `OntologyProjectedMetric` instances
+on every SDK read. Their annotations and synonyms are authored enrichment. Fabric
+derives and validates the other fields.
 
 The production package explicitly references `Azure.Core` and `System.Text.Json`;
 the latter's JSON types are part of the public API.

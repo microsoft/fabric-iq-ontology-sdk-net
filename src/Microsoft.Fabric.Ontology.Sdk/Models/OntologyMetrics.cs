@@ -8,8 +8,9 @@ namespace Microsoft.Fabric.Ontology.Sdk.Models;
 /// <summary>
 /// An ontology metric. Use <see cref="OntologyExplicitMetric"/> for a calculation or intent and
 /// <see cref="OntologyEnrichmentMetric"/> for metadata attached to a table measure.
-/// The preview definition service accepts projected metrics on whole-document writes, including
-/// synonym edits. Fabric validates field combinations, source-measure agreement, and dialect applicability.
+/// The definition can contain <see cref="OntologyProjectedMetric"/> instances materialized from table
+/// measures. Whole-document updates can edit their annotations and synonyms. Fabric validates the
+/// remaining fields, source-measure agreement, and dialect applicability.
 /// </summary>
 public abstract class OntologyMetric : JsonNodeBackedModel
 {
@@ -185,8 +186,8 @@ public sealed class OntologyEnrichmentMetric : OntologyMetric
 public sealed class OntologyProjectedMetric : OntologyMetric
 {
     /// <summary>
-    /// Initializes a projected metric. Normal SDK authoring should
-    /// create the table measure and let Fabric materialize this expanded view.
+    /// Initializes a metric with the <c>projected</c> wire type. Fabric normally materializes
+    /// these metrics from table measures.
     /// </summary>
     public OntologyProjectedMetric() : base("projected")
     {

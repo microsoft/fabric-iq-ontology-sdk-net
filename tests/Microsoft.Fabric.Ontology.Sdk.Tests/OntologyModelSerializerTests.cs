@@ -431,7 +431,7 @@ public class OntologyModelSerializerTests
     }
 
     [Test]
-    public void QualifiedName_Projection_Prefers_Explicit_Fields_And_Synchronizes_On_Set()
+    public void QualifiedName_Derivation_Prefers_Explicit_Fields_And_Synchronizes_On_Set()
     {
         const string json = """
             {

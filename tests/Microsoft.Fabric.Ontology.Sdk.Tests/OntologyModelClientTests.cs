@@ -99,7 +99,7 @@ public class OntologyModelClientTests
 
     [TestCase(false)]
     [TestCase(true)]
-    public async Task Update_Prepares_A_Clone_And_Removes_Get_Shaped_Name_Projections(bool async)
+    public async Task Update_Prepares_A_Clone_And_Removes_Get_Shaped_Derived_Name_Fields(bool async)
     {
         const string responseJson = """
             {"compatibilityLevel":1000000,"model":{

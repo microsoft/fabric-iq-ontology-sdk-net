@@ -11,7 +11,7 @@ internal static class OntologyUpdateRequest
     {
         OntologyModel request = model.DeepClone();
         ValidateCompatibility(request.Root);
-        RemoveNameProjections(request.Root);
+        RemoveDerivedNameFields(request.Root);
         return request;
     }
 
@@ -49,7 +49,7 @@ internal static class OntologyUpdateRequest
         }
     }
 
-    private static void RemoveNameProjections(JsonObject root)
+    private static void RemoveDerivedNameFields(JsonObject root)
     {
         foreach (JsonObject model in root.Where(property =>
             property.Key.Equals(JsonPropertyNames.Model, StringComparison.OrdinalIgnoreCase))
@@ -57,7 +57,7 @@ internal static class OntologyUpdateRequest
         {
             foreach (KeyValuePair<string, JsonNode?> collection in model)
             {
-                if (!RejectsNameProjections(collection.Key) || collection.Value is not JsonArray items)
+                if (!RejectsDerivedNameFields(collection.Key) || collection.Value is not JsonArray items)
                 {
                     continue;
                 }
@@ -71,10 +71,10 @@ internal static class OntologyUpdateRequest
                         continue;
                     }
 
-                    string[] projections = item.Select(property => property.Key).Where(key =>
+                    string[] derivedFields = item.Select(property => property.Key).Where(key =>
                         key.Equals(JsonPropertyNames.Namespace, StringComparison.OrdinalIgnoreCase)
                         || key.Equals(JsonPropertyNames.DisplayName, StringComparison.OrdinalIgnoreCase)).ToArray();
-                    foreach (string key in projections)
+                    foreach (string key in derivedFields)
                     {
                         item.Remove(key);
                     }
@@ -83,7 +83,7 @@ internal static class OntologyUpdateRequest
         }
     }
 
-    private static bool RejectsNameProjections(string collection) =>
+    private static bool RejectsDerivedNameFields(string collection) =>
         collection.Equals(JsonPropertyNames.Entities, StringComparison.OrdinalIgnoreCase)
         || collection.Equals(JsonPropertyNames.EntityRelationships, StringComparison.OrdinalIgnoreCase)
         || collection.Equals(JsonPropertyNames.Rules, StringComparison.OrdinalIgnoreCase)

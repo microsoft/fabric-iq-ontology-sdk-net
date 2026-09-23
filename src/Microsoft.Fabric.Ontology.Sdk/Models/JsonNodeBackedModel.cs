@@ -18,7 +18,7 @@ namespace Microsoft.Fabric.Ontology.Sdk.Models;
 /// visible typed entries and are removed by an explicit clear of their collection.
 /// Ordinary nullable setters write JSON null; qualified-name reference setters remove the field on null.
 /// Names and references do not cascade. Fabric owns semantic validation and composition.
-/// Qualified-name projection getters return null for malformed names; qualified-name collection
+/// Qualified-name getters return null for malformed names; qualified-name collection
 /// views return the default value for malformed string entries. Raw string/JSON values remain intact.
 /// </remarks>
 public abstract class JsonNodeBackedModel

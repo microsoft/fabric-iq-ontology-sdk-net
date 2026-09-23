@@ -52,20 +52,37 @@ public class RichAuthoringEndToEndTests
                 created.Value.Id,
                 authored).ConfigureAwait(false);
             OntologyModel readback = update.Value;
+            OntologyProjectedMetric projectedMetric = readback.Metrics
+                .OfType<OntologyProjectedMetric>()
+                .Single(metric => metric.BackingMeasure?.Measure == "Equipment Count");
+            projectedMetric.Synonyms.Add("Equipment total");
+
+            Operation<OntologyModel> enrichmentUpdate = await client.UpdateOntologyModelAsync(
+                WaitUntil.Completed,
+                workspaceId,
+                created.Value.Id,
+                readback).ConfigureAwait(false);
+            OntologyModel enrichedReadback = enrichmentUpdate.Value;
 
             Assert.Multiple(() =>
             {
-                Assert.That(readback.Tables, Has.Count.EqualTo(2));
-                Assert.That(readback.Relationships, Has.Count.EqualTo(1));
-                Assert.That(readback.Entities, Has.Count.EqualTo(2));
-                Assert.That(readback.EntityRelationships, Has.Count.EqualTo(1));
-                Assert.That(readback.Rules, Has.Count.EqualTo(1));
-                Assert.That(readback.Metrics.OfType<OntologyExplicitMetric>(), Has.Exactly(1).Items);
+                Assert.That(enrichedReadback.Tables, Has.Count.EqualTo(2));
+                Assert.That(enrichedReadback.Relationships, Has.Count.EqualTo(1));
+                Assert.That(enrichedReadback.Entities, Has.Count.EqualTo(2));
+                Assert.That(enrichedReadback.EntityRelationships, Has.Count.EqualTo(1));
+                Assert.That(enrichedReadback.Rules, Has.Count.EqualTo(1));
+                Assert.That(enrichedReadback.Metrics.OfType<OntologyExplicitMetric>(), Has.Exactly(1).Items);
                 Assert.That(
-                    readback.Expressions.Select(expression => expression.Expression),
+                    enrichedReadback.Metrics
+                        .OfType<OntologyProjectedMetric>()
+                        .Single(metric => metric.BackingMeasure?.Measure == "Equipment Count")
+                        .Synonyms,
+                    Does.Contain("Equipment total"));
+                Assert.That(
+                    enrichedReadback.Expressions.Select(expression => expression.Expression),
                     Has.Some.Contains(lakehouseId.ToString()));
                 Assert.That(
-                    readback.Tables
+                    enrichedReadback.Tables
                         .SelectMany(table => table.Partitions)
                         .Select(partition => partition.Source)
                         .OfType<OntologyMPartitionSource>()

@@ -79,7 +79,7 @@ public class OntologyServiceContractTests
     }
 
     [Test]
-    public void Metric_Projections_Are_Preserved_Until_The_Name_Is_Edited()
+    public void Derived_Metric_Name_Fields_Are_Preserved_Until_The_Name_Is_Edited()
     {
         OntologyModel model = OntologyModelSerializer.Deserialize("""
             {"compatibilityLevel":1000000,"model":{"metrics":[{
