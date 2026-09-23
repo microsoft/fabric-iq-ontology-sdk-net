@@ -14,9 +14,9 @@ public class OntologyTableSourceBindingTests
     private static readonly string[] FactoryNames =
     {
         "CreateLakehouseTable",
-        "CreateEventhouseEntity",
+        "CreateEventhouseTable",
         "CreateEventhouseQuery",
-        "CreateKqlDatabaseEntity",
+        "CreateKqlDatabaseTable",
         "CreateSqlTable",
         "CreateFabricWarehouseTable",
         "CreateSqlQuery",
@@ -46,9 +46,9 @@ public class OntologyTableSourceBindingTests
     }
 
     [Test]
-    public void Eventhouse_entity_uses_inline_canonical_M_and_directQuery()
+    public void Eventhouse_table_uses_inline_canonical_M_and_directQuery()
     {
-        OntologyTableSourceBinding binding = OntologyTableSourceBinding.CreateEventhouseEntity(
+        OntologyTableSourceBinding binding = OntologyTableSourceBinding.CreateEventhouseTable(
             "TelemetryPartition",
             "https://cluster.kusto.fabric.microsoft.com",
             "Operations",
@@ -76,9 +76,9 @@ public class OntologyTableSourceBindingTests
     }
 
     [Test]
-    public void Kql_database_entity_uses_inline_canonical_M_and_directQuery()
+    public void Kql_database_table_uses_inline_canonical_M_and_directQuery()
     {
-        OntologyTableSourceBinding binding = OntologyTableSourceBinding.CreateKqlDatabaseEntity(
+        OntologyTableSourceBinding binding = OntologyTableSourceBinding.CreateKqlDatabaseTable(
             "TelemetryPartition",
             "https://cluster.kusto.fabric.microsoft.com",
             "Operations",
@@ -168,13 +168,13 @@ public class OntologyTableSourceBindingTests
     {
         var reference = new OntologyFabricItemDirectReference(WorkspaceId, ItemId);
 
-        OntologyTableSourceBinding withLink = OntologyTableSourceBinding.CreateEventhouseEntity(
+        OntologyTableSourceBinding withLink = OntologyTableSourceBinding.CreateEventhouseTable(
             "TelemetryPartition",
             "cluster",
             "database",
             "Telemetry",
             reference);
-        OntologyTableSourceBinding withoutLink = OntologyTableSourceBinding.CreateEventhouseEntity(
+        OntologyTableSourceBinding withoutLink = OntologyTableSourceBinding.CreateEventhouseTable(
             "TelemetryPartition",
             "cluster",
             "database",
@@ -347,14 +347,14 @@ public class OntologyTableSourceBindingTests
         yield return Invalid("Lakehouse_tableName", "tableName", value =>
             OntologyTableSourceBinding.CreateLakehouseTable("Partition", "Source", "endpoint", WorkspaceId, ItemId, "dbo", value));
 
-        yield return Invalid("EventhouseEntity_partitionName", "partitionName", value =>
-            OntologyTableSourceBinding.CreateEventhouseEntity(value, "cluster", "database", "entity"));
-        yield return Invalid("EventhouseEntity_clusterUri", "clusterUri", value =>
-            OntologyTableSourceBinding.CreateEventhouseEntity("Partition", value, "database", "entity"));
-        yield return Invalid("EventhouseEntity_databaseName", "databaseName", value =>
-            OntologyTableSourceBinding.CreateEventhouseEntity("Partition", "cluster", value, "entity"));
-        yield return Invalid("EventhouseEntity_entityName", "entityName", value =>
-            OntologyTableSourceBinding.CreateEventhouseEntity("Partition", "cluster", "database", value));
+        yield return Invalid("EventhouseTable_partitionName", "partitionName", value =>
+            OntologyTableSourceBinding.CreateEventhouseTable(value, "cluster", "database", "table"));
+        yield return Invalid("EventhouseTable_clusterUri", "clusterUri", value =>
+            OntologyTableSourceBinding.CreateEventhouseTable("Partition", value, "database", "table"));
+        yield return Invalid("EventhouseTable_databaseName", "databaseName", value =>
+            OntologyTableSourceBinding.CreateEventhouseTable("Partition", "cluster", value, "table"));
+        yield return Invalid("EventhouseTable_tableOrFunctionName", "tableOrFunctionName", value =>
+            OntologyTableSourceBinding.CreateEventhouseTable("Partition", "cluster", "database", value));
 
         yield return Invalid("EventhouseQuery_partitionName", "partitionName", value =>
             OntologyTableSourceBinding.CreateEventhouseQuery(value, "cluster", "database", "query"));
@@ -365,14 +365,14 @@ public class OntologyTableSourceBindingTests
         yield return Invalid("EventhouseQuery_query", "query", value =>
             OntologyTableSourceBinding.CreateEventhouseQuery("Partition", "cluster", "database", value));
 
-        yield return Invalid("KqlDatabaseEntity_partitionName", "partitionName", value =>
-            OntologyTableSourceBinding.CreateKqlDatabaseEntity(value, "cluster", "database", "entity"));
-        yield return Invalid("KqlDatabaseEntity_clusterUri", "clusterUri", value =>
-            OntologyTableSourceBinding.CreateKqlDatabaseEntity("Partition", value, "database", "entity"));
-        yield return Invalid("KqlDatabaseEntity_databaseName", "databaseName", value =>
-            OntologyTableSourceBinding.CreateKqlDatabaseEntity("Partition", "cluster", value, "entity"));
-        yield return Invalid("KqlDatabaseEntity_entityName", "entityName", value =>
-            OntologyTableSourceBinding.CreateKqlDatabaseEntity("Partition", "cluster", "database", value));
+        yield return Invalid("KqlDatabaseTable_partitionName", "partitionName", value =>
+            OntologyTableSourceBinding.CreateKqlDatabaseTable(value, "cluster", "database", "table"));
+        yield return Invalid("KqlDatabaseTable_clusterUri", "clusterUri", value =>
+            OntologyTableSourceBinding.CreateKqlDatabaseTable("Partition", value, "database", "table"));
+        yield return Invalid("KqlDatabaseTable_databaseName", "databaseName", value =>
+            OntologyTableSourceBinding.CreateKqlDatabaseTable("Partition", "cluster", value, "table"));
+        yield return Invalid("KqlDatabaseTable_tableOrFunctionName", "tableOrFunctionName", value =>
+            OntologyTableSourceBinding.CreateKqlDatabaseTable("Partition", "cluster", "database", value));
 
         yield return Invalid("SqlTable_partitionName", "partitionName", value =>
             OntologyTableSourceBinding.CreateSqlTable(value, "server", "database", "dbo", "Table"));
@@ -434,7 +434,7 @@ public class OntologyTableSourceBindingTests
         string expressionName,
         string expression,
         string? schemaName,
-        string entityName)
+        string tableName)
     {
         Assert.Multiple(() =>
         {
@@ -453,7 +453,7 @@ public class OntologyTableSourceBindingTests
         {
             ["type"] = "entity",
             ["expressionSource"] = expressionName,
-            ["entityName"] = entityName
+            ["entityName"] = tableName
         };
         if (schemaName is not null)
         {
@@ -464,7 +464,7 @@ public class OntologyTableSourceBindingTests
         {
             Assert.That(source.ExpressionSource, Is.EqualTo(expressionName));
             Assert.That(source.SchemaName, Is.EqualTo(schemaName));
-            Assert.That(source.EntityName, Is.EqualTo(entityName));
+            Assert.That(source.EntityName, Is.EqualTo(tableName));
             Assert.That(
                 JsonNode.DeepEquals(
                     binding.NamedExpression!.ToJsonObject(),

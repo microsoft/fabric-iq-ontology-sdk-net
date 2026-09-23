@@ -354,24 +354,25 @@ model.Expressions.Add(binding.NamedExpression!);
 table.Partitions.Add(binding.Partition);
 ```
 
-Inline query-backed sources do not return a named expression:
+Inline sources do not return a named expression:
 
 ```csharp
 OntologyTableSourceBinding telemetryBinding =
-    OntologyTableSourceBinding.CreateEventhouseEntity(
+    OntologyTableSourceBinding.CreateEventhouseTable(
         partitionName: "Telemetry",
         clusterUri: "https://example.kusto.fabric.microsoft.com",
         databaseName: "Operations",
-        entityName: "Telemetry");
+        tableOrFunctionName: "Telemetry");
 
 table.Partitions.Add(telemetryBinding.Partition);
 ```
 
 Factories cover Lakehouse tables, Fabric Warehouse tables, Eventhouse or Kusto
-entities and queries, KQL database entities, generic SQL tables and queries, and
+tables and queries, KQL database tables, generic SQL tables and queries, and
 Semantic Model tables. Lakehouse and Fabric Warehouse bindings use `directLake`.
 Generic SQL tables use inline table navigation with `directQuery`. Query-backed
-and Semantic Model bindings also use `directQuery`. Pass an
+sources, Eventhouse and KQL database tables, and Semantic Model bindings also use
+`directQuery`. Pass an
 `OntologyFabricItemReference` when the source should also return a separate
 `OntologyFabricItemResourceLink`.
 

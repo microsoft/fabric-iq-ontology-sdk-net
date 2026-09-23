@@ -185,7 +185,7 @@ public class OntologyMBindingExpressionBuilderTests
         string namedExpression = OntologyMBindingExpressionBuilder.BuildSqlDatabase(
             "server#name",
             "database\"name");
-        string inlineExpression = OntologyMBindingExpressionBuilder.BuildKustoContentsEntity(
+        string inlineExpression = OntologyMBindingExpressionBuilder.BuildKustoContentsTable(
             "https://cluster.kusto.fabric.microsoft.com",
             "Operations",
             "Telemetry");
@@ -293,29 +293,29 @@ public class OntologyMBindingExpressionBuilderTests
             () => OntologyMBindingExpressionBuilder.BuildKustoContents("cluster", "database"),
             "let Source = AzureDataExplorer.Contents(\"cluster\", \"database\") in Source");
         yield return Case(
-            nameof(OntologyMBindingExpressionBuilder.BuildKustoContentsEntity),
-            () => OntologyMBindingExpressionBuilder.BuildKustoContentsEntity("cluster", "database", "entity"),
-            "let Source = AzureDataExplorer.Contents(\"cluster\", \"database\", \"entity\") in Source");
+            nameof(OntologyMBindingExpressionBuilder.BuildKustoContentsTable),
+            () => OntologyMBindingExpressionBuilder.BuildKustoContentsTable("cluster", "database", "table"),
+            "let Source = AzureDataExplorer.Contents(\"cluster\", \"database\", \"table\") in Source");
         yield return Case(
             nameof(OntologyMBindingExpressionBuilder.BuildKustoContentsQuery),
             () => OntologyMBindingExpressionBuilder.BuildKustoContentsQuery("cluster", "database", "Telemetry | take 10"),
             "let Source = AzureDataExplorer.Contents(\"cluster\", \"database\", \"Telemetry | take 10\") in Source");
         yield return Case(
             nameof(OntologyMBindingExpressionBuilder.BuildKustoContentsNavigation),
-            () => OntologyMBindingExpressionBuilder.BuildKustoContentsNavigation("cluster", "database", "entity"),
-            "let Source = AzureDataExplorer.Contents(\"cluster\", \"database\"), Data = Source{[Name=\"entity\"]}[Data] in Data");
+            () => OntologyMBindingExpressionBuilder.BuildKustoContentsNavigation("cluster", "database", "table"),
+            "let Source = AzureDataExplorer.Contents(\"cluster\", \"database\"), Data = Source{[Name=\"table\"]}[Data] in Data");
         yield return Case(
             nameof(OntologyMBindingExpressionBuilder.BuildKqlDatabase),
             () => OntologyMBindingExpressionBuilder.BuildKqlDatabase("cluster", "database"),
             "let Source = AzureDataExplorer.KqlDatabase(\"cluster\", \"database\") in Source");
         yield return Case(
-            nameof(OntologyMBindingExpressionBuilder.BuildKqlDatabaseEntity),
-            () => OntologyMBindingExpressionBuilder.BuildKqlDatabaseEntity("cluster", "database", "entity"),
-            "let Source = AzureDataExplorer.KqlDatabase(\"cluster\", \"database\", \"entity\", [MaxRows = null, MaxSize = null, NoTruncate = null, AdditionalSetStatements = null]) in Source");
+            nameof(OntologyMBindingExpressionBuilder.BuildKqlDatabaseTable),
+            () => OntologyMBindingExpressionBuilder.BuildKqlDatabaseTable("cluster", "database", "table"),
+            "let Source = AzureDataExplorer.KqlDatabase(\"cluster\", \"database\", \"table\", [MaxRows = null, MaxSize = null, NoTruncate = null, AdditionalSetStatements = null]) in Source");
         yield return Case(
             nameof(OntologyMBindingExpressionBuilder.BuildKqlDatabaseNavigation),
-            () => OntologyMBindingExpressionBuilder.BuildKqlDatabaseNavigation("cluster", "database", "entity"),
-            "let Source = AzureDataExplorer.KqlDatabase(\"cluster\", \"database\"), Data = Source{[Name=\"entity\"]}[Data] in Data");
+            () => OntologyMBindingExpressionBuilder.BuildKqlDatabaseNavigation("cluster", "database", "table"),
+            "let Source = AzureDataExplorer.KqlDatabase(\"cluster\", \"database\"), Data = Source{[Name=\"table\"]}[Data] in Data");
         yield return Case(
             nameof(OntologyMBindingExpressionBuilder.BuildSemanticModel),
             () => OntologyMBindingExpressionBuilder.BuildSemanticModel("powerbi://server", "model"),
@@ -349,8 +349,8 @@ public class OntologyMBindingExpressionBuilderTests
             () => OntologyMBindingExpressionBuilder.BuildKustoContents(ValueToEscape, ValueToEscape),
             $"let Source = AzureDataExplorer.Contents(\"{EscapedValue}\", \"{EscapedValue}\") in Source");
         yield return Case(
-            nameof(OntologyMBindingExpressionBuilder.BuildKustoContentsEntity),
-            () => OntologyMBindingExpressionBuilder.BuildKustoContentsEntity(ValueToEscape, ValueToEscape, ValueToEscape),
+            nameof(OntologyMBindingExpressionBuilder.BuildKustoContentsTable),
+            () => OntologyMBindingExpressionBuilder.BuildKustoContentsTable(ValueToEscape, ValueToEscape, ValueToEscape),
             $"let Source = AzureDataExplorer.Contents(\"{EscapedValue}\", \"{EscapedValue}\", \"{EscapedValue}\") in Source");
         yield return Case(
             nameof(OntologyMBindingExpressionBuilder.BuildKustoContentsQuery),
@@ -365,8 +365,8 @@ public class OntologyMBindingExpressionBuilderTests
             () => OntologyMBindingExpressionBuilder.BuildKqlDatabase(ValueToEscape, ValueToEscape),
             $"let Source = AzureDataExplorer.KqlDatabase(\"{EscapedValue}\", \"{EscapedValue}\") in Source");
         yield return Case(
-            nameof(OntologyMBindingExpressionBuilder.BuildKqlDatabaseEntity),
-            () => OntologyMBindingExpressionBuilder.BuildKqlDatabaseEntity(ValueToEscape, ValueToEscape, ValueToEscape),
+            nameof(OntologyMBindingExpressionBuilder.BuildKqlDatabaseTable),
+            () => OntologyMBindingExpressionBuilder.BuildKqlDatabaseTable(ValueToEscape, ValueToEscape, ValueToEscape),
             $"let Source = AzureDataExplorer.KqlDatabase(\"{EscapedValue}\", \"{EscapedValue}\", \"{EscapedValue}\", [MaxRows = null, MaxSize = null, NoTruncate = null, AdditionalSetStatements = null]) in Source");
         yield return Case(
             nameof(OntologyMBindingExpressionBuilder.BuildKqlDatabaseNavigation),
@@ -396,23 +396,23 @@ public class OntologyMBindingExpressionBuilderTests
         yield return Invalid(nameof(OntologyMBindingExpressionBuilder.BuildOneLake), "oneLakeDfsEndpoint", value => OntologyMBindingExpressionBuilder.BuildOneLake(value, WorkspaceId, ItemId));
         yield return Invalid(nameof(OntologyMBindingExpressionBuilder.BuildKustoContents), "clusterUri", value => OntologyMBindingExpressionBuilder.BuildKustoContents(value, "database"));
         yield return Invalid(nameof(OntologyMBindingExpressionBuilder.BuildKustoContents), "databaseName", value => OntologyMBindingExpressionBuilder.BuildKustoContents("cluster", value));
-        yield return Invalid(nameof(OntologyMBindingExpressionBuilder.BuildKustoContentsEntity), "clusterUri", value => OntologyMBindingExpressionBuilder.BuildKustoContentsEntity(value, "database", "entity"));
-        yield return Invalid(nameof(OntologyMBindingExpressionBuilder.BuildKustoContentsEntity), "databaseName", value => OntologyMBindingExpressionBuilder.BuildKustoContentsEntity("cluster", value, "entity"));
-        yield return Invalid(nameof(OntologyMBindingExpressionBuilder.BuildKustoContentsEntity), "entityName", value => OntologyMBindingExpressionBuilder.BuildKustoContentsEntity("cluster", "database", value));
+        yield return Invalid(nameof(OntologyMBindingExpressionBuilder.BuildKustoContentsTable), "clusterUri", value => OntologyMBindingExpressionBuilder.BuildKustoContentsTable(value, "database", "table"));
+        yield return Invalid(nameof(OntologyMBindingExpressionBuilder.BuildKustoContentsTable), "databaseName", value => OntologyMBindingExpressionBuilder.BuildKustoContentsTable("cluster", value, "table"));
+        yield return Invalid(nameof(OntologyMBindingExpressionBuilder.BuildKustoContentsTable), "tableOrFunctionName", value => OntologyMBindingExpressionBuilder.BuildKustoContentsTable("cluster", "database", value));
         yield return Invalid(nameof(OntologyMBindingExpressionBuilder.BuildKustoContentsQuery), "clusterUri", value => OntologyMBindingExpressionBuilder.BuildKustoContentsQuery(value, "database", "query"));
         yield return Invalid(nameof(OntologyMBindingExpressionBuilder.BuildKustoContentsQuery), "databaseName", value => OntologyMBindingExpressionBuilder.BuildKustoContentsQuery("cluster", value, "query"));
         yield return Invalid(nameof(OntologyMBindingExpressionBuilder.BuildKustoContentsQuery), "query", value => OntologyMBindingExpressionBuilder.BuildKustoContentsQuery("cluster", "database", value));
-        yield return Invalid(nameof(OntologyMBindingExpressionBuilder.BuildKustoContentsNavigation), "clusterUri", value => OntologyMBindingExpressionBuilder.BuildKustoContentsNavigation(value, "database", "entity"));
-        yield return Invalid(nameof(OntologyMBindingExpressionBuilder.BuildKustoContentsNavigation), "databaseName", value => OntologyMBindingExpressionBuilder.BuildKustoContentsNavigation("cluster", value, "entity"));
-        yield return Invalid(nameof(OntologyMBindingExpressionBuilder.BuildKustoContentsNavigation), "entityName", value => OntologyMBindingExpressionBuilder.BuildKustoContentsNavigation("cluster", "database", value));
+        yield return Invalid(nameof(OntologyMBindingExpressionBuilder.BuildKustoContentsNavigation), "clusterUri", value => OntologyMBindingExpressionBuilder.BuildKustoContentsNavigation(value, "database", "table"));
+        yield return Invalid(nameof(OntologyMBindingExpressionBuilder.BuildKustoContentsNavigation), "databaseName", value => OntologyMBindingExpressionBuilder.BuildKustoContentsNavigation("cluster", value, "table"));
+        yield return Invalid(nameof(OntologyMBindingExpressionBuilder.BuildKustoContentsNavigation), "tableOrFunctionName", value => OntologyMBindingExpressionBuilder.BuildKustoContentsNavigation("cluster", "database", value));
         yield return Invalid(nameof(OntologyMBindingExpressionBuilder.BuildKqlDatabase), "clusterUri", value => OntologyMBindingExpressionBuilder.BuildKqlDatabase(value, "database"));
         yield return Invalid(nameof(OntologyMBindingExpressionBuilder.BuildKqlDatabase), "databaseName", value => OntologyMBindingExpressionBuilder.BuildKqlDatabase("cluster", value));
-        yield return Invalid(nameof(OntologyMBindingExpressionBuilder.BuildKqlDatabaseEntity), "clusterUri", value => OntologyMBindingExpressionBuilder.BuildKqlDatabaseEntity(value, "database", "entity"));
-        yield return Invalid(nameof(OntologyMBindingExpressionBuilder.BuildKqlDatabaseEntity), "databaseName", value => OntologyMBindingExpressionBuilder.BuildKqlDatabaseEntity("cluster", value, "entity"));
-        yield return Invalid(nameof(OntologyMBindingExpressionBuilder.BuildKqlDatabaseEntity), "entityName", value => OntologyMBindingExpressionBuilder.BuildKqlDatabaseEntity("cluster", "database", value));
-        yield return Invalid(nameof(OntologyMBindingExpressionBuilder.BuildKqlDatabaseNavigation), "clusterUri", value => OntologyMBindingExpressionBuilder.BuildKqlDatabaseNavigation(value, "database", "entity"));
-        yield return Invalid(nameof(OntologyMBindingExpressionBuilder.BuildKqlDatabaseNavigation), "databaseName", value => OntologyMBindingExpressionBuilder.BuildKqlDatabaseNavigation("cluster", value, "entity"));
-        yield return Invalid(nameof(OntologyMBindingExpressionBuilder.BuildKqlDatabaseNavigation), "entityName", value => OntologyMBindingExpressionBuilder.BuildKqlDatabaseNavigation("cluster", "database", value));
+        yield return Invalid(nameof(OntologyMBindingExpressionBuilder.BuildKqlDatabaseTable), "clusterUri", value => OntologyMBindingExpressionBuilder.BuildKqlDatabaseTable(value, "database", "table"));
+        yield return Invalid(nameof(OntologyMBindingExpressionBuilder.BuildKqlDatabaseTable), "databaseName", value => OntologyMBindingExpressionBuilder.BuildKqlDatabaseTable("cluster", value, "table"));
+        yield return Invalid(nameof(OntologyMBindingExpressionBuilder.BuildKqlDatabaseTable), "tableOrFunctionName", value => OntologyMBindingExpressionBuilder.BuildKqlDatabaseTable("cluster", "database", value));
+        yield return Invalid(nameof(OntologyMBindingExpressionBuilder.BuildKqlDatabaseNavigation), "clusterUri", value => OntologyMBindingExpressionBuilder.BuildKqlDatabaseNavigation(value, "database", "table"));
+        yield return Invalid(nameof(OntologyMBindingExpressionBuilder.BuildKqlDatabaseNavigation), "databaseName", value => OntologyMBindingExpressionBuilder.BuildKqlDatabaseNavigation("cluster", value, "table"));
+        yield return Invalid(nameof(OntologyMBindingExpressionBuilder.BuildKqlDatabaseNavigation), "tableOrFunctionName", value => OntologyMBindingExpressionBuilder.BuildKqlDatabaseNavigation("cluster", "database", value));
         yield return Invalid(nameof(OntologyMBindingExpressionBuilder.BuildSemanticModel), "server", value => OntologyMBindingExpressionBuilder.BuildSemanticModel(value, "model"));
         yield return Invalid(nameof(OntologyMBindingExpressionBuilder.BuildSemanticModel), "databaseName", value => OntologyMBindingExpressionBuilder.BuildSemanticModel("server", value));
         yield return Invalid(nameof(OntologyMBindingExpressionBuilder.BuildSemanticModelCube), "server", value => OntologyMBindingExpressionBuilder.BuildSemanticModelCube(value, "model", "cube"));

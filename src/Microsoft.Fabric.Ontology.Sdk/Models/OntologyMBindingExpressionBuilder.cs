@@ -114,21 +114,25 @@ public static class OntologyMBindingExpressionBuilder
     }
 
     /// <summary>
-    /// Builds an <c>AzureDataExplorer.Contents(clusterUri, databaseName, entityName)</c> source expression.
-    /// Required strings are validated without endpoint, database, or entity existence checks.
+    /// Builds an <c>AzureDataExplorer.Contents(clusterUri, databaseName, tableOrFunctionName)</c>
+    /// source expression. Required strings are validated without endpoint, database, table, or
+    /// function existence checks.
     /// </summary>
     /// <param name="clusterUri">The Kusto cluster URI.</param>
     /// <param name="databaseName">The Kusto database name.</param>
-    /// <param name="entityName">The table or zero-parameter function name.</param>
+    /// <param name="tableOrFunctionName">The table or zero-parameter function name.</param>
     /// <returns>The canonical single-line M expression.</returns>
     /// <exception cref="ArgumentNullException">A string argument is null.</exception>
     /// <exception cref="ArgumentException">A string argument is empty, whitespace, or contains malformed UTF-16.</exception>
-    public static string BuildKustoContentsEntity(string clusterUri, string databaseName, string entityName)
+    public static string BuildKustoContentsTable(
+        string clusterUri,
+        string databaseName,
+        string tableOrFunctionName)
     {
         clusterUri = ValidateString(clusterUri, nameof(clusterUri));
         databaseName = ValidateString(databaseName, nameof(databaseName));
-        entityName = ValidateString(entityName, nameof(entityName));
-        return $"let Source = AzureDataExplorer.Contents(\"{Escape(clusterUri, nameof(clusterUri))}\", \"{Escape(databaseName, nameof(databaseName))}\", \"{Escape(entityName, nameof(entityName))}\") in Source";
+        tableOrFunctionName = ValidateString(tableOrFunctionName, nameof(tableOrFunctionName));
+        return $"let Source = AzureDataExplorer.Contents(\"{Escape(clusterUri, nameof(clusterUri))}\", \"{Escape(databaseName, nameof(databaseName))}\", \"{Escape(tableOrFunctionName, nameof(tableOrFunctionName))}\") in Source";
     }
 
     /// <summary>
@@ -150,21 +154,25 @@ public static class OntologyMBindingExpressionBuilder
     }
 
     /// <summary>
-    /// Builds an <c>AzureDataExplorer.Contents</c> source followed by entity navigation through its
-    /// <c>Name</c> and <c>Data</c> fields. Required strings are validated without source existence checks.
+    /// Builds an <c>AzureDataExplorer.Contents</c> source followed by table or function navigation
+    /// through its <c>Name</c> and <c>Data</c> fields. Required strings are validated without source
+    /// existence checks.
     /// </summary>
     /// <param name="clusterUri">The Kusto cluster URI.</param>
     /// <param name="databaseName">The Kusto database name.</param>
-    /// <param name="entityName">The table or zero-parameter function name.</param>
+    /// <param name="tableOrFunctionName">The table or zero-parameter function name.</param>
     /// <returns>The canonical single-line M expression.</returns>
     /// <exception cref="ArgumentNullException">A string argument is null.</exception>
     /// <exception cref="ArgumentException">A string argument is empty, whitespace, or contains malformed UTF-16.</exception>
-    public static string BuildKustoContentsNavigation(string clusterUri, string databaseName, string entityName)
+    public static string BuildKustoContentsNavigation(
+        string clusterUri,
+        string databaseName,
+        string tableOrFunctionName)
     {
         clusterUri = ValidateString(clusterUri, nameof(clusterUri));
         databaseName = ValidateString(databaseName, nameof(databaseName));
-        entityName = ValidateString(entityName, nameof(entityName));
-        return $"let Source = AzureDataExplorer.Contents(\"{Escape(clusterUri, nameof(clusterUri))}\", \"{Escape(databaseName, nameof(databaseName))}\"), Data = Source{{[Name=\"{Escape(entityName, nameof(entityName))}\"]}}[Data] in Data";
+        tableOrFunctionName = ValidateString(tableOrFunctionName, nameof(tableOrFunctionName));
+        return $"let Source = AzureDataExplorer.Contents(\"{Escape(clusterUri, nameof(clusterUri))}\", \"{Escape(databaseName, nameof(databaseName))}\"), Data = Source{{[Name=\"{Escape(tableOrFunctionName, nameof(tableOrFunctionName))}\"]}}[Data] in Data";
     }
 
     /// <summary>
@@ -186,40 +194,47 @@ public static class OntologyMBindingExpressionBuilder
     }
 
     /// <summary>
-    /// Builds an <c>AzureDataExplorer.KqlDatabase</c> expression that selects an entity in the connector call
-    /// with the fixed option record whose values are null. Required strings are validated
-    /// without source existence checks.
+    /// Builds an <c>AzureDataExplorer.KqlDatabase</c> expression that selects a table or
+    /// zero-parameter function in the connector call with the fixed option record whose values are
+    /// null. Required strings are validated without source existence checks.
     /// </summary>
     /// <param name="clusterUri">The Kusto cluster URI.</param>
     /// <param name="databaseName">The Kusto database name.</param>
-    /// <param name="entityName">The table or zero-parameter function name.</param>
+    /// <param name="tableOrFunctionName">The table or zero-parameter function name.</param>
     /// <returns>The canonical single-line M expression, including the required option record.</returns>
     /// <exception cref="ArgumentNullException">A string argument is null.</exception>
     /// <exception cref="ArgumentException">A string argument is empty, whitespace, or contains malformed UTF-16.</exception>
-    public static string BuildKqlDatabaseEntity(string clusterUri, string databaseName, string entityName)
+    public static string BuildKqlDatabaseTable(
+        string clusterUri,
+        string databaseName,
+        string tableOrFunctionName)
     {
         clusterUri = ValidateString(clusterUri, nameof(clusterUri));
         databaseName = ValidateString(databaseName, nameof(databaseName));
-        entityName = ValidateString(entityName, nameof(entityName));
-        return $"let Source = AzureDataExplorer.KqlDatabase(\"{Escape(clusterUri, nameof(clusterUri))}\", \"{Escape(databaseName, nameof(databaseName))}\", \"{Escape(entityName, nameof(entityName))}\", {KqlDatabaseOptions}) in Source";
+        tableOrFunctionName = ValidateString(tableOrFunctionName, nameof(tableOrFunctionName));
+        return $"let Source = AzureDataExplorer.KqlDatabase(\"{Escape(clusterUri, nameof(clusterUri))}\", \"{Escape(databaseName, nameof(databaseName))}\", \"{Escape(tableOrFunctionName, nameof(tableOrFunctionName))}\", {KqlDatabaseOptions}) in Source";
     }
 
     /// <summary>
-    /// Builds an <c>AzureDataExplorer.KqlDatabase</c> source followed by entity navigation through its
-    /// <c>Name</c> and <c>Data</c> fields. Required strings are validated without source existence checks.
+    /// Builds an <c>AzureDataExplorer.KqlDatabase</c> source followed by table or function navigation
+    /// through its <c>Name</c> and <c>Data</c> fields. Required strings are validated without source
+    /// existence checks.
     /// </summary>
     /// <param name="clusterUri">The Kusto cluster URI.</param>
     /// <param name="databaseName">The Kusto database name.</param>
-    /// <param name="entityName">The table or zero-parameter function name.</param>
+    /// <param name="tableOrFunctionName">The table or zero-parameter function name.</param>
     /// <returns>The canonical single-line M expression.</returns>
     /// <exception cref="ArgumentNullException">A string argument is null.</exception>
     /// <exception cref="ArgumentException">A string argument is empty, whitespace, or contains malformed UTF-16.</exception>
-    public static string BuildKqlDatabaseNavigation(string clusterUri, string databaseName, string entityName)
+    public static string BuildKqlDatabaseNavigation(
+        string clusterUri,
+        string databaseName,
+        string tableOrFunctionName)
     {
         clusterUri = ValidateString(clusterUri, nameof(clusterUri));
         databaseName = ValidateString(databaseName, nameof(databaseName));
-        entityName = ValidateString(entityName, nameof(entityName));
-        return $"let Source = AzureDataExplorer.KqlDatabase(\"{Escape(clusterUri, nameof(clusterUri))}\", \"{Escape(databaseName, nameof(databaseName))}\"), Data = Source{{[Name=\"{Escape(entityName, nameof(entityName))}\"]}}[Data] in Data";
+        tableOrFunctionName = ValidateString(tableOrFunctionName, nameof(tableOrFunctionName));
+        return $"let Source = AzureDataExplorer.KqlDatabase(\"{Escape(clusterUri, nameof(clusterUri))}\", \"{Escape(databaseName, nameof(databaseName))}\"), Data = Source{{[Name=\"{Escape(tableOrFunctionName, nameof(tableOrFunctionName))}\"]}}[Data] in Data";
     }
 
     /// <summary>

@@ -248,10 +248,13 @@ public sealed class OntologyMPartitionSource : OntologyPartitionSource
     }
 }
 
-/// <summary>A partition referencing a source entity through a shared named expression.</summary>
+/// <summary>
+/// A partition using the tabular <c>entity</c> wire shape to reference a source table through a
+/// shared named expression. This is unrelated to an ontology entity.
+/// </summary>
 public sealed class OntologyEntityPartitionSource : OntologyPartitionSource
 {
-    /// <summary>Initializes an entity source.</summary>
+    /// <summary>Initializes a tabular entity partition source.</summary>
     public OntologyEntityPartitionSource() : base("entity")
     {
     }
@@ -267,7 +270,7 @@ public sealed class OntologyEntityPartitionSource : OntologyPartitionSource
         set => SetString(JsonPropertyNames.ExpressionSource, value);
     }
 
-    /// <summary>Gets or sets the optional source entity or table name.</summary>
+    /// <summary>Gets or sets the source table name stored in the <c>entityName</c> wire field.</summary>
     public string? EntityName
     {
         get => GetString(JsonPropertyNames.EntityName);

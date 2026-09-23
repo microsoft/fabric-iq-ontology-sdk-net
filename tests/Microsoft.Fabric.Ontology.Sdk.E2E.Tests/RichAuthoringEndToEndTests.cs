@@ -300,7 +300,7 @@ public class RichAuthoringEndToEndTests
                     Mode = "directQuery",
                     Source = new OntologyMPartitionSource
                     {
-                        Expression = OntologyMBindingExpressionBuilder.BuildKustoContentsEntity(
+                        Expression = OntologyMBindingExpressionBuilder.BuildKustoContentsTable(
                             kqlQueryServiceUri,
                             kqlDatabaseName,
                             kqlTableName)

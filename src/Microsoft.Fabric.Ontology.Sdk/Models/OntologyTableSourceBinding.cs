@@ -63,7 +63,7 @@ public sealed class OntologyTableSourceBinding
             oneLakeDfsEndpoint,
             workspaceId,
             itemId);
-        return CreateNamedEntityBinding(
+        return CreateNamedTableBinding(
             partitionName,
             DirectLake,
             expressionName,
@@ -73,27 +73,29 @@ public sealed class OntologyTableSourceBinding
             itemReference);
     }
 
-    /// <summary>Creates a Direct Query binding to an Eventhouse or Kusto entity.</summary>
+    /// <summary>
+    /// Creates a Direct Query binding to an Eventhouse or Kusto table or zero-parameter function.
+    /// </summary>
     /// <param name="partitionName">The partition name.</param>
     /// <param name="clusterUri">The Kusto query service or cluster URI.</param>
     /// <param name="databaseName">The Kusto database name.</param>
-    /// <param name="entityName">The table or zero-parameter function name.</param>
+    /// <param name="tableOrFunctionName">The table or zero-parameter function name.</param>
     /// <param name="itemReference">An optional Fabric item reference returned as separate metadata.</param>
     /// <returns>The inline M partition and optional resource link.</returns>
     /// <exception cref="ArgumentNullException">A required string is null.</exception>
     /// <exception cref="ArgumentException">A required string is empty, whitespace, or malformed UTF-16.</exception>
-    public static OntologyTableSourceBinding CreateEventhouseEntity(
+    public static OntologyTableSourceBinding CreateEventhouseTable(
         string partitionName,
         string clusterUri,
         string databaseName,
-        string entityName,
+        string tableOrFunctionName,
         OntologyFabricItemReference? itemReference = null)
     {
         ValidateName(partitionName, nameof(partitionName));
-        string expression = OntologyMBindingExpressionBuilder.BuildKustoContentsEntity(
+        string expression = OntologyMBindingExpressionBuilder.BuildKustoContentsTable(
             clusterUri,
             databaseName,
-            entityName);
+            tableOrFunctionName);
         return CreateInlineBinding(partitionName, expression, itemReference);
     }
 
@@ -121,27 +123,29 @@ public sealed class OntologyTableSourceBinding
         return CreateInlineBinding(partitionName, expression, itemReference);
     }
 
-    /// <summary>Creates a Direct Query binding to a KQL database entity.</summary>
+    /// <summary>
+    /// Creates a Direct Query binding to a KQL database table or zero-parameter function.
+    /// </summary>
     /// <param name="partitionName">The partition name.</param>
     /// <param name="clusterUri">The Kusto query service or cluster URI.</param>
     /// <param name="databaseName">The KQL database name.</param>
-    /// <param name="entityName">The table or zero-parameter function name.</param>
+    /// <param name="tableOrFunctionName">The table or zero-parameter function name.</param>
     /// <param name="itemReference">An optional Fabric item reference returned as separate metadata.</param>
     /// <returns>The inline M partition and optional resource link.</returns>
     /// <exception cref="ArgumentNullException">A required string is null.</exception>
     /// <exception cref="ArgumentException">A required string is empty, whitespace, or malformed UTF-16.</exception>
-    public static OntologyTableSourceBinding CreateKqlDatabaseEntity(
+    public static OntologyTableSourceBinding CreateKqlDatabaseTable(
         string partitionName,
         string clusterUri,
         string databaseName,
-        string entityName,
+        string tableOrFunctionName,
         OntologyFabricItemReference? itemReference = null)
     {
         ValidateName(partitionName, nameof(partitionName));
-        string expression = OntologyMBindingExpressionBuilder.BuildKqlDatabaseEntity(
+        string expression = OntologyMBindingExpressionBuilder.BuildKqlDatabaseTable(
             clusterUri,
             databaseName,
-            entityName);
+            tableOrFunctionName);
         return CreateInlineBinding(partitionName, expression, itemReference);
     }
 
@@ -202,7 +206,7 @@ public sealed class OntologyTableSourceBinding
         ValidateName(schemaName, nameof(schemaName));
         ValidateName(tableName, nameof(tableName));
         string expression = OntologyMBindingExpressionBuilder.BuildSqlDatabase(server, databaseName);
-        return CreateNamedEntityBinding(
+        return CreateNamedTableBinding(
             partitionName,
             DirectLake,
             expressionName,
@@ -262,7 +266,7 @@ public sealed class OntologyTableSourceBinding
             server,
             databaseName,
             cubeId);
-        return CreateNamedEntityBinding(
+        return CreateNamedTableBinding(
             partitionName,
             DirectQuery,
             expressionName,
@@ -272,13 +276,13 @@ public sealed class OntologyTableSourceBinding
             itemReference);
     }
 
-    private static OntologyTableSourceBinding CreateNamedEntityBinding(
+    private static OntologyTableSourceBinding CreateNamedTableBinding(
         string partitionName,
         string mode,
         string expressionName,
         string expression,
         string? schemaName,
-        string entityName,
+        string tableName,
         OntologyFabricItemReference? itemReference)
     {
         var namedExpression = new OntologyNamedExpression
@@ -290,7 +294,7 @@ public sealed class OntologyTableSourceBinding
         var source = new OntologyEntityPartitionSource
         {
             ExpressionSource = expressionName,
-            EntityName = entityName
+            EntityName = tableName
         };
         if (schemaName is not null)
         {
