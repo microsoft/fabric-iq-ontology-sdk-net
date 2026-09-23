@@ -5,11 +5,11 @@ using Microsoft.Fabric.Ontology.Sdk.Models;
 
 namespace Microsoft.Fabric.Ontology.Sdk.Tests;
 
-internal static class CompleteOntologyFactory
+internal static class OntologyContractFixture
 {
     internal static OntologyModel CreateServiceProfile()
     {
-        OntologyModel model = Create();
+        OntologyModel model = CreateCompleteModel();
         OntologyReusableProperty reusable = model.ReusableProperties[0];
         model.ReusableProperties[0] = new OntologyReusableProperty
         {
@@ -36,7 +36,7 @@ internal static class CompleteOntologyFactory
         return model;
     }
 
-    internal static OntologyModel Create()
+    internal static OntologyModel CreateCompleteModel()
     {
         var model = new OntologyModel { Description = "Fleet maintenance" };
         model.Namespaces.Add(OntologyNamespace.CreateDefault());

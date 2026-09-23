@@ -25,7 +25,7 @@ public class OntologyContractTests
     [Test]
     public void Complete_Document_Is_Authored_Without_Json_And_Matches_The_Contract_Fixture()
     {
-        OntologyModel authored = CompleteOntologyFactory.Create();
+        OntologyModel authored = OntologyContractFixture.CreateCompleteModel();
         OntologyModel expected = OntologyModelSerializer.Deserialize(FixtureText);
         OntologyModel reparsed = OntologyModelSerializer.Deserialize(OntologyModelSerializer.Serialize(authored));
 
@@ -156,7 +156,7 @@ public class OntologyContractTests
     [Test]
     public void Owned_Bindings_And_Recursive_Types_Clone_While_Reassigning_The_Same_Child_Is_A_NoOp()
     {
-        OntologyModel first = CompleteOntologyFactory.Create();
+        OntologyModel first = OntologyContractFixture.CreateCompleteModel();
         OntologyModel second = first.DeepClone();
         OntologyEntityProperty source = first.Entities[1].Properties[3];
         OntologyEntityProperty destination = second.Entities[1].Properties[3];
@@ -424,7 +424,7 @@ public class OntologyContractTests
     [Test]
     public void TimeSeries_Editing_Preserves_Direct_And_Recursive_Value_Bindings()
     {
-        OntologyModel model = CompleteOntologyFactory.Create();
+        OntologyModel model = OntologyContractFixture.CreateCompleteModel();
         var binding = (OntologyTimeSeriesPropertyBackingConfiguration)model.Entities[1].Properties[2].BackingConfiguration!;
         binding.ValueBackingConfiguration = new OntologyDefaultPropertyBackingConfiguration
         {

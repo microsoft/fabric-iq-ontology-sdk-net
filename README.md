@@ -4,16 +4,17 @@ The Microsoft Fabric IQ Ontology SDK for .NET manages Ontology items and edits t
 
 - `OntologyItem` is Fabric item metadata owned by this SDK.
 - `OntologyModel` is the editable TMSL++ document.
-- `OntologyModelSerializer` reads and writes TMSL++ JSON without calling Fabric.
+- `OntologyModelSerializer` supports offline persistence and inspection when needed.
 
-`OntologyClient` uses `Microsoft.Fabric.Api` for stable item lifecycle operations.
-Definition reads and updates use a preview service operation.
+`OntologyClient` uses `Microsoft.Fabric.Api` for item lifecycle operations.
+Definition reads and updates use a separate private preview service operation.
 
 [Source code][source] | [Package][package] | [Microsoft Fabric documentation][fabric_docs]
 
 > [!IMPORTANT]
-> Definition operations are in preview. They may change and are not yet a stable
-> public definition API. Item lifecycle operations use the stable Fabric API.
+> Ontology item lifecycle and definition operations are preview APIs. Lifecycle
+> calls use the generated Fabric SDK and its `v1` item routes. Definition calls
+> use an additional private preview operation.
 
 ## Install
 
@@ -69,8 +70,8 @@ await client.DeleteOntologyAsync(workspaceId, item.Id);
 ```
 
 `CreateOntology` creates a blank item. Write its definition with
-`UpdateOntologyModel` as a separate operation. Lifecycle calls use the stable
-Fabric API.
+`UpdateOntologyModel` as a separate operation. Lifecycle calls use the generated
+Fabric SDK rather than handwritten HTTP requests.
 
 ## API overview
 
@@ -109,7 +110,7 @@ OntologyModel committed = update.Value;
 
 The update replaces the whole document. Use the returned expanded model for the
 next edit because Fabric may assign lineage tags, normalize values, and materialize
-projected concepts. Every SDK read uses `?expand=true`. A successful update performs
+projected concepts. Every ontology definition read uses `?expand=true`. A successful update performs
 an expanded readback before exposing `Operation.Value`; `202` operations still poll
 through the service's standard operation and result URLs first.
 The service must enable ontology auto-projection for the target workspace. The SDK
@@ -151,17 +152,10 @@ Service failures use `RequestFailedException`. The SDK recognizes Fabric's flat
 HTTP status, service code, request ID, and original response. Unknown or non-JSON
 errors keep Azure.Core's fallback behavior.
 
-## Offline serialization
-
-```csharp
-OntologyModel model = OntologyModelSerializer.Deserialize(json);
-model.Tables.Single(table => table.Name == "Sales").Name = "Orders";
-string updatedJson = OntologyModelSerializer.Serialize(model);
-```
-
-`Deserialize` also accepts a stream, UTF-8 `byte[]`, `JsonDocument`, `JsonElement`, or `JsonObject`. The serializer clones JSON inputs so later model edits do not change caller-owned JSON. `SerializeToUtf8Bytes` and `SerializeToJsonObject` return owned outputs.
-
-Normal serialization preserves the source document's property and array order. `SerializeNormalized` is an explicit JSON normalization helper that sorts object properties ordinally while preserving arrays and values; it is not the service's canonical TMSL++ form. `OntologyModel.JsonStructurallyEquals` compares that normalized JSON and treats array order, number representation, explicit nulls, and unknown content as significant. True TMSL++ semantic equality remains blocked on approved schema and canonicalization rules. `DeepClone` copies the complete document, including lineage tags and unknown content.
+The serializer supports offline persistence and inspection, but it is not the
+primary authoring workflow. Read models through `OntologyClient`, edit the object
+model, and write them back through `UpdateOntologyModel`. `DeepClone` copies the
+complete document, including lineage tags and unknown content.
 
 Use `OntologyQualifiedName` for entity, entity-property, and entity-relationship names and typed references. It keeps namespace and display name separate while encoding only `#` and `%` in the wire `name`. New `OntologyEntity` and `OntologyEntityProperty` instances mint one stable offline lineage tag as required by the SDK model contract. Fabric still owns lineage completion, normalization, and canonical persistence. New relationships do not mint a tag.
 
@@ -310,7 +304,6 @@ definition.Rules.Add(new OntologyRule
     }
 });
 
-string json = OntologyModelSerializer.Serialize(definition);
 ```
 
 Use `RevertMetadataOverride("description")` on an entity or property to remove a
@@ -407,18 +400,15 @@ Fabric materializes visible table measures as projected metrics on every SDK rea
 Projected annotations and synonyms are authored enrichment. Fabric derives and
 validates the other projected fields.
 
-The [complete authoring example](tests/Microsoft.Fabric.Ontology.Sdk.Tests/CompleteOntologyFactory.cs)
-uses public APIs without accessing `JsonObject`. Its contract test compares the
-serialized model with a complete JSON fixture.
-
 The production package explicitly references `Azure.Core` and `System.Text.Json`;
 the latter's JSON types are part of the public API.
 
-See [samples](samples/README.md) for model updates, expanded reads, and error handling.
+See the [samples on GitHub](https://github.com/microsoft/fabric-iq-ontology-sdk-net/tree/main/samples)
+for model updates, expanded reads, and error handling.
 
 ## Contributing
 
-See [CONTRIBUTING.md](CONTRIBUTING.md).
+See [CONTRIBUTING.md on GitHub](https://github.com/microsoft/fabric-iq-ontology-sdk-net/blob/main/CONTRIBUTING.md).
 
 ## License
 

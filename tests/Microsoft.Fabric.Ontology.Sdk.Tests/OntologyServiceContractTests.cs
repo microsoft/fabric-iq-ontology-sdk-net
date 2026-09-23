@@ -12,7 +12,7 @@ public class OntologyServiceContractTests
     [Test]
     public void Service_Profile_RoundTrips_Without_Optional_Extended_Fields()
     {
-        OntologyModel model = CompleteOntologyFactory.CreateServiceProfile();
+        OntologyModel model = OntologyContractFixture.CreateServiceProfile();
         JsonObject json = OntologyModelSerializer.SerializeToJsonObject(model);
         JsonObject reusable = (JsonObject)json["model"]!["reusableProperties"]![0]!;
         Assert.That(reusable.ContainsKey("annotations"), Is.False);

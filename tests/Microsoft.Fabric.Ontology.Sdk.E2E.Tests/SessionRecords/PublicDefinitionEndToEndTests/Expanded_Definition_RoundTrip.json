@@ -142,7 +142,7 @@
       "RequestMethod": "GET",
       "RequestHeaders": {
         "Authorization": "Sanitized",
-        "User-Agent": "azsdk-net-Microsoft.Fabric.Ontology.Sdk/1.0.0 (.NET 8.0.31; Microsoft Windows 10.0.26200)",
+        "User-Agent": "azsdk-net-Microsoft.Fabric.Ontology.Sdk/1.0.0-beta.5 (.NET 8.0.31; Microsoft Windows 10.0.26200)",
         "x-ms-client-request-id": "00000000-0000-0000-0000-000000000000",
         "x-ms-return-client-request-id": "true"
       },
@@ -188,7 +188,7 @@
         "Authorization": "Sanitized",
         "Content-Length": "301",
         "Content-Type": "application/json",
-        "User-Agent": "azsdk-net-Microsoft.Fabric.Ontology.Sdk/1.0.0 (.NET 8.0.31; Microsoft Windows 10.0.26200)",
+        "User-Agent": "azsdk-net-Microsoft.Fabric.Ontology.Sdk/1.0.0-beta.5 (.NET 8.0.31; Microsoft Windows 10.0.26200)",
         "x-ms-client-request-id": "00000000-0000-0000-0000-000000000000",
         "x-ms-return-client-request-id": "true"
       },
@@ -253,7 +253,7 @@
       "RequestMethod": "GET",
       "RequestHeaders": {
         "Authorization": "Sanitized",
-        "User-Agent": "azsdk-net-Microsoft.Fabric.Ontology.Sdk/1.0.0 (.NET 8.0.31; Microsoft Windows 10.0.26200)",
+        "User-Agent": "azsdk-net-Microsoft.Fabric.Ontology.Sdk/1.0.0-beta.5 (.NET 8.0.31; Microsoft Windows 10.0.26200)",
         "x-ms-client-request-id": "00000000-0000-0000-0000-000000000000",
         "x-ms-return-client-request-id": "true"
       },
@@ -299,7 +299,7 @@
         "Authorization": "Sanitized",
         "Content-Length": "302",
         "Content-Type": "application/json",
-        "User-Agent": "azsdk-net-Microsoft.Fabric.Ontology.Sdk/1.0.0 (.NET 8.0.31; Microsoft Windows 10.0.26200)",
+        "User-Agent": "azsdk-net-Microsoft.Fabric.Ontology.Sdk/1.0.0-beta.5 (.NET 8.0.31; Microsoft Windows 10.0.26200)",
         "x-ms-client-request-id": "00000000-0000-0000-0000-000000000000",
         "x-ms-return-client-request-id": "true"
       },
@@ -364,7 +364,7 @@
       "RequestMethod": "GET",
       "RequestHeaders": {
         "Authorization": "Sanitized",
-        "User-Agent": "azsdk-net-Microsoft.Fabric.Ontology.Sdk/1.0.0 (.NET 8.0.31; Microsoft Windows 10.0.26200)",
+        "User-Agent": "azsdk-net-Microsoft.Fabric.Ontology.Sdk/1.0.0-beta.5 (.NET 8.0.31; Microsoft Windows 10.0.26200)",
         "x-ms-client-request-id": "00000000-0000-0000-0000-000000000000",
         "x-ms-return-client-request-id": "true"
       },
@@ -408,7 +408,7 @@
       "RequestMethod": "GET",
       "RequestHeaders": {
         "Authorization": "Sanitized",
-        "User-Agent": "azsdk-net-Microsoft.Fabric.Ontology.Sdk/1.0.0 (.NET 8.0.31; Microsoft Windows 10.0.26200)",
+        "User-Agent": "azsdk-net-Microsoft.Fabric.Ontology.Sdk/1.0.0-beta.5 (.NET 8.0.31; Microsoft Windows 10.0.26200)",
         "x-ms-client-request-id": "00000000-0000-0000-0000-000000000000",
         "x-ms-return-client-request-id": "true"
       },

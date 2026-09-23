@@ -272,14 +272,19 @@ public class OntologyClient
     /// Replaces an ontology definition and optionally waits for its expanded committed readback.
     /// </summary>
     /// <param name="waitUntil">
-    /// <see cref="WaitUntil.Completed"/> to wait for the committed model; otherwise,
-    /// <see cref="WaitUntil.Started"/>.
+    /// <see cref="WaitUntil.Completed"/> waits for the expanded committed model.
+    /// <see cref="WaitUntil.Started"/> returns an unfinished operation only when the service
+    /// responds with <c>202 Accepted</c>. Immediate <c>200</c> or <c>201</c> responses still
+    /// perform expanded readback and return a completed operation.
     /// </param>
     /// <param name="workspaceId">The workspace identifier.</param>
     /// <param name="ontologyId">The ontology item identifier.</param>
     /// <param name="model">The complete ontology definition to write.</param>
     /// <param name="cancellationToken">The cancellation token.</param>
-    /// <returns>An operation whose value is the expanded committed ontology model.</returns>
+    /// <returns>
+    /// An operation whose value is the expanded committed ontology model. For an unfinished
+    /// <c>202</c> operation, <see cref="Operation{T}.Value"/> is unavailable until polling completes.
+    /// </returns>
     /// <exception cref="ArgumentNullException"><paramref name="model"/> is <see langword="null"/>.</exception>
     /// <exception cref="InvalidOperationException">The outgoing compatibilityLevel is not an integer.</exception>
     /// <exception cref="NotSupportedException">The outgoing compatibility level does not support the update.</exception>
@@ -330,14 +335,20 @@ public class OntologyClient
     /// Replaces an ontology definition asynchronously and optionally waits for its expanded committed readback.
     /// </summary>
     /// <param name="waitUntil">
-    /// <see cref="WaitUntil.Completed"/> to wait for the committed model; otherwise,
-    /// <see cref="WaitUntil.Started"/>.
+    /// <see cref="WaitUntil.Completed"/> waits for the expanded committed model.
+    /// <see cref="WaitUntil.Started"/> returns an unfinished operation only when the service
+    /// responds with <c>202 Accepted</c>. Immediate <c>200</c> or <c>201</c> responses still
+    /// perform expanded readback and return a completed operation.
     /// </param>
     /// <param name="workspaceId">The workspace identifier.</param>
     /// <param name="ontologyId">The ontology item identifier.</param>
     /// <param name="model">The complete ontology definition to write.</param>
     /// <param name="cancellationToken">The cancellation token.</param>
-    /// <returns>A task containing an operation whose value is the expanded committed ontology model.</returns>
+    /// <returns>
+    /// A task containing an operation whose value is the expanded committed ontology model. For
+    /// an unfinished <c>202</c> operation, <see cref="Operation{T}.Value"/> is unavailable until
+    /// polling completes.
+    /// </returns>
     /// <exception cref="ArgumentNullException"><paramref name="model"/> is <see langword="null"/>.</exception>
     /// <exception cref="InvalidOperationException">The outgoing compatibilityLevel is not an integer.</exception>
     /// <exception cref="NotSupportedException">The outgoing compatibility level does not support the update.</exception>
