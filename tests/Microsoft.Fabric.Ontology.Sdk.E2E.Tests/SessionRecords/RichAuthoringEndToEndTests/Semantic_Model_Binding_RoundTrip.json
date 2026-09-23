@@ -8,7 +8,7 @@
         "Authorization": "Sanitized",
         "Content-Length": "92",
         "Content-Type": "application/json",
-        "User-Agent": "azsdk-net-Microsoft.Fabric.Api/2.0.0 (.NET 8.0.31; Microsoft Windows 10.0.26200)",
+        "User-Agent": "azsdk-net-Microsoft.Fabric.Api/2.4.0 (.NET 8.0.31; Microsoft Windows 10.0.26200)",
         "x-ms-client-request-id": "00000000-0000-0000-0000-000000000000",
         "x-ms-return-client-request-id": "true"
       },
@@ -40,7 +40,7 @@
       "RequestMethod": "GET",
       "RequestHeaders": {
         "Authorization": "Sanitized",
-        "User-Agent": "azsdk-net-Microsoft.Fabric.Api/2.0.0 (.NET 8.0.31; Microsoft Windows 10.0.26200)",
+        "User-Agent": "azsdk-net-Microsoft.Fabric.Api/2.4.0 (.NET 8.0.31; Microsoft Windows 10.0.26200)",
         "x-ms-client-request-id": "00000000-0000-0000-0000-000000000000",
         "x-ms-return-client-request-id": "true"
       },
@@ -76,7 +76,7 @@
       "RequestMethod": "GET",
       "RequestHeaders": {
         "Authorization": "Sanitized",
-        "User-Agent": "azsdk-net-Microsoft.Fabric.Api/2.0.0 (.NET 8.0.31; Microsoft Windows 10.0.26200) azsdk-net-Microsoft.Fabric.Api/2.0.0 (.NET 8.0.31; Microsoft Windows 10.0.26200)",
+        "User-Agent": "azsdk-net-Microsoft.Fabric.Api/2.4.0 (.NET 8.0.31; Microsoft Windows 10.0.26200) azsdk-net-Microsoft.Fabric.Api/2.4.0 (.NET 8.0.31; Microsoft Windows 10.0.26200)",
         "x-ms-client-request-id": "00000000-0000-0000-0000-000000000000",
         "x-ms-return-client-request-id": "true"
       },
@@ -111,7 +111,7 @@
       "RequestMethod": "GET",
       "RequestHeaders": {
         "Authorization": "Sanitized",
-        "User-Agent": "azsdk-net-Microsoft.Fabric.Api/2.0.0 (.NET 8.0.31; Microsoft Windows 10.0.26200)",
+        "User-Agent": "azsdk-net-Microsoft.Fabric.Api/2.4.0 (.NET 8.0.31; Microsoft Windows 10.0.26200)",
         "x-ms-client-request-id": "00000000-0000-0000-0000-000000000000",
         "x-ms-return-client-request-id": "true"
       },
@@ -311,7 +311,7 @@
         "model": {
           "expressions": [
             {
-              "lineageTag": "f7772603-f1ce-48b7-bb3e-475f1b455834",
+              "lineageTag": "9859c91b-8728-457d-9c4f-63825769e3f9",
               "name": "Sanitized",
               "kind": "m",
               "expression": "let Source = AnalysisServices.Database(\"powerbi://api.powerbi.com/v1.0/myorg/E2EWorkspace\", \"E2ESemanticModel\"), Cubes = Table.Combine(Source[Data]), Cube = Cubes{[Id=\"Model\", Kind=\"Cube\"]}[Data] in Cube",
@@ -320,12 +320,12 @@
           ],
           "tables": [
             {
-              "lineageTag": "d5912392-1907-4b7d-85ed-7b4eb7a91a90",
+              "lineageTag": "e11bc1e7-aa39-4d06-9120-db197ad1e8b8",
               "name": "Sanitized",
               "columns": [
                 {
                   "name": "Sanitized",
-                  "lineageTag": "f4201407-df40-4d15-9235-4733d5a5ffdc",
+                  "lineageTag": "e3592744-f16b-402f-8d5e-c04e6790260e",
                   "dataType": "int64",
                   "sourceColumn": "Company_ID",
                   "isKey": true,
@@ -333,7 +333,7 @@
                 },
                 {
                   "name": "Sanitized",
-                  "lineageTag": "05c652f9-5677-445a-83c7-79b917b0671d",
+                  "lineageTag": "e4ad0df6-5b5c-4971-99cb-f2d5334cf5a6",
                   "dataType": "int64",
                   "sourceColumn": "Company",
                   "annotations": []
@@ -457,7 +457,7 @@
         "model": {
           "expressions": [
             {
-              "lineageTag": "f7772603-f1ce-48b7-bb3e-475f1b455834",
+              "lineageTag": "9859c91b-8728-457d-9c4f-63825769e3f9",
               "name": "Sanitized",
               "kind": "m",
               "expression": "let Source = AnalysisServices.Database(\"powerbi://api.powerbi.com/v1.0/myorg/E2EWorkspace\", \"E2ESemanticModel\"), Cubes = Table.Combine(Source[Data]), Cube = Cubes{[Id=\"Model\", Kind=\"Cube\"]}[Data] in Cube",
@@ -466,12 +466,12 @@
           ],
           "tables": [
             {
-              "lineageTag": "d5912392-1907-4b7d-85ed-7b4eb7a91a90",
+              "lineageTag": "e11bc1e7-aa39-4d06-9120-db197ad1e8b8",
               "name": "Sanitized",
               "columns": [
                 {
                   "name": "Sanitized",
-                  "lineageTag": "f4201407-df40-4d15-9235-4733d5a5ffdc",
+                  "lineageTag": "e3592744-f16b-402f-8d5e-c04e6790260e",
                   "dataType": "int64",
                   "sourceColumn": "Company_ID",
                   "isKey": true,
@@ -479,7 +479,7 @@
                 },
                 {
                   "name": "Sanitized",
-                  "lineageTag": "05c652f9-5677-445a-83c7-79b917b0671d",
+                  "lineageTag": "e4ad0df6-5b5c-4971-99cb-f2d5334cf5a6",
                   "dataType": "int64",
                   "sourceColumn": "Company",
                   "annotations": []
@@ -582,7 +582,7 @@
       "RequestHeaders": {
         "Accept": "application/json",
         "Authorization": "Sanitized",
-        "User-Agent": "azsdk-net-Microsoft.Fabric.Api/2.0.0 (.NET 8.0.31; Microsoft Windows 10.0.26200)",
+        "User-Agent": "azsdk-net-Microsoft.Fabric.Api/2.4.0 (.NET 8.0.31; Microsoft Windows 10.0.26200)",
         "x-ms-client-request-id": "00000000-0000-0000-0000-000000000000",
         "x-ms-return-client-request-id": "true"
       },
@@ -606,13 +606,7 @@
   "Variables": {
     "id:semantic_binding_sdk": "semantic_binding_sdk_3440369874",
     "KqlDatabaseId": "10000002-0000-0040-8000-000000000000",
-    "KqlDatabaseName": "E2EKqlDatabase",
-    "KqlQueryServiceUri": "https://example.kusto.fabric.microsoft.com",
-    "KqlTableName": "Telemetry",
     "LakehouseId": "10000001-0000-0040-8000-000000000000",
-    "LakehouseName": "E2ELakehouse",
-    "LakehouseTableName": "Equipment",
-    "OneLakeDfsEndpoint": "https://onelake.dfs.fabric.microsoft.com",
     "SemanticModelId": "10000003-0000-0040-8000-000000000000",
     "SemanticModelName": "E2ESemanticModel",
     "SemanticModelServer": "powerbi://api.powerbi.com",

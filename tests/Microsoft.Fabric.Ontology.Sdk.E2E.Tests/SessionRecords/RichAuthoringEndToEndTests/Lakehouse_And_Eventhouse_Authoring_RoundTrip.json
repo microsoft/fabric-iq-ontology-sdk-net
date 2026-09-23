@@ -8,7 +8,7 @@
         "Authorization": "Sanitized",
         "Content-Length": "87",
         "Content-Type": "application/json",
-        "User-Agent": "azsdk-net-Microsoft.Fabric.Api/2.0.0 (.NET 8.0.31; Microsoft Windows 10.0.26200)",
+        "User-Agent": "azsdk-net-Microsoft.Fabric.Api/2.4.0 (.NET 8.0.31; Microsoft Windows 10.0.26200)",
         "x-ms-client-request-id": "00000000-0000-0000-0000-000000000000",
         "x-ms-return-client-request-id": "true"
       },
@@ -40,7 +40,7 @@
       "RequestMethod": "GET",
       "RequestHeaders": {
         "Authorization": "Sanitized",
-        "User-Agent": "azsdk-net-Microsoft.Fabric.Api/2.0.0 (.NET 8.0.31; Microsoft Windows 10.0.26200)",
+        "User-Agent": "azsdk-net-Microsoft.Fabric.Api/2.4.0 (.NET 8.0.31; Microsoft Windows 10.0.26200)",
         "x-ms-client-request-id": "00000000-0000-0000-0000-000000000000",
         "x-ms-return-client-request-id": "true"
       },
@@ -76,7 +76,7 @@
       "RequestMethod": "GET",
       "RequestHeaders": {
         "Authorization": "Sanitized",
-        "User-Agent": "azsdk-net-Microsoft.Fabric.Api/2.0.0 (.NET 8.0.31; Microsoft Windows 10.0.26200) azsdk-net-Microsoft.Fabric.Api/2.0.0 (.NET 8.0.31; Microsoft Windows 10.0.26200)",
+        "User-Agent": "azsdk-net-Microsoft.Fabric.Api/2.4.0 (.NET 8.0.31; Microsoft Windows 10.0.26200) azsdk-net-Microsoft.Fabric.Api/2.4.0 (.NET 8.0.31; Microsoft Windows 10.0.26200)",
         "x-ms-client-request-id": "00000000-0000-0000-0000-000000000000",
         "x-ms-return-client-request-id": "true"
       },
@@ -111,7 +111,7 @@
       "RequestMethod": "GET",
       "RequestHeaders": {
         "Authorization": "Sanitized",
-        "User-Agent": "azsdk-net-Microsoft.Fabric.Api/2.0.0 (.NET 8.0.31; Microsoft Windows 10.0.26200)",
+        "User-Agent": "azsdk-net-Microsoft.Fabric.Api/2.4.0 (.NET 8.0.31; Microsoft Windows 10.0.26200)",
         "x-ms-client-request-id": "00000000-0000-0000-0000-000000000000",
         "x-ms-return-client-request-id": "true"
       },
@@ -150,7 +150,6 @@
       "StatusCode": 200,
       "ResponseHeaders": {
         "Access-Control-Expose-Headers": "RequestId,Date",
-        "Connection": "close",
         "Content-Type": "application/json; charset=utf-8",
         "Date": "Mon, 01 Jan 2001 00:00:00 GMT",
         "RequestId": "00000000-0000-0000-0000-000000000000",
@@ -497,7 +496,7 @@
         "model": {
           "expressions": [
             {
-              "lineageTag": "0942aa58-4246-4336-b6f7-915b04f4a9c4",
+              "lineageTag": "a6ebebd1-4778-4610-8d3a-20dee73e3882",
               "name": "Sanitized",
               "kind": "m",
               "expression": "let Source = AzureStorage.DataLake(\"https://onelake.dfs.fabric.microsoft.com/10000000-0000-0040-8000-000000000000/10000001-0000-0040-8000-000000000000\", [HierarchicalNavigation=true]) in Source",
@@ -506,12 +505,12 @@
           ],
           "tables": [
             {
-              "lineageTag": "925c1792-7e5d-4873-9095-4ca511044de9",
+              "lineageTag": "c72b26a5-b8c3-44d2-886f-51de076320a3",
               "name": "Sanitized",
               "columns": [
                 {
                   "name": "Sanitized",
-                  "lineageTag": "240367b2-5ae4-4167-91c0-ed90119db59b",
+                  "lineageTag": "274174b9-e55d-4c5a-a1a5-47685e0cd3d6",
                   "dataType": "string",
                   "sourceColumn": "EquipmentId",
                   "isKey": true,
@@ -519,7 +518,7 @@
                 },
                 {
                   "name": "Sanitized",
-                  "lineageTag": "53de2a96-1560-4d41-81f4-1e03df39d722",
+                  "lineageTag": "256c5b0e-07fd-4534-b89a-5c1bb0ecd798",
                   "dataType": "string",
                   "sourceColumn": "Name",
                   "isKey": false,
@@ -527,7 +526,7 @@
                 },
                 {
                   "name": "Sanitized",
-                  "lineageTag": "3e944737-9e6d-4e12-b1c9-e3b31981bac8",
+                  "lineageTag": "7ee2bb00-8ea7-4a08-9bf0-a0f4868a586e",
                   "dataType": "string",
                   "sourceColumn": "Site",
                   "isKey": false,
@@ -535,7 +534,7 @@
                 },
                 {
                   "name": "Sanitized",
-                  "lineageTag": "bb1c8544-baaf-4cf2-a526-be5cfafc37af",
+                  "lineageTag": "52e15601-3875-45a9-9fab-6f6b8c6da05d",
                   "dataType": "double",
                   "sourceColumn": "Temperature",
                   "isKey": false,
@@ -559,19 +558,19 @@
                 {
                   "name": "Sanitized",
                   "expression": "COUNTROWS(Equipment)",
-                  "lineageTag": "529f97c0-8772-4b9f-9923-fb5728471171",
+                  "lineageTag": "9d785be9-99a8-48eb-b9bc-74a302722a73",
                   "formatString": "0"
                 }
               ],
               "annotations": []
             },
             {
-              "lineageTag": "29937c7c-ef74-4042-8109-b92f564e4918",
+              "lineageTag": "473fe96d-83d0-449f-a5d3-539e4a2b137a",
               "name": "Sanitized",
               "columns": [
                 {
                   "name": "Sanitized",
-                  "lineageTag": "8d7fbb69-bd38-4c3c-b2fd-e70a7d4c74a5",
+                  "lineageTag": "a5331e76-782f-4287-94a0-f922119617cb",
                   "dataType": "string",
                   "sourceColumn": "EquipmentId",
                   "isKey": false,
@@ -579,7 +578,7 @@
                 },
                 {
                   "name": "Sanitized",
-                  "lineageTag": "04e38906-8fd5-4343-926d-c928f162e854",
+                  "lineageTag": "b5c5bd7b-3563-4d27-95ae-baf3fcb89728",
                   "dataType": "dateTime",
                   "sourceColumn": "Timestamp",
                   "isKey": false,
@@ -587,7 +586,7 @@
                 },
                 {
                   "name": "Sanitized",
-                  "lineageTag": "6e2190a3-3860-4bc7-aa3c-9ca0fae91064",
+                  "lineageTag": "dff3c872-43d5-4d38-aead-90999aa1372b",
                   "dataType": "double",
                   "sourceColumn": "Temperature",
                   "isKey": false,
@@ -622,7 +621,7 @@
           ],
           "entityRelationships": [
             {
-              "lineageTag": "3e2c78ad-cffe-4c49-8545-bb5ef9ca113d",
+              "lineageTag": "be9413c5-5685-4172-8bd5-0d585230df77",
               "name": "Sanitized",
               "label": "ObservedFor",
               "fromEntity": "TelemetryObservation",
@@ -809,7 +808,7 @@
               "synonyms": [
                 "Asset count"
               ],
-              "lineageTag": "235a1f9e-f096-4a0b-9e94-a70f0f85d4ab",
+              "lineageTag": "326a8936-e2ec-4a57-92c1-2b9839b379d8",
               "backingMeasure": {
                 "table": "Equipment",
                 "measure": "Equipment Count"
@@ -878,7 +877,7 @@
         "model": {
           "expressions": [
             {
-              "lineageTag": "0942aa58-4246-4336-b6f7-915b04f4a9c4",
+              "lineageTag": "a6ebebd1-4778-4610-8d3a-20dee73e3882",
               "name": "Sanitized",
               "kind": "m",
               "expression": "let Source = AzureStorage.DataLake(\"https://onelake.dfs.fabric.microsoft.com/10000000-0000-0040-8000-000000000000/10000001-0000-0040-8000-000000000000\", [HierarchicalNavigation=true]) in Source",
@@ -887,12 +886,12 @@
           ],
           "tables": [
             {
-              "lineageTag": "925c1792-7e5d-4873-9095-4ca511044de9",
+              "lineageTag": "c72b26a5-b8c3-44d2-886f-51de076320a3",
               "name": "Sanitized",
               "columns": [
                 {
                   "name": "Sanitized",
-                  "lineageTag": "240367b2-5ae4-4167-91c0-ed90119db59b",
+                  "lineageTag": "274174b9-e55d-4c5a-a1a5-47685e0cd3d6",
                   "dataType": "string",
                   "sourceColumn": "EquipmentId",
                   "isKey": true,
@@ -900,7 +899,7 @@
                 },
                 {
                   "name": "Sanitized",
-                  "lineageTag": "53de2a96-1560-4d41-81f4-1e03df39d722",
+                  "lineageTag": "256c5b0e-07fd-4534-b89a-5c1bb0ecd798",
                   "dataType": "string",
                   "sourceColumn": "Name",
                   "isKey": false,
@@ -908,7 +907,7 @@
                 },
                 {
                   "name": "Sanitized",
-                  "lineageTag": "3e944737-9e6d-4e12-b1c9-e3b31981bac8",
+                  "lineageTag": "7ee2bb00-8ea7-4a08-9bf0-a0f4868a586e",
                   "dataType": "string",
                   "sourceColumn": "Site",
                   "isKey": false,
@@ -916,7 +915,7 @@
                 },
                 {
                   "name": "Sanitized",
-                  "lineageTag": "bb1c8544-baaf-4cf2-a526-be5cfafc37af",
+                  "lineageTag": "52e15601-3875-45a9-9fab-6f6b8c6da05d",
                   "dataType": "double",
                   "sourceColumn": "Temperature",
                   "isKey": false,
@@ -940,19 +939,19 @@
                 {
                   "name": "Sanitized",
                   "expression": "COUNTROWS(Equipment)",
-                  "lineageTag": "529f97c0-8772-4b9f-9923-fb5728471171",
+                  "lineageTag": "9d785be9-99a8-48eb-b9bc-74a302722a73",
                   "formatString": "0"
                 }
               ],
               "annotations": []
             },
             {
-              "lineageTag": "29937c7c-ef74-4042-8109-b92f564e4918",
+              "lineageTag": "473fe96d-83d0-449f-a5d3-539e4a2b137a",
               "name": "Sanitized",
               "columns": [
                 {
                   "name": "Sanitized",
-                  "lineageTag": "8d7fbb69-bd38-4c3c-b2fd-e70a7d4c74a5",
+                  "lineageTag": "a5331e76-782f-4287-94a0-f922119617cb",
                   "dataType": "string",
                   "sourceColumn": "EquipmentId",
                   "isKey": false,
@@ -960,7 +959,7 @@
                 },
                 {
                   "name": "Sanitized",
-                  "lineageTag": "04e38906-8fd5-4343-926d-c928f162e854",
+                  "lineageTag": "b5c5bd7b-3563-4d27-95ae-baf3fcb89728",
                   "dataType": "dateTime",
                   "sourceColumn": "Timestamp",
                   "isKey": false,
@@ -968,7 +967,7 @@
                 },
                 {
                   "name": "Sanitized",
-                  "lineageTag": "6e2190a3-3860-4bc7-aa3c-9ca0fae91064",
+                  "lineageTag": "dff3c872-43d5-4d38-aead-90999aa1372b",
                   "dataType": "double",
                   "sourceColumn": "Temperature",
                   "isKey": false,
@@ -1003,7 +1002,7 @@
           ],
           "entityRelationships": [
             {
-              "lineageTag": "3e2c78ad-cffe-4c49-8545-bb5ef9ca113d",
+              "lineageTag": "be9413c5-5685-4172-8bd5-0d585230df77",
               "name": "Sanitized",
               "label": "ObservedFor",
               "fromEntity": "TelemetryObservation",
@@ -1214,7 +1213,7 @@
               "synonyms": [
                 "Asset count"
               ],
-              "lineageTag": "529f97c0-8772-4b9f-9923-fb5728471171",
+              "lineageTag": "9d785be9-99a8-48eb-b9bc-74a302722a73",
               "backingMeasure": {
                 "table": "Equipment",
                 "measure": "Equipment Count"
@@ -1246,7 +1245,7 @@
       "RequestHeaders": {
         "Accept": "application/json",
         "Authorization": "Sanitized",
-        "User-Agent": "azsdk-net-Microsoft.Fabric.Api/2.0.0 (.NET 8.0.31; Microsoft Windows 10.0.26200)",
+        "User-Agent": "azsdk-net-Microsoft.Fabric.Api/2.4.0 (.NET 8.0.31; Microsoft Windows 10.0.26200)",
         "x-ms-client-request-id": "00000000-0000-0000-0000-000000000000",
         "x-ms-return-client-request-id": "true"
       },
