@@ -335,51 +335,50 @@ Tables expose data columns, measures, annotations, and typed M/entity partition
 sources. `OntologyNamedExpression` supplies shared M expressions.
 `OntologyMultiColumnRelationship` authors positional composite joins.
 
-`OntologyMBindingExpressionBuilder` creates single-line M forms for the supported
-Ontology binding scenarios represented by its methods. Use a
-named expression with an entity partition when several tables share a connection:
+Use `OntologyTableSourceBinding` for ordinary table-source authoring. Its
+source-specific factories select the compatible partition mode, build canonical M,
+and return the exact low-level partition, optional named expression, and optional
+Fabric item resource link:
 
 ```csharp
-model.Expressions.Add(new OntologyNamedExpression
-{
-    Name = "WarehouseSource",
-    Kind = "m",
-    Expression = OntologyMBindingExpressionBuilder.BuildSqlDatabase(
-        "server.datawarehouse.fabric.microsoft.com",
-        "Operations")
-});
+OntologyTableSourceBinding binding =
+    OntologyTableSourceBinding.CreateFabricWarehouseTable(
+        partitionName: "Equipment",
+        expressionName: "WarehouseSource",
+        server: "server.datawarehouse.fabric.microsoft.com",
+        databaseName: "Operations",
+        schemaName: "dbo",
+        tableName: "Equipment");
 
-table.Partitions.Add(new OntologyPartition
-{
-    Name = "Equipment",
-    Mode = "directLake",
-    Source = new OntologyEntityPartitionSource
-    {
-        ExpressionSource = "WarehouseSource",
-        SchemaName = "dbo",
-        EntityName = "Equipment"
-    }
-});
+model.Expressions.Add(binding.NamedExpression!);
+table.Partitions.Add(binding.Partition);
 ```
 
-Use an inline M partition when the partition owns the complete source expression:
+Inline query-backed sources do not return a named expression:
 
 ```csharp
-table.Partitions.Add(new OntologyPartition
-{
-    Name = "Telemetry",
-    Mode = "directQuery",
-    Source = new OntologyMPartitionSource
-    {
-        Expression = OntologyMBindingExpressionBuilder.BuildKustoContentsEntity(
-            "https://example.kusto.fabric.microsoft.com",
-            "Operations",
-            "Telemetry")
-    }
-});
+OntologyTableSourceBinding telemetryBinding =
+    OntologyTableSourceBinding.CreateEventhouseEntity(
+        partitionName: "Telemetry",
+        clusterUri: "https://example.kusto.fabric.microsoft.com",
+        databaseName: "Operations",
+        entityName: "Telemetry");
+
+table.Partitions.Add(telemetryBinding.Partition);
 ```
 
-The builder does not generate arbitrary Power Query M or expose generic connector
+Factories cover Lakehouse tables, Fabric Warehouse tables, Eventhouse or Kusto
+entities and queries, KQL database entities, generic SQL tables and queries, and
+Semantic Model tables. Lakehouse and Fabric Warehouse bindings use `directLake`.
+Generic SQL tables use inline table navigation with `directQuery`. Query-backed
+and Semantic Model bindings also use `directQuery`. Pass an
+`OntologyFabricItemReference` when the source should also return a separate
+`OntologyFabricItemResourceLink`.
+
+The mutable `OntologyPartition`, `OntologyNamedExpression`,
+`OntologyFabricItemResourceLink`, and `OntologyMBindingExpressionBuilder` APIs
+remain the low-level escape hatch for future service modes and wire shapes. The
+builder does not generate arbitrary Power Query M or expose generic connector
 options. It validates required values and encodes M string literals without raw
 non-graphic characters. Fabric still validates endpoint policy and external identities.
 

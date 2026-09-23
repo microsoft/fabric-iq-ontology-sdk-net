@@ -258,6 +258,13 @@ public static class OntologyMBindingExpressionBuilder
         return $"let Source = AnalysisServices.Database(\"{Escape(server, nameof(server))}\", \"{Escape(databaseName, nameof(databaseName))}\"), Cubes = Table.Combine(Source[Data]), Cube = Cubes{{[Id=\"{Escape(cubeId, nameof(cubeId))}\", Kind=\"Cube\"]}}[Data] in Cube";
     }
 
+    internal static string ValidateRequiredString(string value, string paramName)
+    {
+        value = ValidateString(value, paramName);
+        _ = Escape(value, paramName);
+        return value;
+    }
+
     private static string ValidateString(string value, string paramName)
     {
         if (value is null)

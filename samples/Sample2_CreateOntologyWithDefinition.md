@@ -28,25 +28,16 @@ try
     var table = new OntologyTable { Name = "Equipment" };
     var equipmentId = new OntologyColumn { Name = "EquipmentId", DataType = "string" };
     table.AddColumn(equipmentId);
-    model.Expressions.Add(new OntologyNamedExpression
-    {
-        Name = "EquipmentSource",
-        Kind = "m",
-        Expression = OntologyMBindingExpressionBuilder.BuildSqlDatabase(
-            "server.datawarehouse.fabric.microsoft.com",
-            "Operations")
-    });
-    table.AddPartition(new OntologyPartition
-    {
-        Name = "Equipment",
-        Mode = "directLake",
-        Source = new OntologyEntityPartitionSource
-        {
-            ExpressionSource = "EquipmentSource",
-            SchemaName = "dbo",
-            EntityName = "Equipment"
-        }
-    });
+    OntologyTableSourceBinding sourceBinding =
+        OntologyTableSourceBinding.CreateFabricWarehouseTable(
+            partitionName: "Equipment",
+            expressionName: "EquipmentSource",
+            server: "server.datawarehouse.fabric.microsoft.com",
+            databaseName: "Operations",
+            schemaName: "dbo",
+            tableName: "Equipment");
+    model.Expressions.Add(sourceBinding.NamedExpression!);
+    table.AddPartition(sourceBinding.Partition);
     model.AddTable(table);
 
     var entity = new OntologyEntity
@@ -81,9 +72,10 @@ finally
 `CreateOntologyAsync` creates the item through the stable Fabric SDK. The
 definition update remains a separate preview operation.
 
-`OntologyMBindingExpressionBuilder` covers the supported Ontology
-binding scenarios represented by its methods, not arbitrary Power Query M. Fabric
-validates endpoint policy, external identities, and the complete document.
+`OntologyTableSourceBinding` fixes the compatible mode and canonical M for common
+sources. The mutable partition, expression, resource-link, and
+`OntologyMBindingExpressionBuilder` APIs remain available for low-level authoring.
+Fabric validates endpoint policy, external identities, and the complete document.
 
 The column reference snapshots the table and column names after checking column
 ownership. Later renames or removals do not update the reference.
