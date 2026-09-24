@@ -1122,20 +1122,73 @@ public class OntologyModelClientTests
         });
     }
 
-    [Test]
-    public void Malformed_Polled_Response_Does_Not_Mutate_Model()
+    [TestCase("not json", false)]
+    [TestCase("not json", true)]
+    [TestCase("""{"status":"Unexpected"}""", false)]
+    [TestCase("""{"status":"Unexpected"}""", true)]
+    public void Invalid_Polled_Response_Is_Disposed_Without_Mutating_Model(string body, bool async)
     {
         const string original = """{"model":{"tables":[{"name":"Sensors"}]}}""";
+        MockPipelineResponse initialResponse = Accepted("https://example.test/v1/operations/op-1");
+        var pollResponse = new MockPipelineResponse(200, body);
         var transport = new MockPipelineTransport(
-            Accepted("https://example.test/v1/operations/op-1"),
-            new MockPipelineResponse(200, "not json"));
+            initialResponse,
+            pollResponse);
         OntologyClient client = CreateClient(transport);
         OntologyModel model = OntologyModelSerializer.Deserialize(original);
 
-        _ = Assert.Catch<JsonException>(() =>
-            client.UpdateOntologyModel(WaitUntil.Completed, s_workspaceId, s_ontologyId, model));
+        Exception? error = async
+            ? Assert.CatchAsync<Exception>(async () =>
+                await client.UpdateOntologyModelAsync(
+                    WaitUntil.Completed, s_workspaceId, s_ontologyId, model))
+            : Assert.Catch<Exception>(() =>
+                client.UpdateOntologyModel(WaitUntil.Completed, s_workspaceId, s_ontologyId, model));
 
-        Assert.That(OntologyModelSerializer.Serialize(model), Is.EqualTo(original));
+        Assert.Multiple(() =>
+        {
+            Assert.That(
+                error,
+                body == "not json"
+                    ? Is.InstanceOf<JsonException>()
+                    : Is.TypeOf<RequestFailedException>());
+            Assert.That(OntologyModelSerializer.Serialize(model), Is.EqualTo(original));
+            Assert.That(initialResponse.IsDisposed, Is.True);
+            Assert.That(pollResponse.IsDisposed, Is.True);
+        });
+    }
+
+    [TestCase("not json", false)]
+    [TestCase("not json", true)]
+    [TestCase("""{"status":"Unexpected"}""", false)]
+    [TestCase("""{"status":"Unexpected"}""", true)]
+    public async Task Started_Update_Preserves_Invalid_Poll_Response(string body, bool async)
+    {
+        const string operationUrl = "https://example.test/v1/operations/op-1";
+        MockPipelineResponse initialResponse = Accepted(operationUrl);
+        var pollResponse = new MockPipelineResponse(200, body);
+        var transport = new MockPipelineTransport(initialResponse, pollResponse);
+        OntologyClient client = CreateClient(transport);
+        Operation<OntologyModel> operation = async
+            ? await client.UpdateOntologyModelAsync(
+                WaitUntil.Started, s_workspaceId, s_ontologyId, new OntologyModel())
+            : client.UpdateOntologyModel(
+                WaitUntil.Started, s_workspaceId, s_ontologyId, new OntologyModel());
+
+        if (async)
+        {
+            _ = Assert.CatchAsync<Exception>(async () => await operation.UpdateStatusAsync());
+        }
+        else
+        {
+            _ = Assert.Catch<Exception>(() => operation.UpdateStatus());
+        }
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(operation.GetRawResponse(), Is.SameAs(pollResponse));
+            Assert.That(initialResponse.IsDisposed, Is.False);
+            Assert.That(pollResponse.IsDisposed, Is.False);
+        });
     }
 
     private static MockPipelineResponse Accepted(string location)

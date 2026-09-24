@@ -332,6 +332,97 @@ public class OntologyContractTests
     }
 
     [Test]
+    public void Partition_SourceExpression_Uses_The_Wire_Field_For_Each_Known_Source_Type()
+    {
+        OntologyModel model = OntologyModelSerializer.Deserialize(
+            """
+            {"model":{"tables":[{"name":"T","partitions":[
+            {"name":"M","source":{"type":"m","expression":"let x = 1 in x"}},
+            {"name":"Entity","source":{"type":"entity","expressionSource":"WarehouseSource","entityName":"T"}}
+            ]}]}}
+            """);
+        OntologyPartition mPartition = model.Tables[0].Partitions[0];
+        OntologyPartition entityPartition = model.Tables[0].Partitions[1];
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(mPartition.SourceExpression, Is.EqualTo("let x = 1 in x"));
+            Assert.That(entityPartition.SourceExpression, Is.EqualTo("WarehouseSource"));
+        });
+
+        mPartition.SourceExpression = "let x = 2 in x";
+        entityPartition.SourceExpression = "LakehouseSource";
+        JsonObject json = OntologyModelSerializer.SerializeToJsonObject(model);
+        JsonObject mSource = (JsonObject)json["model"]!["tables"]![0]!["partitions"]![0]!["source"]!;
+        JsonObject entitySource = (JsonObject)json["model"]!["tables"]![0]!["partitions"]![1]!["source"]!;
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(mSource["expression"]!.GetValue<string>(), Is.EqualTo("let x = 2 in x"));
+            Assert.That(entitySource["expressionSource"]!.GetValue<string>(), Is.EqualTo("LakehouseSource"));
+            Assert.That(entitySource.ContainsKey("expression"), Is.False);
+            Assert.That(entitySource["entityName"]!.GetValue<string>(), Is.EqualTo("T"));
+        });
+    }
+
+    [Test]
+    public void Partition_SourceExpression_Remains_Valid_When_SourceType_Is_Assigned_Later()
+    {
+        var partition = new OntologyPartition
+        {
+            SourceExpression = "WarehouseSource",
+            SourceType = "entity"
+        };
+
+        JsonObject source = (JsonObject)partition.ToJsonObject()["source"]!;
+        Assert.Multiple(() =>
+        {
+            Assert.That(partition.SourceExpression, Is.EqualTo("WarehouseSource"));
+            Assert.That(source["expressionSource"]!.GetValue<string>(), Is.EqualTo("WarehouseSource"));
+            Assert.That(source.ContainsKey("expression"), Is.False);
+        });
+    }
+
+    [Test]
+    public void Changing_M_Source_To_Entity_Migrates_The_Generic_Expression()
+    {
+        OntologyModel model = OntologyModelSerializer.Deserialize(
+            """
+            {"model":{"tables":[{"name":"T","partitions":[
+            {"name":"P","source":{"type":"m","expression":"WarehouseSource"}}
+            ]}]}}
+            """);
+        OntologyPartition partition = model.Tables[0].Partitions[0];
+
+        partition.SourceType = "entity";
+
+        JsonObject source = (JsonObject)partition.ToJsonObject()["source"]!;
+        Assert.Multiple(() =>
+        {
+            Assert.That(partition.SourceExpression, Is.EqualTo("WarehouseSource"));
+            Assert.That(source["expressionSource"]!.GetValue<string>(), Is.EqualTo("WarehouseSource"));
+            Assert.That(source.ContainsKey("expression"), Is.False);
+        });
+    }
+
+    [Test]
+    public void Partition_SourceExpression_Does_Not_Reinterpret_Unknown_Source_Types()
+    {
+        const string json = """
+            {"model":{"tables":[{"name":"T","partitions":[
+            {"name":"P","source":{"type":"futureSource","expression":"future","payload":{"keep":true}}}
+            ]}]}}
+            """;
+        OntologyModel model = OntologyModelSerializer.Deserialize(json);
+        OntologyPartition partition = model.Tables[0].Partitions[0];
+        string original = OntologyModelSerializer.Serialize(model);
+
+        Assert.That(partition.SourceExpression, Is.Null);
+        Assert.Throws<NotSupportedException>(() => partition.SourceExpression = "changed");
+        Assert.That(OntologyModelSerializer.Serialize(model), Is.EqualTo(original));
+    }
+
+    [Test]
     public void Empty_Metadata_Overrides_And_Reverts_Need_No_Json_Editing()
     {
         var entity = new OntologyEntity { Name = "Derived", BaseEntityType = "Base", Description = "Local" };

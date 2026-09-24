@@ -20,19 +20,19 @@ internal sealed class OntologyModelOperation : Operation<OntologyModel>
     private OntologyModel? _value;
     private RequestFailedException? _failure;
     private bool _hasCompleted;
-    private readonly bool _disposeResponsesOnReplacement;
+    private readonly bool _ownsIntermediateResponses;
 
     internal OntologyModelOperation(
         HttpPipeline pipeline,
         Uri requestUri,
         Uri expandedDefinitionUri,
         Response initialResponse,
-        bool disposeResponsesOnReplacement)
+        bool ownsIntermediateResponses)
     {
         _pipeline = pipeline;
         _expandedDefinitionUri = expandedDefinitionUri;
         _response = initialResponse;
-        _disposeResponsesOnReplacement = disposeResponsesOnReplacement;
+        _ownsIntermediateResponses = ownsIntermediateResponses;
 
         if (initialResponse.Status is 200 or 201)
         {
@@ -142,7 +142,7 @@ internal sealed class OntologyModelOperation : Operation<OntologyModel>
             throw new RequestFailedException(response);
         }
 
-        (string status, string? code, string? message, string? requestId) = ReadOperationStatus(response);
+        (string status, string? code, string? message, string? requestId) = ReadOperationStatusOwned(response);
         if (string.Equals(status, "Running", StringComparison.OrdinalIgnoreCase)
             || string.Equals(status, "NotStarted", StringComparison.OrdinalIgnoreCase))
         {
@@ -166,6 +166,7 @@ internal sealed class OntologyModelOperation : Operation<OntologyModel>
             throw CompleteWithFailure(response, status, code, message, requestId);
         }
 
+        DisposeOwnedResponse();
         throw new RequestFailedException(
             response.Status,
             "The operation status response contained an unknown status.");
@@ -188,7 +189,7 @@ internal sealed class OntologyModelOperation : Operation<OntologyModel>
             throw new RequestFailedException(response);
         }
 
-        (string status, string? code, string? message, string? requestId) = ReadOperationStatus(response);
+        (string status, string? code, string? message, string? requestId) = ReadOperationStatusOwned(response);
         if (string.Equals(status, "Running", StringComparison.OrdinalIgnoreCase)
             || string.Equals(status, "NotStarted", StringComparison.OrdinalIgnoreCase))
         {
@@ -213,6 +214,7 @@ internal sealed class OntologyModelOperation : Operation<OntologyModel>
             throw CompleteWithFailure(response, status, code, message, requestId);
         }
 
+        DisposeOwnedResponse();
         throw new RequestFailedException(
             response.Status,
             "The operation status response contained an unknown status.");
@@ -278,7 +280,7 @@ internal sealed class OntologyModelOperation : Operation<OntologyModel>
             return;
         }
 
-        if (_disposeResponsesOnReplacement)
+        if (_ownsIntermediateResponses)
         {
             _response.Dispose();
         }
@@ -288,7 +290,7 @@ internal sealed class OntologyModelOperation : Operation<OntologyModel>
 
     private void DisposeOwnedResponse()
     {
-        if (!_disposeResponsesOnReplacement)
+        if (!_ownsIntermediateResponses)
         {
             return;
         }
@@ -324,7 +326,6 @@ internal sealed class OntologyModelOperation : Operation<OntologyModel>
 
     private void ValidateTransientResult(Response response)
     {
-        bool dispose = true;
         try
         {
             OntologyClient.ThrowIfError(response);
@@ -332,22 +333,17 @@ internal sealed class OntologyModelOperation : Operation<OntologyModel>
         }
         catch (RequestFailedException)
         {
-            dispose = false;
             DisposeOwnedResponse();
             throw;
         }
         catch
         {
+            response.Dispose();
             DisposeOwnedResponse();
             throw;
         }
-        finally
-        {
-            if (dispose)
-            {
-                response.Dispose();
-            }
-        }
+
+        response.Dispose();
     }
 
     private Request CreateGetRequest(Uri? uri)
@@ -414,6 +410,20 @@ internal sealed class OntologyModelOperation : Operation<OntologyModel>
         }
 
         throw new JsonException("The operation status response did not contain a status.");
+    }
+
+    private (string Status, string? Code, string? Message, string? RequestId) ReadOperationStatusOwned(
+        Response response)
+    {
+        try
+        {
+            return ReadOperationStatus(response);
+        }
+        catch
+        {
+            DisposeOwnedResponse();
+            throw;
+        }
     }
 
     private static string? TryGetString(JsonObject value, string propertyName)

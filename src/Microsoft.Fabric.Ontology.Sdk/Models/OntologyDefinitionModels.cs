@@ -363,20 +363,59 @@ public partial class OntologyPartition : JsonNodeBackedModel
         set
         {
             JsonObject source = GetOrCreateSource();
+            OntologyPartitionSource currentSource = OntologyPartitionSource.Create(source);
+            bool migrateInlineExpression =
+                currentSource.Type is null || currentSource is OntologyMPartitionSource;
+            string? inlineExpression = migrateInlineExpression
+                ? currentSource.ReadExpression()
+                : null;
             source[JsonPropertyNames.Type] = value is null ? null : JsonValue.Create(value);
+            if (value == "entity" && migrateInlineExpression)
+            {
+                var entitySource = new OntologyEntityPartitionSource(source);
+                entitySource.ExpressionSource ??= inlineExpression;
+                source.Remove(JsonPropertyNames.Expression);
+            }
         }
     }
 
     /// <summary>
-    /// Gets or sets the partition source expression.
+    /// Gets or sets the inline M expression or shared expression name for the partition source.
     /// </summary>
+    /// <exception cref="NotSupportedException">
+    /// The setter was used with an unrecognized partition source type.
+    /// </exception>
     public virtual string? SourceExpression
     {
-        get => Source?.ReadExpression();
+        get
+        {
+            OntologyPartitionSource? source = Source;
+            return source switch
+            {
+                OntologyEntityPartitionSource entitySource => entitySource.ExpressionSource,
+                OntologyMPartitionSource mSource => mSource.Expression ?? mSource.ExpressionSource,
+                OntologyUnknownPartitionSource when source.Type is null => source.ReadExpression(),
+                _ => null
+            };
+        }
+
         set
         {
             JsonObject source = GetOrCreateSource();
-            OntologyPartitionSource.Create(source).WriteExpression(value);
+            OntologyPartitionSource partitionSource = OntologyPartitionSource.Create(source);
+            switch (partitionSource)
+            {
+                case OntologyEntityPartitionSource entitySource:
+                    entitySource.ExpressionSource = value;
+                    break;
+                case OntologyMPartitionSource:
+                case OntologyUnknownPartitionSource when partitionSource.Type is null:
+                    partitionSource.WriteExpression(value);
+                    break;
+                default:
+                    throw new NotSupportedException(
+                        "SourceExpression cannot edit an unrecognized partition source type.");
+            }
         }
     }
 
