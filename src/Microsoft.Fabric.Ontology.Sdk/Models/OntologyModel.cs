@@ -19,7 +19,7 @@ public partial class OntologyModel : JsonNodeBackedModel
         : this(new JsonObject
         {
             [JsonPropertyNames.CompatibilityLevel] =
-                JsonValue.Create(OntologyModelSerializer.OntologyPreviewCompatibilityLevel)
+                JsonValue.Create(OntologyModelSerializer.OntologyCompatibilityLevel)
         })
     {
     }
@@ -233,10 +233,10 @@ public partial class OntologyModel : JsonNodeBackedModel
     {
         int? compatibilityLevel = GetRootInt32(JsonPropertyNames.CompatibilityLevel);
         if (!compatibilityLevel.HasValue
-            || compatibilityLevel.Value < OntologyModelSerializer.OntologyPreviewCompatibilityLevel)
+            || compatibilityLevel.Value < OntologyModelSerializer.OntologyCompatibilityLevel)
         {
             _root[JsonPropertyNames.CompatibilityLevel] =
-                JsonValue.Create(OntologyModelSerializer.OntologyPreviewCompatibilityLevel);
+                JsonValue.Create(OntologyModelSerializer.OntologyCompatibilityLevel);
         }
     }
 

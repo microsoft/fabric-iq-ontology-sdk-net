@@ -17,7 +17,7 @@ public class OntologyModelClientTests
     private static readonly Guid s_ontologyId = Guid.Parse("22222222-2222-2222-2222-222222222222");
 
     [Test]
-    public void Definition_Requests_Identify_The_Package_Preview_Version()
+    public void Definition_Requests_Identify_The_Package_Version()
     {
         var transport = new MockPipelineTransport(new MockPipelineResponse(200, """{"model":{}}"""));
         OntologyClient client = CreateClient(transport);

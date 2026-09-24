@@ -4,8 +4,8 @@ The E2E project uses the Azure SDK test proxy. Record mode sends requests to the
 configured service and writes session files. Playback mode replays committed
 session files without service access.
 
-Committed recordings let the PR gates exercise item lifecycle and preview
-definition behavior without live service access.
+Committed recordings let the PR gates exercise `v1` item lifecycle behavior
+and the separate definition operations without live service access.
 
 For test-proxy concepts and troubleshooting, see:
 
@@ -16,7 +16,7 @@ For test-proxy concepts and troubleshooting, see:
 
 1. Install the .NET SDK version from `global.json`.
 2. Run `dotnet tool restore` from the repository root.
-3. Obtain access to the preview definition API.
+3. Obtain access to the definition API.
 4. Copy `e2e.record.runsettings` and configure the service and authentication
    values. Do not commit credentials or tenant-specific settings.
 

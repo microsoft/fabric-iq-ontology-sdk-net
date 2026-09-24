@@ -18,12 +18,12 @@ public class OntologyPublicContractTests
 
         Assert.That(
             OntologyModelSerializer.SerializeToJsonObject(model)["compatibilityLevel"]!.GetValue<int>(),
-            Is.EqualTo(OntologyModelSerializer.OntologyPreviewCompatibilityLevel));
+            Is.EqualTo(OntologyModelSerializer.OntologyCompatibilityLevel));
     }
 
     [TestCase("""{"model":{"tables":[]}}""")]
     [TestCase("""{"compatibilityLevel":1700,"model":{"tables":[]}}""")]
-    public void Deserialized_Model_Gains_Preview_Compatibility_When_Ontology_Content_Is_Added(
+    public void Deserialized_Model_Gains_Ontology_Compatibility_When_Ontology_Content_Is_Added(
         string json)
     {
         OntologyModel model = OntologyModelSerializer.Deserialize(json);
@@ -33,11 +33,11 @@ public class OntologyPublicContractTests
         JsonObject serialized = OntologyModelSerializer.SerializeToJsonObject(model);
         Assert.That(
             serialized["compatibilityLevel"]!.GetValue<int>(),
-            Is.EqualTo(OntologyModelSerializer.OntologyPreviewCompatibilityLevel));
+            Is.EqualTo(OntologyModelSerializer.OntologyCompatibilityLevel));
     }
 
     [Test]
-    public void First_Entity_Relationship_Write_Uses_Preview_Compatibility()
+    public void First_Entity_Relationship_Write_Uses_Ontology_Compatibility()
     {
         OntologyModel model = OntologyModelSerializer.Deserialize(
             """{"compatibilityLevel":1700,"model":{"tables":[]}}""");
@@ -46,7 +46,7 @@ public class OntologyPublicContractTests
 
         Assert.That(
             OntologyModelSerializer.SerializeToJsonObject(model)["compatibilityLevel"]!.GetValue<int>(),
-            Is.EqualTo(OntologyModelSerializer.OntologyPreviewCompatibilityLevel));
+            Is.EqualTo(OntologyModelSerializer.OntologyCompatibilityLevel));
     }
 
     [TestCase(1700)]

@@ -1,6 +1,7 @@
 // Copyright (c) Microsoft Corporation. All rights reserved.
 // Licensed under the MIT License.
 
+using System.Text.Json;
 using System.Text.Json.Nodes;
 using Azure;
 using Azure.Core;
@@ -146,6 +147,50 @@ public class OntologyLifecycleClientTests
                 Is.EqualTo(
                     $"https://example.test/v1/workspaces/{s_workspaceId}/ontologies/{s_ontologyId}"));
         });
+    }
+
+    [TestCase(false, false)]
+    [TestCase(false, true)]
+    [TestCase(true, false)]
+    [TestCase(true, true)]
+    public void Generated_Lifecycle_Response_Is_Disposed_Before_Mapping_Failure(bool create, bool async)
+    {
+        var response = new MockPipelineResponse(
+            create ? 201 : 200,
+            """{"displayName":"Equipment","type":"Ontology"}""");
+        var transport = new MockPipelineTransport(response);
+        OntologyClient client = CreateClient(transport);
+
+        if (async)
+        {
+            _ = Assert.CatchAsync<JsonException>(async () =>
+            {
+                if (create)
+                {
+                    await client.CreateOntologyAsync(s_workspaceId, "Equipment");
+                }
+                else
+                {
+                    await client.GetOntologyItemAsync(s_workspaceId, s_ontologyId);
+                }
+            });
+        }
+        else
+        {
+            _ = Assert.Catch<JsonException>(() =>
+            {
+                if (create)
+                {
+                    client.CreateOntology(s_workspaceId, "Equipment");
+                }
+                else
+                {
+                    client.GetOntologyItem(s_workspaceId, s_ontologyId);
+                }
+            });
+        }
+
+        Assert.That(response.IsDisposed, Is.True);
     }
 
     [TestCase(false)]

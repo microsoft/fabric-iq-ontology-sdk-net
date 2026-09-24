@@ -7,14 +7,13 @@ The Microsoft Fabric IQ Ontology SDK for .NET manages Ontology items and edits t
 - `OntologyModelSerializer` supports offline persistence and inspection when needed.
 
 `OntologyClient` uses `Microsoft.Fabric.Api` for item lifecycle operations.
-Definition reads and updates use a separate private preview service operation.
+Definition reads and updates use a separate private service operation.
 
 [Source code][source] | [Package][package] | [Microsoft Fabric documentation][fabric_docs]
 
 > [!IMPORTANT]
-> Ontology item lifecycle and definition operations are preview APIs. Lifecycle
-> calls use the generated Fabric SDK and its `v1` item routes. Definition calls
-> use an additional private preview operation.
+> Ontology item lifecycle calls use the `v1` item routes through the generated
+> Fabric SDK. Definition calls use a separate private operation.
 
 ## Install
 
@@ -121,8 +120,8 @@ does not fall back to an unexpanded document if they are unavailable.
 The model is backed by the original JSON tree. Editing a known property changes its original JSON object, so unrelated unknown properties and unknown collection entries survive serialization. Service-defined string values remain open rather than closed C# enums.
 
 General parsing and serialization preserve incoming `compatibilityLevel` values,
-including absent, older, malformed, or future values. New models use preview level
-`1000000`. Adding entities, entity relationships, namespaces, reusable properties,
+including absent, older, malformed, or future values. New models use compatibility
+level `1000000`. Adding entities, entity relationships, namespaces, reusable properties,
 rules, metrics, or multi-column relationships upgrades the model to that level.
 Compatibility is checked before an outgoing update, not while reading or saving
 an offline document.
@@ -321,8 +320,8 @@ direct `ValueColumn`, and the recursive `ValueBackingConfiguration`.
 `OntologyStructPropertyBackingConfiguration` binds named fields. Their logical
 counterparts are `OntologyStructDataType` and `OntologyTimeSeriesDataType`, with
 `OntologyPrimitiveDataType` and `OntologyAnyDataType` for nested values.
-The preview definition service may reject recursive types or bindings. You can
-still use these APIs for offline documents.
+The definition service may reject recursive types or bindings. You can still use
+these APIs for offline documents.
 
 Tables expose data columns, measures, annotations, and typed M/entity partition
 sources. `OntologyNamedExpression` supplies shared M expressions.

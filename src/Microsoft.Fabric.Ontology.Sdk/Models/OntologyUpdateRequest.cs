@@ -42,10 +42,10 @@ internal static class OntologyUpdateRequest
             || property.Key == JsonPropertyNames.Relationships && property.Value is JsonArray relationships
                 && relationships.OfType<JsonObject>().Any(relationship =>
                     Discriminator.Read(relationship, JsonPropertyNames.Type) == "multiColumn"));
-        if (hasOntology && (!level.HasValue || level.Value < OntologyModelSerializer.OntologyPreviewCompatibilityLevel))
+        if (hasOntology && (!level.HasValue || level.Value < OntologyModelSerializer.OntologyCompatibilityLevel))
         {
             throw new NotSupportedException(
-                $"Updates containing TMSL++ constructs require compatibility level {OntologyModelSerializer.OntologyPreviewCompatibilityLevel} or above.");
+                $"Updates containing TMSL++ constructs require compatibility level {OntologyModelSerializer.OntologyCompatibilityLevel} or above.");
         }
     }
 

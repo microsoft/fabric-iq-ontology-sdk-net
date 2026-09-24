@@ -19,8 +19,8 @@ public static class OntologyModelSerializer
     /// <summary>Gets the minimum compatibility level accepted for outgoing updates, not for offline parsing.</summary>
     public static readonly int MinimumSupportedCompatibilityLevel = 1700;
 
-    /// <summary>Gets the preview level used by new models and required for outgoing Ontology constructs.</summary>
-    public static readonly int OntologyPreviewCompatibilityLevel = 1000000;
+    /// <summary>Gets the compatibility level used by new models and required for outgoing Ontology constructs.</summary>
+    public static readonly int OntologyCompatibilityLevel = 1000000;
 
     /// <summary>Deserializes a JSON document without service-side validation.</summary>
     /// <param name="json">The JSON document.</param>

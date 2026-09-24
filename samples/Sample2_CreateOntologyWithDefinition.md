@@ -70,8 +70,8 @@ finally
 ```
 
 `CreateOntologyAsync` creates the item through the generated Fabric SDK and its
-preview `v1` Ontology item route. The definition update remains a separate private
-preview operation.
+`v1` Ontology item route. The definition update remains a separate private
+operation.
 
 `OntologyTableSourceBinding` fixes the compatible mode and canonical M for common
 sources. The mutable partition, expression, resource-link, and

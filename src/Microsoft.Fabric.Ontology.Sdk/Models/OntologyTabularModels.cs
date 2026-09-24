@@ -413,7 +413,7 @@ public class OntologyMeasure : JsonNodeBackedModel
     }
 
     /// <summary>
-    /// Gets or sets a dynamic DAX display format. The preview definition service might not accept
+    /// Gets or sets a dynamic DAX display format. The definition service might not accept
     /// this field on table measures.
     /// </summary>
     public virtual OntologyFormatStringDefinition? FormatStringDefinition

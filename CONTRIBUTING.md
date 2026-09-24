@@ -27,8 +27,9 @@ The repository includes an explicit real-service E2E test suite in:
 
 - `tests/Microsoft.Fabric.Ontology.Sdk.E2E.Tests`
 
-Committed recordings cover item lifecycle and preview definition behavior.
-Contributors with preview access can refresh them when service behavior changes.
+Committed recordings cover `v1` item lifecycle behavior and the separate
+definition operations. Contributors with definition API access can refresh them
+when service behavior changes.
 
 Use the runsettings template to configure workspace, endpoint, and authentication
 values:
