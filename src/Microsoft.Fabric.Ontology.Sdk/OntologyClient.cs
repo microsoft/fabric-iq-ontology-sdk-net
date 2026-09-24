@@ -288,7 +288,9 @@ public class OntologyClient
     /// <exception cref="ArgumentNullException"><paramref name="model"/> is <see langword="null"/>.</exception>
     /// <exception cref="InvalidOperationException">The outgoing compatibilityLevel is not an integer.</exception>
     /// <exception cref="NotSupportedException">The outgoing compatibility level does not support the update.</exception>
-    /// <exception cref="RequestFailedException">The service returned a non-success response.</exception>
+    /// <exception cref="RequestFailedException">
+    /// The service rejected the request or reported a failed or cancelled operation.
+    /// </exception>
     /// <remarks>
     /// This operation replaces the complete definition. Update requests are not retried automatically.
     /// A request-specific clone checks compatibility and removes the
@@ -352,7 +354,9 @@ public class OntologyClient
     /// <exception cref="ArgumentNullException"><paramref name="model"/> is <see langword="null"/>.</exception>
     /// <exception cref="InvalidOperationException">The outgoing compatibilityLevel is not an integer.</exception>
     /// <exception cref="NotSupportedException">The outgoing compatibility level does not support the update.</exception>
-    /// <exception cref="RequestFailedException">The service returned a non-success response.</exception>
+    /// <exception cref="RequestFailedException">
+    /// The service rejected the request or reported a failed or cancelled operation.
+    /// </exception>
     /// <remarks>
     /// This operation replaces the complete definition. Update requests are not retried automatically.
     /// A request-specific clone checks compatibility and removes the
@@ -684,12 +688,11 @@ public class OntologyClient
                         && text.ValueKind == JsonValueKind.String ? text.GetString() : null;
                     string? requestId = root.TryGetProperty("requestId", out JsonElement id)
                         && id.ValueKind == JsonValueKind.String ? id.GetString() : null;
-                    failure = new RequestFailedException(
+                    failure = CreateRequestFailedException(
                         response,
-                        innerException: null,
-                        new FabricErrorDetailsParser(
-                            new ResponseError(code.GetString()!, message ?? response.ReasonPhrase),
-                            requestId));
+                        code.GetString(),
+                        message,
+                        requestId);
                 }
             }
             catch (JsonException)
@@ -699,6 +702,20 @@ public class OntologyClient
 
             throw failure;
         }
+    }
+
+    internal static RequestFailedException CreateRequestFailedException(
+        Response response,
+        string? code,
+        string? message,
+        string? requestId)
+    {
+        return new RequestFailedException(
+            response,
+            innerException: null,
+            new FabricErrorDetailsParser(
+                new ResponseError(code!, message ?? response.ReasonPhrase),
+                requestId));
     }
 
     private sealed class FabricErrorDetailsParser : RequestFailedDetailsParser

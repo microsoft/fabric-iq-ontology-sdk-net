@@ -727,25 +727,122 @@ public class OntologyModelClientTests
         });
     }
 
-    [Test]
-    public void Failed_Lro_Preserves_Service_Error()
+    [TestCase(false, "Failed", "errorCode", true)]
+    [TestCase(false, "Cancelled", "code", false)]
+    [TestCase(true, "Failed", "code", false)]
+    [TestCase(true, "Cancelled", "errorCode", true)]
+    public async Task Terminal_Lro_Failure_Preserves_Response_And_Service_Details(
+        bool async,
+        string status,
+        string codeProperty,
+        bool nestedRequestId)
     {
         const string operationUrl = "https://example.test/v1/operations/op-1";
-        var transport = new MockPipelineTransport(
-            Accepted(operationUrl),
-            new MockPipelineResponse(
-                200,
-                """{"status":"Failed","error":{"errorCode":"InvalidDefinition","message":"Definition failed validation."}}"""));
+        const string requestId = "request-123";
+        string nestedId = nestedRequestId ? ",\"requestId\":\"" + requestId + "\"" : string.Empty;
+        string topLevelId = ",\"requestId\":\""
+            + (nestedRequestId ? "top-level-request" : requestId)
+            + "\"";
+        string body =
+            "{\"status\":\"" + status
+            + "\",\"error\":{\"" + codeProperty
+            + "\":\"InvalidDefinition\",\"message\":\"Definition failed validation.\""
+            + nestedId + "}" + topLevelId + "}";
+        var response = new MockPipelineResponse(200, body);
+        var transport = new MockPipelineTransport(Accepted(operationUrl), response);
         OntologyClient client = CreateClient(transport);
         OntologyModel model = OntologyModelSerializer.Deserialize("""{"model":{}}""");
+        Operation<OntologyModel> operation = async
+            ? await client.UpdateOntologyModelAsync(WaitUntil.Started, s_workspaceId, s_ontologyId, model)
+            : client.UpdateOntologyModel(WaitUntil.Started, s_workspaceId, s_ontologyId, model);
 
-        RequestFailedException? error = Assert.Throws<RequestFailedException>(() =>
-            client.UpdateOntologyModel(WaitUntil.Completed, s_workspaceId, s_ontologyId, model));
+        RequestFailedException? error = async
+            ? Assert.ThrowsAsync<RequestFailedException>(async () => await operation.UpdateStatusAsync())
+            : Assert.Throws<RequestFailedException>(() => operation.UpdateStatus());
 
         Assert.Multiple(() =>
         {
-            Assert.That(error!.ErrorCode, Is.EqualTo("InvalidDefinition"));
+            Assert.That(error!.Status, Is.EqualTo(200));
+            Assert.That(error.ErrorCode, Is.EqualTo("InvalidDefinition"));
             Assert.That(error.Message, Does.Contain("Definition failed validation."));
+            Assert.That(error.Message, Does.Contain(requestId));
+            Assert.That(error.Data["requestId"], Is.EqualTo(requestId));
+            Assert.That(error.GetRawResponse(), Is.SameAs(response));
+            Assert.That(operation.GetRawResponse(), Is.SameAs(response));
+            Assert.That(operation.HasCompleted, Is.True);
+            Assert.That(operation.HasValue, Is.False);
+            Assert.That(response.ContentStream!.Position, Is.EqualTo(0));
+            Assert.That(ReadRemainingBody(response), Is.EqualTo(body));
+        });
+
+        Response completedResponse = async
+            ? await operation.UpdateStatusAsync()
+            : operation.UpdateStatus();
+        RequestFailedException? cachedError = Assert.Throws<RequestFailedException>(() => _ = operation.Value);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(completedResponse, Is.SameAs(response));
+            Assert.That(cachedError, Is.SameAs(error));
+            Assert.That(transport.Requests, Has.Count.EqualTo(2));
+        });
+    }
+
+    [TestCase(false, "Failed", false)]
+    [TestCase(false, "Cancelled", true)]
+    [TestCase(true, "Failed", true)]
+    [TestCase(true, "Cancelled", false)]
+    public async Task Terminal_Lro_Failure_Without_Code_Preserves_Response(
+        bool async,
+        string status,
+        bool hasError)
+    {
+        const string operationUrl = "https://example.test/v1/operations/op-1";
+        string body = hasError
+            ? "{\"status\":\"" + status + "\",\"error\":{\"message\":\"The operation stopped.\"}}"
+            : "{\"status\":\"" + status + "\"}";
+        var response = new MockPipelineResponse(200, body);
+        var transport = new MockPipelineTransport(Accepted(operationUrl), response);
+        OntologyClient client = CreateClient(transport);
+        OntologyModel model = OntologyModelSerializer.Deserialize("""{"model":{}}""");
+        Operation<OntologyModel> operation = async
+            ? await client.UpdateOntologyModelAsync(WaitUntil.Started, s_workspaceId, s_ontologyId, model)
+            : client.UpdateOntologyModel(WaitUntil.Started, s_workspaceId, s_ontologyId, model);
+
+        RequestFailedException? error = async
+            ? Assert.ThrowsAsync<RequestFailedException>(async () => await operation.UpdateStatusAsync())
+            : Assert.Throws<RequestFailedException>(() => operation.UpdateStatus());
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(error!.Status, Is.EqualTo(200));
+            Assert.That(error.ErrorCode, Is.Null);
+            Assert.That(error.GetRawResponse(), Is.SameAs(response));
+            Assert.That(operation.GetRawResponse(), Is.SameAs(response));
+            Assert.That(operation.HasCompleted, Is.True);
+            Assert.That(operation.HasValue, Is.False);
+            Assert.That(response.ContentStream!.Position, Is.EqualTo(0));
+            Assert.That(ReadRemainingBody(response), Is.EqualTo(body));
+            if (hasError)
+            {
+                Assert.That(error.Message, Does.Contain("The operation stopped."));
+            }
+            else
+            {
+                Assert.That(error.Message, Does.Contain("The ontology definition operation " + status + "."));
+            }
+        });
+
+        Response completedResponse = async
+            ? await operation.UpdateStatusAsync()
+            : operation.UpdateStatus();
+        RequestFailedException? cachedError = Assert.Throws<RequestFailedException>(() => _ = operation.Value);
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(completedResponse, Is.SameAs(response));
+            Assert.That(cachedError, Is.SameAs(error));
+            Assert.That(transport.Requests, Has.Count.EqualTo(2));
         });
     }
 
@@ -843,6 +940,12 @@ public class OntologyModelClientTests
             .WithHeader("Location", location)
             .WithHeader("x-ms-operation-id", "op-1")
             .WithHeader("Retry-After", "0");
+    }
+
+    private static string ReadRemainingBody(Response response)
+    {
+        using var reader = new StreamReader(response.ContentStream!, leaveOpen: true);
+        return reader.ReadToEnd();
     }
 
     private static MockPipelineTransport SuccessfulImmediateUpdate() =>

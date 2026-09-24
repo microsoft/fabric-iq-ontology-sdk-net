@@ -140,7 +140,7 @@ internal sealed class OntologyModelOperation : Operation<OntologyModel>
             throw new RequestFailedException(response);
         }
 
-        (string status, RequestFailedException? failure) = ReadOperationStatus(response);
+        (string status, string? code, string? message, string? requestId) = ReadOperationStatus(response);
         if (string.Equals(status, "Running", StringComparison.OrdinalIgnoreCase)
             || string.Equals(status, "NotStarted", StringComparison.OrdinalIgnoreCase))
         {
@@ -162,11 +162,7 @@ internal sealed class OntologyModelOperation : Operation<OntologyModel>
         if (string.Equals(status, "Failed", StringComparison.OrdinalIgnoreCase)
             || string.Equals(status, "Cancelled", StringComparison.OrdinalIgnoreCase))
         {
-            _hasCompleted = true;
-            _failure = failure ?? new RequestFailedException(
-                409,
-                "The ontology definition operation " + status + ".");
-            throw _failure;
+            throw CompleteWithFailure(response, status, code, message, requestId);
         }
 
         throw new RequestFailedException(
@@ -191,7 +187,7 @@ internal sealed class OntologyModelOperation : Operation<OntologyModel>
             throw new RequestFailedException(response);
         }
 
-        (string status, RequestFailedException? failure) = ReadOperationStatus(response);
+        (string status, string? code, string? message, string? requestId) = ReadOperationStatus(response);
         if (string.Equals(status, "Running", StringComparison.OrdinalIgnoreCase)
             || string.Equals(status, "NotStarted", StringComparison.OrdinalIgnoreCase))
         {
@@ -213,11 +209,7 @@ internal sealed class OntologyModelOperation : Operation<OntologyModel>
         if (string.Equals(status, "Failed", StringComparison.OrdinalIgnoreCase)
             || string.Equals(status, "Cancelled", StringComparison.OrdinalIgnoreCase))
         {
-            _hasCompleted = true;
-            _failure = failure ?? new RequestFailedException(
-                409,
-                "The ontology definition operation " + status + ".");
-            throw _failure;
+            throw CompleteWithFailure(response, status, code, message, requestId);
         }
 
         throw new RequestFailedException(
@@ -246,6 +238,22 @@ internal sealed class OntologyModelOperation : Operation<OntologyModel>
         _value = ValidateModelResponse(response);
         _response = response;
         _hasCompleted = true;
+    }
+
+    private RequestFailedException CompleteWithFailure(
+        Response response,
+        string status,
+        string? code,
+        string? message,
+        string? requestId)
+    {
+        _hasCompleted = true;
+        _failure = OntologyClient.CreateRequestFailedException(
+            response,
+            code,
+            message ?? "The ontology definition operation " + status + ".",
+            requestId);
+        return _failure;
     }
 
     private static OntologyModel ValidateModelResponse(Response response)
@@ -293,32 +301,32 @@ internal sealed class OntologyModelOperation : Operation<OntologyModel>
         }
     }
 
-    private static (string Status, RequestFailedException? Failure) ReadOperationStatus(Response response)
+    private static (string Status, string? Code, string? Message, string? RequestId) ReadOperationStatus(
+        Response response)
     {
         if (response.ContentStream is null)
         {
             throw new JsonException("The operation status response did not contain JSON.");
         }
 
-        JsonNode? node = JsonNode.Parse(response.ContentStream);
+        JsonNode? node = JsonNode.Parse(response.Content.ToMemory().Span);
         if (node is JsonObject statusObject
             && statusObject["status"] is JsonValue value
             && value.TryGetValue(out string? status)
             && !string.IsNullOrWhiteSpace(status))
         {
-            RequestFailedException? failure = null;
+            string? code = null;
+            string? message = null;
+            string? requestId = null;
             if (statusObject["error"] is JsonObject error)
             {
-                string? code = TryGetString(error, "errorCode") ?? TryGetString(error, "code");
-                string? message = TryGetString(error, "message");
-                failure = new RequestFailedException(
-                    409,
-                    message ?? "The ontology definition operation " + status + ".",
-                    code,
-                    innerException: null);
+                code = TryGetString(error, "errorCode") ?? TryGetString(error, "code");
+                message = TryGetString(error, "message");
+                requestId = TryGetString(error, "requestId");
             }
 
-            return (status, failure);
+            requestId ??= TryGetString(statusObject, "requestId");
+            return (status, code, message, requestId);
         }
 
         throw new JsonException("The operation status response did not contain a status.");
