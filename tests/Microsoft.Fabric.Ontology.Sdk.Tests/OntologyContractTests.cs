@@ -384,12 +384,12 @@ public class OntologyContractTests
     }
 
     [Test]
-    public void Changing_M_Source_To_Entity_Migrates_The_Generic_Expression()
+    public void Changing_M_Source_To_Entity_Does_Not_Reinterpret_Inline_M()
     {
         OntologyModel model = OntologyModelSerializer.Deserialize(
             """
             {"model":{"tables":[{"name":"T","partitions":[
-            {"name":"P","source":{"type":"m","expression":"WarehouseSource"}}
+            {"name":"P","source":{"type":"m","expression":"let Source = Sql.Database(\"server\", \"db\") in Source"}}
             ]}]}}
             """);
         OntologyPartition partition = model.Tables[0].Partitions[0];
@@ -399,8 +399,32 @@ public class OntologyContractTests
         JsonObject source = (JsonObject)partition.ToJsonObject()["source"]!;
         Assert.Multiple(() =>
         {
-            Assert.That(partition.SourceExpression, Is.EqualTo("WarehouseSource"));
-            Assert.That(source["expressionSource"]!.GetValue<string>(), Is.EqualTo("WarehouseSource"));
+            Assert.That(partition.SourceExpression, Is.Null);
+            Assert.That(
+                source["expression"]!.GetValue<string>(),
+                Is.EqualTo("let Source = Sql.Database(\"server\", \"db\") in Source"));
+            Assert.That(source.ContainsKey("expressionSource"), Is.False);
+        });
+    }
+
+    [Test]
+    public void Partition_SourceExpression_Preserves_ExpressionSource_Only_M_Shape()
+    {
+        OntologyModel model = OntologyModelSerializer.Deserialize(
+            """
+            {"model":{"tables":[{"name":"T","partitions":[
+            {"name":"P","source":{"type":"m","expressionSource":"SharedExpression"}}
+            ]}]}}
+            """);
+        OntologyPartition partition = model.Tables[0].Partitions[0];
+
+        Assert.That(partition.SourceExpression, Is.EqualTo("SharedExpression"));
+        partition.SourceExpression = partition.SourceExpression;
+
+        JsonObject source = (JsonObject)partition.ToJsonObject()["source"]!;
+        Assert.Multiple(() =>
+        {
+            Assert.That(source["expressionSource"]!.GetValue<string>(), Is.EqualTo("SharedExpression"));
             Assert.That(source.ContainsKey("expression"), Is.False);
         });
     }

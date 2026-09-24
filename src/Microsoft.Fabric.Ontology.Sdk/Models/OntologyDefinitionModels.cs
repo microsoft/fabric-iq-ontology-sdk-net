@@ -364,8 +364,7 @@ public partial class OntologyPartition : JsonNodeBackedModel
         {
             JsonObject source = GetOrCreateSource();
             OntologyPartitionSource currentSource = OntologyPartitionSource.Create(source);
-            bool migrateInlineExpression =
-                currentSource.Type is null || currentSource is OntologyMPartitionSource;
+            bool migrateInlineExpression = currentSource.Type is null;
             string? inlineExpression = migrateInlineExpression
                 ? currentSource.ReadExpression()
                 : null;
@@ -407,6 +406,11 @@ public partial class OntologyPartition : JsonNodeBackedModel
             {
                 case OntologyEntityPartitionSource entitySource:
                     entitySource.ExpressionSource = value;
+                    break;
+                case OntologyMPartitionSource mSource
+                    when !source.ContainsKey(JsonPropertyNames.Expression)
+                        && source.ContainsKey(JsonPropertyNames.ExpressionSource):
+                    mSource.ExpressionSource = value;
                     break;
                 case OntologyMPartitionSource:
                 case OntologyUnknownPartitionSource when partitionSource.Type is null:
