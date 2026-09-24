@@ -99,6 +99,28 @@ public class OntologyModelClientTests
 
     [TestCase(false)]
     [TestCase(true)]
+    public void Malformed_Successful_Get_Response_Is_Disposed(bool async)
+    {
+        var response = new MockPipelineResponse(200, "not json");
+        var transport = new MockPipelineTransport(response);
+        OntologyClient client = CreateClient(transport);
+
+        if (async)
+        {
+            _ = Assert.CatchAsync<JsonException>(async () =>
+                await client.GetOntologyModelAsync(s_workspaceId, s_ontologyId));
+        }
+        else
+        {
+            _ = Assert.Catch<JsonException>(() =>
+                client.GetOntologyModel(s_workspaceId, s_ontologyId));
+        }
+
+        Assert.That(response.IsDisposed, Is.True);
+    }
+
+    [TestCase(false)]
+    [TestCase(true)]
     public async Task Update_Prepares_A_Clone_And_Removes_Get_Shaped_Derived_Name_Fields(bool async)
     {
         const string responseJson = """
@@ -965,10 +987,13 @@ public class OntologyModelClientTests
         });
     }
 
-    [TestCase("Location")]
-    [TestCase("x-ms-operation-id")]
-    [TestCase("Retry-After")]
-    public void Accepted_Update_Requires_Standard_Headers(string omittedHeader)
+    [TestCase("Location", false)]
+    [TestCase("Location", true)]
+    [TestCase("x-ms-operation-id", false)]
+    [TestCase("x-ms-operation-id", true)]
+    [TestCase("Retry-After", false)]
+    [TestCase("Retry-After", true)]
+    public void Accepted_Update_Requires_Standard_Headers(string omittedHeader, bool async)
     {
         MockPipelineResponse response = new MockPipelineResponse(202);
         if (omittedHeader != "Location")
@@ -990,8 +1015,49 @@ public class OntologyModelClientTests
         OntologyClient client = CreateClient(transport);
         OntologyModel model = OntologyModelSerializer.Deserialize("""{"model":{}}""");
 
-        _ = Assert.Throws<RequestFailedException>(() =>
-            client.UpdateOntologyModel(WaitUntil.Started, s_workspaceId, s_ontologyId, model));
+        if (async)
+        {
+            _ = Assert.ThrowsAsync<RequestFailedException>(async () =>
+                await client.UpdateOntologyModelAsync(
+                    WaitUntil.Started, s_workspaceId, s_ontologyId, model));
+        }
+        else
+        {
+            _ = Assert.Throws<RequestFailedException>(() =>
+                client.UpdateOntologyModel(WaitUntil.Started, s_workspaceId, s_ontologyId, model));
+        }
+
+        Assert.That(response.IsDisposed, Is.True);
+    }
+
+    [TestCase("Location", "http://[", false)]
+    [TestCase("Location", "http://[", true)]
+    [TestCase("Retry-After", "later", false)]
+    [TestCase("Retry-After", "later", true)]
+    public void Accepted_Update_Disposes_Response_When_Headers_Are_Invalid(
+        string header,
+        string value,
+        bool async)
+    {
+        MockPipelineResponse response = Accepted("https://example.test/v1/operations/op-1")
+            .WithHeader(header, value);
+        var transport = new MockPipelineTransport(response);
+        OntologyClient client = CreateClient(transport);
+        var model = new OntologyModel();
+
+        if (async)
+        {
+            _ = Assert.ThrowsAsync<RequestFailedException>(async () =>
+                await client.UpdateOntologyModelAsync(
+                    WaitUntil.Started, s_workspaceId, s_ontologyId, model));
+        }
+        else
+        {
+            _ = Assert.Throws<RequestFailedException>(() =>
+                client.UpdateOntologyModel(WaitUntil.Started, s_workspaceId, s_ontologyId, model));
+        }
+
+        Assert.That(response.IsDisposed, Is.True);
     }
 
     [TestCase(400)]

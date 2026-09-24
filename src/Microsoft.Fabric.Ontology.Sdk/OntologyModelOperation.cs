@@ -45,17 +45,25 @@ internal sealed class OntologyModelOperation : Operation<OntologyModel>
             throw new RequestFailedException(initialResponse);
         }
 
-        Id = GetRequiredHeader(initialResponse, "x-ms-operation-id");
-        string location = GetRequiredHeader(initialResponse, "Location");
-        ValidateRetryAfter(initialResponse);
-        if (!Uri.TryCreate(location, UriKind.RelativeOrAbsolute, out Uri? parsedLocation))
+        try
         {
-            throw new RequestFailedException(
-                initialResponse.Status,
-                "The 202 response contained an invalid Location header.");
-        }
+            Id = GetRequiredHeader(initialResponse, "x-ms-operation-id");
+            string location = GetRequiredHeader(initialResponse, "Location");
+            ValidateRetryAfter(initialResponse);
+            if (!Uri.TryCreate(location, UriKind.RelativeOrAbsolute, out Uri? parsedLocation))
+            {
+                throw new RequestFailedException(
+                    initialResponse.Status,
+                    "The 202 response contained an invalid Location header.");
+            }
 
-        _pollUri = parsedLocation.IsAbsoluteUri ? parsedLocation : new Uri(requestUri, parsedLocation);
+            _pollUri = parsedLocation.IsAbsoluteUri ? parsedLocation : new Uri(requestUri, parsedLocation);
+        }
+        catch
+        {
+            initialResponse.Dispose();
+            throw;
+        }
     }
 
     public override string Id { get; }

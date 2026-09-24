@@ -247,8 +247,7 @@ public class OntologyClient
         CancellationToken cancellationToken = default)
     {
         Response response = SendGet(BuildExpandedDefinitionUri(workspaceId, ontologyId), cancellationToken);
-        OntologyModel model = DeserializeResponse(response);
-        return Response.FromValue(model, response);
+        return CreateModelResponse(response);
     }
 
     /// <summary>
@@ -607,8 +606,7 @@ public class OntologyClient
         Response response = await SendGetAsync(
             BuildExpandedDefinitionUri(workspaceId, ontologyId),
             cancellationToken).ConfigureAwait(false);
-        OntologyModel model = DeserializeResponse(response);
-        return Response.FromValue(model, response);
+        return CreateModelResponse(response);
     }
 
     private Response SendGet(Uri uri, CancellationToken cancellationToken)
@@ -665,6 +663,19 @@ public class OntologyClient
         }
 
         return OntologyModelSerializer.Deserialize(response.ContentStream);
+    }
+
+    private static Response<OntologyModel> CreateModelResponse(Response response)
+    {
+        try
+        {
+            return Response.FromValue(DeserializeResponse(response), response);
+        }
+        catch
+        {
+            response.Dispose();
+            throw;
+        }
     }
 
     internal static void ThrowIfError(Response response)
