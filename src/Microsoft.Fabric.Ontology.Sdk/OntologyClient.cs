@@ -611,48 +611,48 @@ public class OntologyClient
 
     private Response SendGet(Uri uri, CancellationToken cancellationToken)
     {
-        HttpMessage message = CreateMessage(_getPipeline, RequestMethod.Get, uri, content: null);
-        _getPipeline.Send(message, cancellationToken);
-        ThrowIfError(message.Response);
-        return message.Response;
+        using Request request = CreateRequest(_getPipeline, RequestMethod.Get, uri, content: null);
+        Response response = _getPipeline.SendRequest(request, cancellationToken);
+        ThrowIfError(response);
+        return response;
     }
 
     private async Task<Response> SendGetAsync(Uri uri, CancellationToken cancellationToken)
     {
-        HttpMessage message = CreateMessage(_getPipeline, RequestMethod.Get, uri, content: null);
-        await _getPipeline.SendAsync(message, cancellationToken).ConfigureAwait(false);
-        ThrowIfError(message.Response);
-        return message.Response;
+        using Request request = CreateRequest(_getPipeline, RequestMethod.Get, uri, content: null);
+        Response response = await _getPipeline.SendRequestAsync(request, cancellationToken).ConfigureAwait(false);
+        ThrowIfError(response);
+        return response;
     }
 
     private Response SendPost(Uri uri, string json, CancellationToken cancellationToken)
     {
-        HttpMessage message = CreateMessage(_postPipeline, RequestMethod.Post, uri, json);
-        _postPipeline.Send(message, cancellationToken);
-        ThrowIfError(message.Response);
-        return message.Response;
+        using Request request = CreateRequest(_postPipeline, RequestMethod.Post, uri, json);
+        Response response = _postPipeline.SendRequest(request, cancellationToken);
+        ThrowIfError(response);
+        return response;
     }
 
     private async Task<Response> SendPostAsync(Uri uri, string json, CancellationToken cancellationToken)
     {
-        HttpMessage message = CreateMessage(_postPipeline, RequestMethod.Post, uri, json);
-        await _postPipeline.SendAsync(message, cancellationToken).ConfigureAwait(false);
-        ThrowIfError(message.Response);
-        return message.Response;
+        using Request request = CreateRequest(_postPipeline, RequestMethod.Post, uri, json);
+        Response response = await _postPipeline.SendRequestAsync(request, cancellationToken).ConfigureAwait(false);
+        ThrowIfError(response);
+        return response;
     }
 
-    private static HttpMessage CreateMessage(HttpPipeline pipeline, RequestMethod method, Uri uri, string? content)
+    private static Request CreateRequest(HttpPipeline pipeline, RequestMethod method, Uri uri, string? content)
     {
-        HttpMessage message = pipeline.CreateMessage();
-        message.Request.Method = method;
-        message.Request.Uri.Reset(uri);
+        Request request = pipeline.CreateRequest();
+        request.Method = method;
+        request.Uri.Reset(uri);
         if (content is not null)
         {
-            message.Request.Headers.SetValue("Content-Type", "application/json");
-            message.Request.Content = RequestContent.Create(content);
+            request.Headers.SetValue("Content-Type", "application/json");
+            request.Content = RequestContent.Create(content);
         }
 
-        return message;
+        return request;
     }
 
     private static OntologyModel DeserializeResponse(Response response)

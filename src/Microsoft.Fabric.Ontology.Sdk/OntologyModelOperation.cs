@@ -92,9 +92,9 @@ internal sealed class OntologyModelOperation : Operation<OntologyModel>
             return _response;
         }
 
-        HttpMessage message = CreatePollMessage();
-        _pipeline.Send(message, cancellationToken);
-        ProcessPollResponse(message.Response, cancellationToken);
+        using Request request = CreateGetRequest(_pollUri);
+        Response response = _pipeline.SendRequest(request, cancellationToken);
+        ProcessPollResponse(response, cancellationToken);
         return _response;
     }
 
@@ -111,18 +111,10 @@ internal sealed class OntologyModelOperation : Operation<OntologyModel>
             return _response;
         }
 
-        HttpMessage message = CreatePollMessage();
-        await _pipeline.SendAsync(message, cancellationToken).ConfigureAwait(false);
-        await ProcessPollResponseAsync(message.Response, cancellationToken).ConfigureAwait(false);
+        using Request request = CreateGetRequest(_pollUri);
+        Response response = await _pipeline.SendRequestAsync(request, cancellationToken).ConfigureAwait(false);
+        await ProcessPollResponseAsync(response, cancellationToken).ConfigureAwait(false);
         return _response;
-    }
-
-    private HttpMessage CreatePollMessage()
-    {
-        HttpMessage message = _pipeline.CreateMessage();
-        message.Request.Method = RequestMethod.Get;
-        message.Request.Uri.Reset(_pollUri!);
-        return message;
     }
 
     private void ProcessPollResponse(Response response, CancellationToken cancellationToken)
@@ -150,10 +142,10 @@ internal sealed class OntologyModelOperation : Operation<OntologyModel>
 
         if (string.Equals(status, "Succeeded", StringComparison.OrdinalIgnoreCase))
         {
-            HttpMessage resultMessage = CreateGetMessage(GetResultUri(response));
-            _pipeline.Send(resultMessage, cancellationToken);
-            OntologyClient.ThrowIfError(resultMessage.Response);
-            ValidateModelResponse(resultMessage.Response);
+            using Request resultRequest = CreateGetRequest(GetResultUri(response));
+            using Response resultResponse = _pipeline.SendRequest(resultRequest, cancellationToken);
+            OntologyClient.ThrowIfError(resultResponse);
+            ValidateModelResponse(resultResponse);
             _pollUri = null;
             CompleteFromExpandedRead(cancellationToken);
             return;
@@ -197,10 +189,11 @@ internal sealed class OntologyModelOperation : Operation<OntologyModel>
 
         if (string.Equals(status, "Succeeded", StringComparison.OrdinalIgnoreCase))
         {
-            HttpMessage resultMessage = CreateGetMessage(GetResultUri(response));
-            await _pipeline.SendAsync(resultMessage, cancellationToken).ConfigureAwait(false);
-            OntologyClient.ThrowIfError(resultMessage.Response);
-            ValidateModelResponse(resultMessage.Response);
+            using Request resultRequest = CreateGetRequest(GetResultUri(response));
+            using Response resultResponse =
+                await _pipeline.SendRequestAsync(resultRequest, cancellationToken).ConfigureAwait(false);
+            OntologyClient.ThrowIfError(resultResponse);
+            ValidateModelResponse(resultResponse);
             _pollUri = null;
             await CompleteFromExpandedReadAsync(cancellationToken).ConfigureAwait(false);
             return;
@@ -219,18 +212,18 @@ internal sealed class OntologyModelOperation : Operation<OntologyModel>
 
     private void CompleteFromExpandedRead(CancellationToken cancellationToken)
     {
-        HttpMessage message = CreateGetMessage(_expandedDefinitionUri);
-        _pipeline.Send(message, cancellationToken);
-        OntologyClient.ThrowIfError(message.Response);
-        Complete(message.Response);
+        using Request request = CreateGetRequest(_expandedDefinitionUri);
+        Response response = _pipeline.SendRequest(request, cancellationToken);
+        OntologyClient.ThrowIfError(response);
+        Complete(response);
     }
 
     private async ValueTask CompleteFromExpandedReadAsync(CancellationToken cancellationToken)
     {
-        HttpMessage message = CreateGetMessage(_expandedDefinitionUri);
-        await _pipeline.SendAsync(message, cancellationToken).ConfigureAwait(false);
-        OntologyClient.ThrowIfError(message.Response);
-        Complete(message.Response);
+        using Request request = CreateGetRequest(_expandedDefinitionUri);
+        Response response = await _pipeline.SendRequestAsync(request, cancellationToken).ConfigureAwait(false);
+        OntologyClient.ThrowIfError(response);
+        Complete(response);
     }
 
     private void Complete(Response response)
@@ -266,12 +259,12 @@ internal sealed class OntologyModelOperation : Operation<OntologyModel>
         return OntologyModelSerializer.Deserialize(response.ContentStream);
     }
 
-    private HttpMessage CreateGetMessage(Uri uri)
+    private Request CreateGetRequest(Uri? uri)
     {
-        HttpMessage message = _pipeline.CreateMessage();
-        message.Request.Method = RequestMethod.Get;
-        message.Request.Uri.Reset(uri);
-        return message;
+        Request request = _pipeline.CreateRequest();
+        request.Method = RequestMethod.Get;
+        request.Uri.Reset(uri!);
+        return request;
     }
 
     private Uri GetResultUri(Response statusResponse)
