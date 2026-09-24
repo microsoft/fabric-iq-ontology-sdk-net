@@ -1,0 +1,261 @@
+{
+  "Entries": [
+    {
+      "RequestUri": "https://Sanitized.fabric.microsoft.com/v1/workspaces/10000000-0000-0040-8000-000000000000/ontologies",
+      "RequestMethod": "POST",
+      "RequestHeaders": {
+        "Accept": "application/json",
+        "Authorization": "Sanitized",
+        "Content-Length": "85",
+        "Content-Type": "application/json",
+        "User-Agent": "azsdk-net-Microsoft.Fabric.Api/2.4.0 (.NET 8.0.31; Microsoft Windows 10.0.26200)",
+        "x-ms-client-request-id": "00000000-0000-0000-0000-000000000000",
+        "x-ms-return-client-request-id": "true"
+      },
+      "RequestBody": {
+        "displayName": "lifecycle_sdk_3801030026",
+        "description": "Ontology SDK lifecycle E2E"
+      },
+      "StatusCode": 202,
+      "ResponseHeaders": {
+        "Access-Control-Expose-Headers": "RequestId,Location,Retry-After,ETag,x-ms-operation-id,Date",
+        "Cache-Control": "no-store, must-revalidate, no-cache",
+        "Content-Type": "application/json; charset=utf-8",
+        "Date": "Mon, 01 Jan 2001 00:00:00 GMT",
+        "ETag": "\"\"",
+        "Location": "https://example.com",
+        "Pragma": "no-cache",
+        "RequestId": "00000000-0000-0000-0000-000000000000",
+        "Retry-After": "20",
+        "Strict-Transport-Security": "max-age=31536000; includeSubDomains",
+        "Transfer-Encoding": "chunked",
+        "X-Content-Type-Options": "nosniff",
+        "X-Frame-Options": "deny",
+        "x-ms-operation-id": "00000001-0000-0040-8000-000000000000"
+      },
+      "ResponseBody": "null"
+    },
+    {
+      "RequestUri": "https://Sanitized.fabric.microsoft.com/v1/operations/00000001-0000-0040-8000-000000000000",
+      "RequestMethod": "GET",
+      "RequestHeaders": {
+        "Authorization": "Sanitized",
+        "User-Agent": "azsdk-net-Microsoft.Fabric.Api/2.4.0 (.NET 8.0.31; Microsoft Windows 10.0.26200)",
+        "x-ms-client-request-id": "00000000-0000-0000-0000-000000000000",
+        "x-ms-return-client-request-id": "true"
+      },
+      "RequestBody": null,
+      "StatusCode": 200,
+      "ResponseHeaders": {
+        "Access-Control-Expose-Headers": "RequestId,Location,Retry-After,x-ms-operation-id,Date",
+        "Cache-Control": "no-store, must-revalidate, no-cache",
+        "Content-Type": "application/json; charset=utf-8",
+        "Date": "Mon, 01 Jan 2001 00:00:00 GMT",
+        "Location": "https://example.com",
+        "Pragma": "no-cache",
+        "RequestId": "00000000-0000-0000-0000-000000000000",
+        "Retry-After": "20",
+        "Strict-Transport-Security": "max-age=31536000; includeSubDomains",
+        "Transfer-Encoding": "chunked",
+        "X-Content-Type-Options": "nosniff",
+        "X-Frame-Options": "deny",
+        "x-ms-operation-id": "00000001-0000-0040-8000-000000000000"
+      },
+      "ResponseBody": {
+        "status": "Running",
+        "createdTimeUtc": "2001-01-01T00:00:00Z",
+        "lastUpdatedTimeUtc": "2001-01-01T00:00:00Z",
+        "percentComplete": null,
+        "error": null,
+        "blobInfoId": null,
+        "resultContentType": null
+      }
+    },
+    {
+      "RequestUri": "https://Sanitized.fabric.microsoft.com/v1/operations/00000001-0000-0040-8000-000000000000",
+      "RequestMethod": "GET",
+      "RequestHeaders": {
+        "Authorization": "Sanitized",
+        "User-Agent": "azsdk-net-Microsoft.Fabric.Api/2.4.0 (.NET 8.0.31; Microsoft Windows 10.0.26200) azsdk-net-Microsoft.Fabric.Api/2.4.0 (.NET 8.0.31; Microsoft Windows 10.0.26200)",
+        "x-ms-client-request-id": "00000000-0000-0000-0000-000000000000",
+        "x-ms-return-client-request-id": "true"
+      },
+      "RequestBody": null,
+      "StatusCode": 200,
+      "ResponseHeaders": {
+        "Access-Control-Expose-Headers": "RequestId,Location,Retry-After,x-ms-operation-id,Date",
+        "Cache-Control": "no-store, must-revalidate, no-cache",
+        "Content-Type": "application/json; charset=utf-8",
+        "Date": "Mon, 01 Jan 2001 00:00:00 GMT",
+        "Location": "https://example.com",
+        "Pragma": "no-cache",
+        "RequestId": "00000000-0000-0000-0000-000000000000",
+        "Retry-After": "20",
+        "Strict-Transport-Security": "max-age=31536000; includeSubDomains",
+        "Transfer-Encoding": "chunked",
+        "X-Content-Type-Options": "nosniff",
+        "X-Frame-Options": "deny",
+        "x-ms-operation-id": "00000001-0000-0040-8000-000000000000"
+      },
+      "ResponseBody": {
+        "status": "Running",
+        "createdTimeUtc": "2001-01-01T00:00:00Z",
+        "lastUpdatedTimeUtc": "2001-01-01T00:00:00Z",
+        "percentComplete": null,
+        "error": null,
+        "blobInfoId": null,
+        "resultContentType": null
+      }
+    },
+    {
+      "RequestUri": "https://Sanitized.fabric.microsoft.com/v1/operations/00000001-0000-0040-8000-000000000000",
+      "RequestMethod": "GET",
+      "RequestHeaders": {
+        "Authorization": "Sanitized",
+        "User-Agent": "azsdk-net-Microsoft.Fabric.Api/2.4.0 (.NET 8.0.31; Microsoft Windows 10.0.26200) azsdk-net-Microsoft.Fabric.Api/2.4.0 (.NET 8.0.31; Microsoft Windows 10.0.26200) azsdk-net-Microsoft.Fabric.Api/2.4.0 (.NET 8.0.31; Microsoft Windows 10.0.26200)",
+        "x-ms-client-request-id": "00000000-0000-0000-0000-000000000000",
+        "x-ms-return-client-request-id": "true"
+      },
+      "RequestBody": null,
+      "StatusCode": 200,
+      "ResponseHeaders": {
+        "Access-Control-Expose-Headers": "RequestId,Location,x-ms-operation-id,Date",
+        "Cache-Control": "no-store, must-revalidate, no-cache",
+        "Content-Type": "application/json; charset=utf-8",
+        "Date": "Mon, 01 Jan 2001 00:00:00 GMT",
+        "Location": "https://example.com",
+        "Pragma": "no-cache",
+        "RequestId": "00000000-0000-0000-0000-000000000000",
+        "Strict-Transport-Security": "max-age=31536000; includeSubDomains",
+        "Transfer-Encoding": "chunked",
+        "X-Content-Type-Options": "nosniff",
+        "X-Frame-Options": "deny",
+        "x-ms-operation-id": "00000001-0000-0040-8000-000000000000"
+      },
+      "ResponseBody": {
+        "status": "Succeeded",
+        "createdTimeUtc": "2001-01-01T00:00:00Z",
+        "lastUpdatedTimeUtc": "2001-01-01T00:00:00Z",
+        "percentComplete": 100,
+        "error": null,
+        "blobInfoId": null,
+        "resultContentType": null
+      }
+    },
+    {
+      "RequestUri": "https://Sanitized.fabric.microsoft.com/v1/operations/00000001-0000-0040-8000-000000000000/result",
+      "RequestMethod": "GET",
+      "RequestHeaders": {
+        "Authorization": "Sanitized",
+        "User-Agent": "azsdk-net-Microsoft.Fabric.Api/2.4.0 (.NET 8.0.31; Microsoft Windows 10.0.26200)",
+        "x-ms-client-request-id": "00000000-0000-0000-0000-000000000000",
+        "x-ms-return-client-request-id": "true"
+      },
+      "RequestBody": null,
+      "StatusCode": 200,
+      "ResponseHeaders": {
+        "Access-Control-Expose-Headers": "RequestId,Date",
+        "Cache-Control": "no-store, must-revalidate, no-cache",
+        "Content-Type": "application/json",
+        "Date": "Mon, 01 Jan 2001 00:00:00 GMT",
+        "Pragma": "no-cache",
+        "RequestId": "00000000-0000-0000-0000-000000000000",
+        "Strict-Transport-Security": "max-age=31536000; includeSubDomains",
+        "Transfer-Encoding": "chunked",
+        "X-Content-Type-Options": "nosniff",
+        "X-Frame-Options": "deny"
+      },
+      "ResponseBody": {
+        "id": "00000001-0000-0040-8000-000000000000",
+        "type": "Ontology",
+        "displayName": "lifecycle_sdk_3801030026",
+        "description": "Ontology SDK lifecycle E2E",
+        "workspaceId": "10000000-0000-0040-8000-000000000000"
+      }
+    },
+    {
+      "RequestUri": "https://Sanitized.fabric.microsoft.com/v1/workspaces/10000000-0000-0040-8000-000000000000/ontologies/00000001-0000-0040-8000-000000000000",
+      "RequestMethod": "GET",
+      "RequestHeaders": {
+        "Accept": "application/json",
+        "Authorization": "Sanitized",
+        "User-Agent": "azsdk-net-Microsoft.Fabric.Api/2.4.0 (.NET 8.0.31; Microsoft Windows 10.0.26200)",
+        "x-ms-client-request-id": "00000000-0000-0000-0000-000000000000",
+        "x-ms-return-client-request-id": "true"
+      },
+      "RequestBody": null,
+      "StatusCode": 200,
+      "ResponseHeaders": {
+        "Access-Control-Expose-Headers": "RequestId,ETag,Date",
+        "Cache-Control": "no-store, must-revalidate, no-cache",
+        "Content-Type": "application/json; charset=utf-8",
+        "Date": "Mon, 01 Jan 2001 00:00:00 GMT",
+        "ETag": "\"\"",
+        "Pragma": "no-cache",
+        "RequestId": "00000000-0000-0000-0000-000000000000",
+        "Strict-Transport-Security": "max-age=31536000; includeSubDomains",
+        "Transfer-Encoding": "chunked",
+        "X-Content-Type-Options": "nosniff",
+        "X-Frame-Options": "deny"
+      },
+      "ResponseBody": {
+        "id": "00000001-0000-0040-8000-000000000000",
+        "type": "Ontology",
+        "displayName": "lifecycle_sdk_3801030026",
+        "description": "Ontology SDK lifecycle E2E",
+        "workspaceId": "10000000-0000-0040-8000-000000000000",
+        "logicalId": null,
+        "properties": {
+          "generation": 2
+        },
+        "sensitivityLabel": {
+          "id": "00000001-0000-0040-8000-000000000000"
+        }
+      }
+    },
+    {
+      "RequestUri": "https://Sanitized.fabric.microsoft.com/v1/workspaces/10000000-0000-0040-8000-000000000000/ontologies/00000001-0000-0040-8000-000000000000",
+      "RequestMethod": "DELETE",
+      "RequestHeaders": {
+        "Accept": "application/json",
+        "Authorization": "Sanitized",
+        "User-Agent": "azsdk-net-Microsoft.Fabric.Api/2.4.0 (.NET 8.0.31; Microsoft Windows 10.0.26200)",
+        "x-ms-client-request-id": "00000000-0000-0000-0000-000000000000",
+        "x-ms-return-client-request-id": "true"
+      },
+      "RequestBody": null,
+      "StatusCode": 200,
+      "ResponseHeaders": {
+        "Access-Control-Expose-Headers": "RequestId,Date",
+        "Cache-Control": "no-store, must-revalidate, no-cache",
+        "Content-Type": "application/octet-stream",
+        "Date": "Mon, 01 Jan 2001 00:00:00 GMT",
+        "Pragma": "no-cache",
+        "RequestId": "00000000-0000-0000-0000-000000000000",
+        "Strict-Transport-Security": "max-age=31536000; includeSubDomains",
+        "Transfer-Encoding": "chunked",
+        "X-Content-Type-Options": "nosniff",
+        "X-Frame-Options": "deny"
+      },
+      "ResponseBody": null
+    }
+  ],
+  "Variables": {
+    "id:lifecycle_sdk": "lifecycle_sdk_3801030026",
+    "KqlDatabaseId": "10000002-0000-0040-8000-000000000000",
+    "KqlDatabaseName": "E2EKqlDatabase",
+    "KqlQueryServiceUri": "https://example.kusto.fabric.microsoft.com",
+    "KqlTableName": "Telemetry",
+    "LakehouseId": "10000001-0000-0040-8000-000000000000",
+    "LakehouseName": "E2ELakehouse",
+    "LakehouseTableName": "Equipment",
+    "OneLakeDfsEndpoint": "https://onelake.dfs.fabric.microsoft.com",
+    "SemanticModelId": "10000003-0000-0040-8000-000000000000",
+    "SemanticModelName": "E2ESemanticModel",
+    "SemanticModelServer": "powerbi://api.powerbi.com",
+    "SemanticModelTableName": "Company",
+    "SemanticModelWorkspaceId": "10000000-0000-0040-8000-000000000000",
+    "SemanticModelWorkspaceName": "E2EWorkspace",
+    "WorkspaceId": "10000000-0000-0040-8000-000000000000"
+  }
+}

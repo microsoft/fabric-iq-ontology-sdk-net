@@ -6,8 +6,6 @@ using System.Net.Sockets;
 using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
-using System.Text.Json.Nodes;
-using System.Text.RegularExpressions;
 using Azure.Core;
 using Azure.Core.Pipeline;
 
@@ -96,10 +94,7 @@ internal sealed partial class RecordedTestSession : IAsyncDisposable
 
         await ConfigureRequestMatcherAsync(client, recordingId).ConfigureAwait(false);
 
-        if (mode == RecordedTestMode.Record)
-        {
-            await ConfigureGuidCompatibilitySanitizersAsync(client, recordingId).ConfigureAwait(false);
-        }
+        await ConfigureRepositorySanitizersAsync(client, recordingId).ConfigureAwait(false);
 
         if (mode == RecordedTestMode.Playback)
         {
@@ -114,52 +109,133 @@ internal sealed partial class RecordedTestSession : IAsyncDisposable
                     }
                 }
             }
-
-            await ConfigureGuidCompatibilitySanitizersAsync(client, recordingId).ConfigureAwait(false);
         }
 
         return session;
     }
 
-    private static async Task ConfigureGuidCompatibilitySanitizersAsync(HttpClient client, string recordingId)
+    private static async Task ConfigureRepositorySanitizersAsync(HttpClient client, string recordingId)
     {
-        // Keep public recordings privacy-safe while preserving GUID-compatible values
-        // for SDK model deserialization during playback.
-        var replacements = new (string regex, string value)[]
+        var configuredReplacements = new Dictionary<string, string>(StringComparer.Ordinal);
+        foreach ((string key, string replacement) in E2ERecordingVariables.SanitizedValues)
         {
-            ("\"id\"\\s*:\\s*\"Sanitized\"", "\"id\":\"00000001-0000-0040-8000-000000000000\""),
-            ("\"workspaceId\"\\s*:\\s*\"Sanitized\"", "\"workspaceId\":\"00000000-0000-0000-0000-000000000000\""),
-            ("\"folderId\"\\s*:\\s*\"Sanitized\"", "\"folderId\":\"00000000-0000-0000-0000-000000000000\""),
-            ("\"sensitivityLabelId\"\\s*:\\s*\"Sanitized\"", "\"sensitivityLabelId\":\"00000000-0000-0000-0000-000000000000\"")
-        };
-
-        foreach (var (regex, value) in replacements)
-        {
-            try
+            string configured = TestContext.Parameters.Get(key, string.Empty);
+            if (!string.IsNullOrWhiteSpace(configured)
+                && !string.Equals(configured, replacement, StringComparison.Ordinal))
             {
-                var body = JsonSerializer.Serialize(new Dictionary<string, string>
-                {
-                    ["regex"] = regex,
-                    ["value"] = value,
-                    ["groupForReplace"] = "0"
-                }, s_jsonOptions);
-
-                using var request = new HttpRequestMessage(HttpMethod.Post, "/Admin/AddSanitizer")
-                {
-                    Content = new StringContent(body, Encoding.UTF8, "application/json")
-                };
-
-                request.Headers.Add("x-recording-id", recordingId);
-                request.Headers.Add("x-abstraction-identifier", "BodyRegexSanitizer");
-
-                using var response = await client.SendAsync(request).ConfigureAwait(false);
-                response.EnsureSuccessStatusCode();
-            }
-            catch (Exception ex)
-            {
-                TestContext.Progress.WriteLine($"Playback compatibility sanitizer skipped: {ex.Message}");
+                configuredReplacements.TryAdd(configured, replacement);
             }
         }
+
+        string endpoint = TestContext.Parameters.Get("Endpoint", string.Empty).TrimEnd('/');
+        if (!string.IsNullOrWhiteSpace(endpoint)
+            && !string.Equals(endpoint, "https://api.fabric.microsoft.com", StringComparison.OrdinalIgnoreCase))
+        {
+            configuredReplacements.TryAdd(endpoint, "https://api.fabric.microsoft.com");
+        }
+
+        foreach ((string target, string value) in configuredReplacements)
+        {
+            await AddSanitizerAsync(
+                client,
+                recordingId,
+                "GeneralStringSanitizer",
+                new Dictionary<string, string>
+                {
+                    ["target"] = target,
+                    ["value"] = value
+                }).ConfigureAwait(false);
+        }
+
+        const string guid = "[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}";
+        await AddSanitizerAsync(
+            client,
+            recordingId,
+            "GeneralRegexSanitizer",
+            new Dictionary<string, string>
+            {
+                ["regex"] = $"(?<prefix>/(?:ontologies|items|operations)/)(?<id>{guid})",
+                ["value"] = "00000001-0000-0040-8000-000000000000",
+                ["groupForReplace"] = "id"
+            }).ConfigureAwait(false);
+
+        var bodyKeyReplacements = new (string jsonPath, string value)[]
+        {
+            ("$..id", "00000001-0000-0040-8000-000000000000"),
+            ("$..workspaceId", "10000000-0000-0040-8000-000000000000"),
+            ("$..folderId", "00000000-0000-0000-0000-000000000000"),
+            ("$..sensitivityLabelId", "00000000-0000-0000-0000-000000000000"),
+            ("$..requestId", "00000000-0000-0000-0000-000000000000"),
+            ("$..createdTimeUtc", "2001-01-01T00:00:00Z"),
+            ("$..lastUpdatedTimeUtc", "2001-01-01T00:00:00Z")
+        };
+        foreach ((string jsonPath, string value) in bodyKeyReplacements)
+        {
+            await AddSanitizerAsync(
+                client,
+                recordingId,
+                "BodyKeySanitizer",
+                new Dictionary<string, string>
+                {
+                    ["jsonPath"] = jsonPath,
+                    ["value"] = value
+                }).ConfigureAwait(false);
+        }
+
+        var headerReplacements = new (string key, string value)[]
+        {
+            ("Authorization", "Sanitized"),
+            ("Date", "Mon, 01 Jan 2001 00:00:00 GMT"),
+            ("RequestId", "00000000-0000-0000-0000-000000000000"),
+            ("x-ms-client-request-id", "00000000-0000-0000-0000-000000000000"),
+            ("x-ms-operation-id", "00000001-0000-0040-8000-000000000000")
+        };
+        foreach ((string key, string value) in headerReplacements)
+        {
+            await AddSanitizerAsync(
+                client,
+                recordingId,
+                "HeaderRegexSanitizer",
+                new Dictionary<string, string>
+                {
+                    ["key"] = key,
+                    ["value"] = value
+                }).ConfigureAwait(false);
+        }
+
+        await AddSanitizerAsync(
+            client,
+            recordingId,
+            "RemoveHeaderSanitizer",
+            new Dictionary<string, string>
+            {
+                ["headersForRemoval"] = string.Join(
+                    ",",
+                    "home-cluster-uri",
+                    "x-ms-current-utc-date",
+                    "x-ms-root-activity-id",
+                    "x-ms-routing-hint",
+                    "x-ms-workload-resource-moniker")
+            }).ConfigureAwait(false);
+    }
+
+    private static async Task AddSanitizerAsync(
+        HttpClient client,
+        string recordingId,
+        string sanitizer,
+        IReadOnlyDictionary<string, string> arguments)
+    {
+        string body = JsonSerializer.Serialize(arguments, s_jsonOptions);
+        using var request = new HttpRequestMessage(HttpMethod.Post, "/Admin/AddSanitizer")
+        {
+            Content = new StringContent(body, Encoding.UTF8, "application/json")
+        };
+
+        request.Headers.Add("x-recording-id", recordingId);
+        request.Headers.Add("x-abstraction-identifier", sanitizer);
+
+        using var response = await client.SendAsync(request).ConfigureAwait(false);
+        response.EnsureSuccessStatusCode();
     }
 
     private static async Task ConfigureRequestMatcherAsync(HttpClient client, string recordingId)
@@ -262,237 +338,7 @@ internal sealed partial class RecordedTestSession : IAsyncDisposable
             TestContext.Progress.WriteLine($"/{(Mode == RecordedTestMode.Record ? "Record" : "Playback")}/Stop response body: {stopResponseBody}");
         }
 
-        if (Mode == RecordedTestMode.Record)
-        {
-            SanitizeRecordingFileForRepository(RecordingFile);
-        }
-
         TestContext.Progress.WriteLine($"Recording saved path exists: {File.Exists(RecordingFile)} ({RecordingFile})");
-    }
-
-    private static void SanitizeRecordingFileForRepository(string recordingFile)
-    {
-        if (string.IsNullOrWhiteSpace(recordingFile) || !File.Exists(recordingFile))
-        {
-            return;
-        }
-
-        try
-        {
-            var root = JsonNode.Parse(File.ReadAllText(recordingFile));
-            if (root is not JsonObject rootObject)
-            {
-                return;
-            }
-
-            var entries = rootObject["Entries"] as JsonArray;
-            if (entries is not null)
-            {
-                var idReplacements = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
-                var ontologyUriIdReplacements = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
-
-                for (var i = 0; i < entries.Count; i++)
-                {
-                    if (entries[i] is not JsonObject entry)
-                    {
-                        continue;
-                    }
-
-                    if (entry["ResponseHeaders"] is JsonObject responseHeaders)
-                    {
-                        responseHeaders["Date"] = "Mon, 01 Jan 2001 00:00:00 GMT";
-                        responseHeaders["RequestId"] = "00000000-0000-0000-0000-000000000000";
-                        if (responseHeaders.ContainsKey("home-cluster-uri"))
-                        {
-                            responseHeaders["home-cluster-uri"] = "https://Sanitized.fabric.microsoft.com/";
-                        }
-
-                        if (responseHeaders.TryGetPropertyValue("Location", out var locationNode)
-                            && locationNode is JsonValue locationValue
-                            && locationValue.TryGetValue<string>(out var location)
-                            && !string.IsNullOrWhiteSpace(location))
-                        {
-                            var sanitizedLocation = "https://api.fabric.microsoft.com/";
-
-                            if (Uri.TryCreate(location, UriKind.Absolute, out var locationUri)
-                                && !string.IsNullOrWhiteSpace(locationUri.AbsolutePath)
-                                && !string.Equals(locationUri.AbsolutePath, "/", StringComparison.Ordinal))
-                            {
-                                sanitizedLocation = $"https://api.fabric.microsoft.com{locationUri.PathAndQuery}";
-                            }
-                            else if (responseHeaders.TryGetPropertyValue("x-ms-operation-id", out var opIdNode)
-                                && opIdNode is JsonValue opIdValue
-                                && opIdValue.TryGetValue<string>(out var opId)
-                                && !string.IsNullOrWhiteSpace(opId))
-                            {
-                                sanitizedLocation = $"https://api.fabric.microsoft.com/v1/operations/{opId}";
-                            }
-
-                            responseHeaders["Location"] = sanitizedLocation;
-                        }
-                    }
-
-                    if (entry.TryGetPropertyValue("RequestUri", out var requestUriNode)
-                        && requestUriNode is JsonValue requestUriValue
-                        && requestUriValue.TryGetValue<string>(out var requestUri)
-                        && !string.IsNullOrWhiteSpace(requestUri))
-                    {
-                        var rewrittenUri = RewriteOntologyUriIds(requestUri, ontologyUriIdReplacements);
-                        // Sanitize workspace IDs in the request URI to avoid environment-specific identifiers in recordings.
-                        var sanitizedWorkspaceUri = WorkspaceIdRegex().Replace(
-                            rewrittenUri,
-                            "00000000-0000-0000-0000-000000000000");
-                        entry["RequestUri"] = ApplyIdReplacementsToUri(sanitizedWorkspaceUri, idReplacements);
-                    }
-
-                    var displayNameCounter = 0;
-                    var ontologyIdCounter = 0;
-                    SanitizeJsonNode(entry["ResponseBody"], ref displayNameCounter, ref ontologyIdCounter, idReplacements);
-                }
-
-            }
-
-            if (rootObject["Variables"] is JsonObject variables)
-            {
-                var variableKeys = variables.Select(kvp => kvp.Key).ToList();
-                foreach (var key in variableKeys)
-                {
-                    if (string.Equals(key, "WorkspaceId", StringComparison.OrdinalIgnoreCase)
-                        || string.Equals(key, "workspaceId", StringComparison.OrdinalIgnoreCase))
-                    {
-                        variables[key] = "00000000-0000-0000-0000-000000000000";
-                    }
-                }
-            }
-
-            var output = rootObject.ToJsonString(new JsonSerializerOptions
-            {
-                WriteIndented = true
-            });
-
-            File.WriteAllText(recordingFile, output, new UTF8Encoding(encoderShouldEmitUTF8Identifier: false));
-        }
-        catch (Exception ex)
-        {
-            TestContext.Progress.WriteLine($"Recording sanitization skipped due to error: {ex.Message}");
-        }
-    }
-
-    private static void SanitizeJsonNode(
-        JsonNode? node,
-        ref int displayNameCounter,
-        ref int ontologyIdCounter,
-        Dictionary<string, string> idReplacements)
-    {
-        if (node is JsonObject obj)
-        {
-            var keys = obj.Select(kvp => kvp.Key).ToList();
-            foreach (var key in keys)
-            {
-                var child = obj[key];
-
-                if (string.Equals(key, "workspaceId", StringComparison.OrdinalIgnoreCase))
-                {
-                    obj[key] = "00000000-0000-0000-0000-000000000000";
-                    continue;
-                }
-
-                if (string.Equals(key, "displayName", StringComparison.OrdinalIgnoreCase))
-                {
-                    displayNameCounter++;
-                    obj[key] = $"SanitizedOntology{displayNameCounter:D3}";
-                    continue;
-                }
-
-                if (string.Equals(key, "id", StringComparison.OrdinalIgnoreCase)
-                    && child is JsonValue idValue
-                    && idValue.TryGetValue<string>(out var idText)
-                    && !string.IsNullOrWhiteSpace(idText))
-                {
-                    ontologyIdCounter++;
-                    var replacement = BuildDeterministicGuidFromCounter(ontologyIdCounter).ToString();
-                    idReplacements[idText] = replacement;
-                    obj[key] = replacement;
-                    continue;
-                }
-
-                if (string.Equals(key, "folderId", StringComparison.OrdinalIgnoreCase)
-                    || string.Equals(key, "sensitivityLabelId", StringComparison.OrdinalIgnoreCase))
-                {
-                    obj[key] = "00000000-0000-0000-0000-000000000000";
-                    continue;
-                }
-
-                SanitizeJsonNode(child, ref displayNameCounter, ref ontologyIdCounter, idReplacements);
-            }
-        }
-        else if (node is JsonArray array)
-        {
-            for (var i = 0; i < array.Count; i++)
-            {
-                SanitizeJsonNode(array[i], ref displayNameCounter, ref ontologyIdCounter, idReplacements);
-            }
-        }
-    }
-
-    private static string ApplyIdReplacementsToUri(string uri, Dictionary<string, string> idReplacements)
-    {
-        if (idReplacements.Count == 0)
-        {
-            return uri;
-        }
-
-        var rewritten = uri;
-        foreach (var pair in idReplacements)
-        {
-            if (!Guid.TryParse(pair.Key, out _))
-            {
-                continue;
-            }
-
-            rewritten = rewritten.Replace(pair.Key, pair.Value, StringComparison.OrdinalIgnoreCase);
-        }
-
-        return rewritten;
-    }
-
-    private static string RewriteOntologyUriIds(
-        string uri,
-        Dictionary<string, string> ontologyUriIdReplacements)
-    {
-        if (string.IsNullOrWhiteSpace(uri))
-        {
-            return uri;
-        }
-
-        return OntologyIdInPathRegex().Replace(
-            uri,
-            match =>
-            {
-                var original = match.Groups[1].Value;
-                if (!ontologyUriIdReplacements.TryGetValue(original, out var replacement))
-                {
-                    replacement = BuildDeterministicGuidFromCounter(ontologyUriIdReplacements.Count + 1).ToString();
-                    ontologyUriIdReplacements[original] = replacement;
-                }
-
-                return $"/ontologies/{replacement}";
-            });
-    }
-
-    [GeneratedRegex(@"(?<=/workspaces/)[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}", RegexOptions.CultureInvariant)]
-    private static partial Regex WorkspaceIdRegex();
-
-    [GeneratedRegex(@"/ontologies/([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12})", RegexOptions.CultureInvariant)]
-    private static partial Regex OntologyIdInPathRegex();
-
-    private static Guid BuildDeterministicGuidFromCounter(int counter)
-    {
-        Span<byte> bytes = stackalloc byte[16];
-        BitConverter.TryWriteBytes(bytes.Slice(0, 4), counter);
-        bytes[6] = 0x40;
-        bytes[8] = 0x80;
-        return new Guid(bytes);
     }
 
     private static HttpClientTransport CreateDefaultTransport(Uri proxyUri)

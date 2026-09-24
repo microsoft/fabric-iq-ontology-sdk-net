@@ -1,47 +1,33 @@
-# Azure DevOps PR-validation pipeline for the GitHub repo.
-#
-# WHY THIS LIVES HERE (in the GitHub repo) BUT RUNS IN AZURE DEVOPS:
-#   The GitHub Actions CI (.github/workflows/ci.yml) runs on public runners with no access to
-#   the private Ontology_PublicPackages feed, so it builds/tests only the parts of the SDK that
-#   do not need the private TOM++ engine — green for forks and external contributors. (The
-#   parser-integration change introduces an OntologyEngineAvailable build switch, defaulted off,
-#   that formalizes this; until it lands, "engine on/off" simply tracks private-feed access.)
-#   The parser itself can only be validated against the private TOM++ engine, which requires the
-#   Azure Artifacts feed. This pipeline is an Azure DevOps pipeline (created via the Azure
-#   Pipelines GitHub App) whose YAML lives here so it attaches to GitHub pull requests and posts
-#   a status check that can be marked REQUIRED via branch protection. It runs on Azure DevOps
-#   agents that authenticate to the feed, so it builds+tests WITH the engine on.
-#
-#   The heavy lifting is a template in the build repo (fabric-iq-ontology-sdk-net-build) so feed
-#   and pool configuration stay with the rest of the official build infrastructure.
-#
-# SETUP (one-time, admin — see CONTRIBUTING.md "CI and validation"):
-#   1. Install the Azure Pipelines GitHub App on microsoft/fabric-iq-ontology-sdk-net.
-#   2. Create a pipeline in the powerbi/Ontology project pointing at THIS file.
-#   3. Add its check to the `main` branch protection rule as a required status check.
-#
-# NOTE: fork PRs do not receive the private feed credentials (Azure Pipelines withholds secrets
-# from forks), so this check only runs for non-fork branches. The GitHub Actions CI remains the
-# gate that every PR (including forks) can pass.
-
-trigger: none        # PR-only; CI on main is covered by the official build.
+trigger: none
 
 pr:
   branches:
     include:
       - main
 
-resources:
-  repositories:
-    - repository: build
-      type: git
-      name: Ontology/fabric-iq-ontology-sdk-net-build
-      # Intentionally tracks the build repo's main so PR validation always uses the latest
-      # official build/feed/pool logic (build-repo main is a protected branch, updated only by
-      # trusted maintainers — the same trust boundary as this pipeline). Trade-off: builds are
-      # not pinned/reproducible to a fixed template revision. Pin to a tag or commit SHA here if
-      # strict reproducibility is needed (then bump it intentionally to adopt template changes).
-      ref: refs/heads/main
+pool:
+  vmImage: ubuntu-latest
 
-extends:
-  template: .pipelines/templates/pr-validation.yml@build
+steps:
+  - checkout: self
+
+  - task: UseDotNet@2
+    displayName: Use .NET SDK
+    inputs:
+      packageType: sdk
+      useGlobalJson: true
+
+  - task: PowerShell@2
+    displayName: Build, test, play back E2E recordings, and pack
+    inputs:
+      pwsh: true
+      targetType: inline
+      script: ./build.ps1 -Configuration Release -RunE2EPlayback
+
+  - task: PublishTestResults@2
+    displayName: Publish test results
+    condition: succeededOrFailed()
+    inputs:
+      testResultsFormat: VSTest
+      testResultsFiles: artifacts/test-results/**/*.trx
+      failTaskOnFailedTests: true

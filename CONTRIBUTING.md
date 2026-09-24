@@ -21,19 +21,18 @@ From the repository root:
 ./build.ps1 -Configuration Release -SkipPack
 ```
 
-To include recorded E2E playback tests in the same command:
-
-```bash
-./build.ps1 -Configuration Release -RunE2EPlayback -SkipPack
-```
-
 ## E2E Test Workflow
 
-The repository includes a real-service E2E test suite in:
+The repository includes an explicit real-service E2E test suite in:
 
 - `tests/Microsoft.Fabric.Ontology.Sdk.E2E.Tests`
 
-Use the runsettings template to configure workspace, endpoint, and auth values:
+Committed recordings cover `v1` item lifecycle behavior and the separate
+definition operations. Contributors with definition API access can refresh them
+when service behavior changes.
+
+Use the runsettings template to configure workspace, endpoint, and authentication
+values:
 
 1. Restore local tools from repo root:
 
@@ -43,19 +42,21 @@ dotnet tool restore
 
 The E2E fixture also attempts a best-effort `dotnet tool restore` before starting test-proxy, but this explicit step is recommended for first-time setup.
 
-2. Run playback E2E tests (default project behavior):
-
-```bash
-dotnet test tests/Microsoft.Fabric.Ontology.Sdk.E2E.Tests/Microsoft.Fabric.Ontology.Sdk.E2E.Tests.csproj
-```
-
-3. Record mode is opt-in when you need to regenerate session recordings:
+2. Run record mode when you need to create or refresh a session recording:
 
 ```bash
 dotnet test tests/Microsoft.Fabric.Ontology.Sdk.E2E.Tests/Microsoft.Fabric.Ontology.Sdk.E2E.Tests.csproj --settings tests/Microsoft.Fabric.Ontology.Sdk.E2E.Tests/e2e.record.runsettings
 ```
 
-See `tests/Microsoft.Fabric.Ontology.Sdk.E2E.Tests/RECORDING.md` for targeted record/playback commands and test-proxy details.
+See `tests/Microsoft.Fabric.Ontology.Sdk.E2E.Tests/RECORDING.md` for the targeted
+record command and test-proxy details.
+
+## Pull Request Validation
+
+GitHub Actions and Azure Pipelines run the repository build script on public
+hosted agents. Both gates restore public dependencies, verify formatting, build
+the solution, run unit tests, and play back the committed E2E recordings. The
+Azure Pipelines gate also packs the NuGet package.
 
 ### Versioning During Iteration
 

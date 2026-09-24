@@ -1,0 +1,316 @@
+{
+  "compatibilityLevel": 1000000,
+  "description": "Fleet maintenance",
+  "model": {
+    "namespaces": [
+      { "name": "default", "lineageTag": "default" },
+      {
+        "name": "urn:fleet",
+        "lineageTag": "ns-fleet",
+        "description": "Fleet operations",
+        "annotations": [{ "name": "owner", "value": "Operations" }]
+      }
+    ],
+    "reusableProperties": [
+      {
+        "name": "Owner",
+        "lineageTag": "rp-owner",
+        "description": "Responsible team",
+        "annotations": [{ "name": "classification", "value": "Business" }],
+        "synonyms": ["Steward"]
+      }
+    ],
+    "expressions": [
+      {
+        "name": "DatabaseQuery",
+        "kind": "m",
+        "expression": "let\n    Source = Sql.Database(\"server\", \"database\")\nin\n    Source",
+        "lineageTag": "expression-database",
+        "description": "Fleet source",
+        "annotations": [{ "name": "environment", "value": "Example" }]
+      }
+    ],
+    "tables": [
+      {
+        "name": "Trucks",
+        "description": "Truck master data",
+        "lineageTag": "table-trucks",
+        "sourceLineageTag": "source-trucks",
+        "isHidden": false,
+        "dataCategory": "Regular",
+        "annotations": [{ "name": "source", "value": "Warehouse" }],
+        "columns": [
+          {
+            "name": "Id",
+            "type": "data",
+            "dataType": "int64",
+            "description": "Truck identifier",
+            "sourceColumn": "TruckId",
+            "lineageTag": "column-truck-id",
+            "sourceLineageTag": "source-truck-id",
+            "isHidden": false,
+            "isKey": true,
+            "isNullable": false,
+            "isUnique": true,
+            "formatString": "0",
+            "dataCategory": "Regular",
+            "annotations": [{ "name": "businessKey", "value": "true" }]
+          },
+          { "name": "SiteId", "dataType": "int64", "sourceColumn": "SiteId" },
+          { "name": "Owner", "dataType": "string", "sourceColumn": "Team" }
+        ],
+        "partitions": [
+          {
+            "name": "Trucks",
+            "mode": "directLake",
+            "description": "Warehouse table",
+            "source": {
+              "type": "entity",
+              "expressionSource": "DatabaseQuery",
+              "entityName": "Trucks",
+              "schemaName": "dbo"
+            },
+            "annotations": [{ "name": "refreshOwner", "value": "Source" }]
+          }
+        ],
+        "measures": [
+          {
+            "name": "Truck Count",
+            "expression": "COUNTROWS(Trucks)",
+            "lineageTag": "measure-trucks",
+            "sourceLineageTag": "source-measure-trucks",
+            "description": "Number of trucks",
+            "isHidden": false,
+            "formatString": "0",
+            "displayFolder": "Fleet",
+            "dataCategory": "Regular",
+            "annotations": [{ "name": "unit", "value": "trucks" }]
+          }
+        ]
+      },
+      {
+        "name": "Telemetry",
+        "columns": [
+          { "name": "TruckId", "dataType": "int64" },
+          { "name": "SiteId", "dataType": "int64" },
+          { "name": "Ts", "dataType": "dateTime" },
+          { "name": "Temperature", "dataType": "double" },
+          { "name": "Lat", "dataType": "double" },
+          { "name": "Raw", "dataType": "string" }
+        ],
+        "partitions": [
+          {
+            "name": "Telemetry",
+            "mode": "directQuery",
+            "source": {
+              "type": "m",
+              "expression": "let\n    Source = AzureDataExplorer.Contents(\"https://example.kusto.windows.net\", \"Fleet\", \"Telemetry\")\nin\n    Source"
+            }
+          }
+        ]
+      },
+      {
+        "name": "Depots",
+        "columns": [{ "name": "Id", "dataType": "int64" }]
+      },
+      {
+        "name": "Assignments",
+        "columns": [
+          { "name": "TruckId", "dataType": "int64" },
+          { "name": "DepotId", "dataType": "int64" }
+        ]
+      }
+    ],
+    "relationships": [
+      {
+        "name": "TruckTelemetry",
+        "type": "multiColumn",
+        "fromTable": "Trucks",
+        "toTable": "Telemetry",
+        "fromColumns": ["Id", "SiteId"],
+        "toColumns": ["TruckId", "SiteId"],
+        "fromCardinality": "one",
+        "toCardinality": "many",
+        "isActive": true,
+        "crossFilteringBehavior": "oneDirection",
+        "annotations": [{ "name": "purpose", "value": "Telemetry join" }]
+      },
+      {
+        "name": "TruckAssignment",
+        "fromTable": "Assignments", "fromColumn": "TruckId",
+        "toTable": "Trucks", "toColumn": "Id"
+      },
+      {
+        "name": "DepotAssignment",
+        "fromTable": "Assignments", "fromColumn": "DepotId",
+        "toTable": "Depots", "toColumn": "Id"
+      }
+    ],
+    "entities": [
+      {
+        "name": "Vehicle",
+        "lineageTag": "entity-vehicle",
+        "description": "Transport asset",
+        "properties": [
+          {
+            "name": "Owner",
+            "lineageTag": "property-vehicle-owner",
+            "dataType": "string",
+            "reusableProperty": "Owner"
+          }
+        ]
+      },
+      {
+        "name": "urn:fleet#Truck",
+        "lineageTag": "entity-truck",
+        "baseEntityType": "Vehicle",
+        "backingTable": "Trucks",
+        "description": "Operational truck",
+        "overriddenMetadataFields": ["description"],
+        "keyProperties": ["Id"],
+        "synonyms": ["Lorry"],
+        "annotations": [{ "name": "domain", "value": "Fleet" }],
+        "additionalBackingTables": [
+          {
+            "table": "Telemetry",
+            "relationship": "TruckTelemetry",
+            "annotations": [{ "name": "purpose", "value": "Observations" }]
+          }
+        ],
+        "properties": [
+          {
+            "name": "Id",
+            "lineageTag": "property-truck-id",
+            "dataType": "int64",
+            "backingConfiguration": {
+              "type": "default",
+              "valueColumn": { "table": "Trucks", "column": "Id" }
+            }
+          },
+          {
+            "name": "Owner",
+            "lineageTag": "property-truck-owner",
+            "dataType": "string",
+            "redefines": { "entity": "Vehicle", "property": "Owner" },
+            "description": "Truck operating team",
+            "overriddenMetadataFields": ["description"],
+            "backingConfiguration": {
+              "type": "default",
+              "valueColumn": { "table": "Trucks", "column": "Owner" }
+            }
+          },
+          {
+            "name": "TemperatureHistory",
+            "lineageTag": "property-truck-temperature",
+            "dataType": "TimeSeries<double>",
+            "backingConfiguration": {
+              "type": "timeSeries",
+              "valueColumn": { "table": "Telemetry", "column": "Temperature" },
+              "orderingColumn": { "table": "Telemetry", "column": "Ts" }
+            }
+          },
+          {
+            "name": "LocationHistory",
+            "lineageTag": "property-truck-location",
+            "dataType": "complex",
+            "complexDataType": {
+              "kind": "timeSeries",
+              "elementType": {
+                "kind": "struct",
+                "fields": [
+                  { "name": "latitude", "type": { "kind": "primitive", "dataType": "double" } },
+                  { "name": "raw", "type": { "kind": "any" } }
+                ]
+              }
+            },
+            "backingConfiguration": {
+              "type": "timeSeries",
+              "orderingColumn": { "table": "Telemetry", "column": "Ts" },
+              "valueBackingConfiguration": {
+                "type": "struct",
+                "fields": [
+                  { "name": "latitude", "backingConfiguration": { "type": "default", "valueColumn": { "table": "Telemetry", "column": "Lat" } } },
+                  { "name": "raw", "backingConfiguration": { "type": "default", "valueColumn": { "table": "Telemetry", "column": "Raw" } } }
+                ]
+              }
+            }
+          }
+        ],
+        "resourceLinks": [
+          {
+            "type": "FabricItem",
+            "description": "Fleet dashboard",
+            "annotations": [{ "name": "category", "value": "Operations" }],
+            "synonyms": ["Dashboard"],
+            "item": {
+              "type": "Direct",
+              "workspaceId": "11111111-1111-1111-1111-111111111111",
+              "itemId": "22222222-2222-2222-2222-222222222222"
+            }
+          },
+          {
+            "type": "FabricItem",
+            "item": { "type": "Variable", "variableReference": "$(/**/FleetVariables/Dashboard)" }
+          }
+        ]
+      },
+      { "name": "Depot", "lineageTag": "entity-depot", "backingTable": "Depots" }
+    ],
+    "entityRelationships": [
+      {
+        "name": "urn:fleet#AssignedTo",
+        "lineageTag": "relationship-assignment",
+        "label": "assigned to",
+        "fromEntity": "urn:fleet#Truck",
+        "toEntity": "Depot",
+        "backingConfiguration": {
+          "type": "table",
+          "table": "Assignments",
+          "fromRelationship": "TruckAssignment",
+          "toRelationship": "DepotAssignment",
+          "annotations": [{ "name": "role", "value": "Junction" }]
+        }
+      }
+    ],
+    "rules": [
+      {
+        "name": "urn:fleet#TemperatureRecorded",
+        "lineageTag": "rule-temperature",
+        "statement": "Every truck must record a temperature reading.",
+        "description": "Telemetry completeness",
+        "referencedEntities": [
+          { "entity": "urn:fleet#Truck", "propertyScope": "specific", "properties": ["TemperatureHistory"] }
+        ],
+        "referencedRelationships": ["urn:fleet#AssignedTo"],
+        "annotations": [{ "name": "policy", "value": "Monitoring" }],
+        "synonyms": ["Temperature required"]
+      }
+    ],
+    "metrics": [
+      {
+        "type": "enrichment",
+        "backingMeasure": { "table": "Trucks", "measure": "Truck Count" },
+        "synonyms": ["Fleet size"]
+      },
+      {
+        "type": "explicit",
+        "name": "urn:fleet#AverageTemperature",
+        "lineageTag": "metric-temperature",
+        "description": "Mean observed temperature",
+        "dataType": "double",
+        "expression": { "dialect": "KQL", "expression": "avg(Temperature)" },
+        "formatString": "0.0",
+        "targetScopes": [{ "table": "Telemetry" }],
+        "annotations": [{ "name": "unit", "value": "Celsius" }],
+        "synonyms": ["Mean temperature"]
+      },
+      {
+        "type": "explicit",
+        "name": "EfficiencyTarget",
+        "dataType": "double",
+        "formatStringDefinition": { "expression": "\"0.00\"" }
+      }
+    ],
+    "annotations": [{ "name": "purpose", "value": "Contract coverage" }]
+  }
+}

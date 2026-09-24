@@ -1,0 +1,618 @@
+{
+  "Entries": [
+    {
+      "RequestUri": "https://Sanitized.fabric.microsoft.com/v1/workspaces/10000000-0000-0040-8000-000000000000/ontologies",
+      "RequestMethod": "POST",
+      "RequestHeaders": {
+        "Accept": "application/json",
+        "Authorization": "Sanitized",
+        "Content-Length": "92",
+        "Content-Type": "application/json",
+        "User-Agent": "azsdk-net-Microsoft.Fabric.Api/2.4.0 (.NET 8.0.31; Microsoft Windows 10.0.26200)",
+        "x-ms-client-request-id": "00000000-0000-0000-0000-000000000000",
+        "x-ms-return-client-request-id": "true"
+      },
+      "RequestBody": {
+        "displayName": "semantic_binding_sdk_3440369874",
+        "description": "Semantic model binding E2E"
+      },
+      "StatusCode": 202,
+      "ResponseHeaders": {
+        "Access-Control-Expose-Headers": "RequestId,Location,Retry-After,ETag,x-ms-operation-id,Date",
+        "Cache-Control": "no-store, must-revalidate, no-cache",
+        "Content-Type": "application/json; charset=utf-8",
+        "Date": "Mon, 01 Jan 2001 00:00:00 GMT",
+        "ETag": "\"\"",
+        "Location": "https://example.com",
+        "Pragma": "no-cache",
+        "RequestId": "00000000-0000-0000-0000-000000000000",
+        "Retry-After": "20",
+        "Strict-Transport-Security": "max-age=31536000; includeSubDomains",
+        "Transfer-Encoding": "chunked",
+        "X-Content-Type-Options": "nosniff",
+        "X-Frame-Options": "deny",
+        "x-ms-operation-id": "00000001-0000-0040-8000-000000000000"
+      },
+      "ResponseBody": "null"
+    },
+    {
+      "RequestUri": "https://Sanitized.fabric.microsoft.com/v1/operations/00000001-0000-0040-8000-000000000000",
+      "RequestMethod": "GET",
+      "RequestHeaders": {
+        "Authorization": "Sanitized",
+        "User-Agent": "azsdk-net-Microsoft.Fabric.Api/2.4.0 (.NET 8.0.31; Microsoft Windows 10.0.26200)",
+        "x-ms-client-request-id": "00000000-0000-0000-0000-000000000000",
+        "x-ms-return-client-request-id": "true"
+      },
+      "RequestBody": null,
+      "StatusCode": 200,
+      "ResponseHeaders": {
+        "Access-Control-Expose-Headers": "RequestId,Location,Retry-After,x-ms-operation-id,Date",
+        "Cache-Control": "no-store, must-revalidate, no-cache",
+        "Content-Type": "application/json; charset=utf-8",
+        "Date": "Mon, 01 Jan 2001 00:00:00 GMT",
+        "Location": "https://example.com",
+        "Pragma": "no-cache",
+        "RequestId": "00000000-0000-0000-0000-000000000000",
+        "Retry-After": "20",
+        "Strict-Transport-Security": "max-age=31536000; includeSubDomains",
+        "Transfer-Encoding": "chunked",
+        "X-Content-Type-Options": "nosniff",
+        "X-Frame-Options": "deny",
+        "x-ms-operation-id": "00000001-0000-0040-8000-000000000000"
+      },
+      "ResponseBody": {
+        "status": "Running",
+        "createdTimeUtc": "2001-01-01T00:00:00Z",
+        "lastUpdatedTimeUtc": "2001-01-01T00:00:00Z",
+        "percentComplete": null,
+        "error": null,
+        "blobInfoId": null,
+        "resultContentType": null
+      }
+    },
+    {
+      "RequestUri": "https://Sanitized.fabric.microsoft.com/v1/operations/00000001-0000-0040-8000-000000000000",
+      "RequestMethod": "GET",
+      "RequestHeaders": {
+        "Authorization": "Sanitized",
+        "User-Agent": "azsdk-net-Microsoft.Fabric.Api/2.4.0 (.NET 8.0.31; Microsoft Windows 10.0.26200) azsdk-net-Microsoft.Fabric.Api/2.4.0 (.NET 8.0.31; Microsoft Windows 10.0.26200)",
+        "x-ms-client-request-id": "00000000-0000-0000-0000-000000000000",
+        "x-ms-return-client-request-id": "true"
+      },
+      "RequestBody": null,
+      "StatusCode": 200,
+      "ResponseHeaders": {
+        "Access-Control-Expose-Headers": "RequestId,Location,x-ms-operation-id,Date",
+        "Cache-Control": "no-store, must-revalidate, no-cache",
+        "Content-Type": "application/json; charset=utf-8",
+        "Date": "Mon, 01 Jan 2001 00:00:00 GMT",
+        "Location": "https://example.com",
+        "Pragma": "no-cache",
+        "RequestId": "00000000-0000-0000-0000-000000000000",
+        "Strict-Transport-Security": "max-age=31536000; includeSubDomains",
+        "Transfer-Encoding": "chunked",
+        "X-Content-Type-Options": "nosniff",
+        "X-Frame-Options": "deny",
+        "x-ms-operation-id": "00000001-0000-0040-8000-000000000000"
+      },
+      "ResponseBody": {
+        "status": "Succeeded",
+        "createdTimeUtc": "2001-01-01T00:00:00Z",
+        "lastUpdatedTimeUtc": "2001-01-01T00:00:00Z",
+        "percentComplete": 100,
+        "error": null,
+        "blobInfoId": null,
+        "resultContentType": null
+      }
+    },
+    {
+      "RequestUri": "https://Sanitized.fabric.microsoft.com/v1/operations/00000001-0000-0040-8000-000000000000/result",
+      "RequestMethod": "GET",
+      "RequestHeaders": {
+        "Authorization": "Sanitized",
+        "User-Agent": "azsdk-net-Microsoft.Fabric.Api/2.4.0 (.NET 8.0.31; Microsoft Windows 10.0.26200)",
+        "x-ms-client-request-id": "00000000-0000-0000-0000-000000000000",
+        "x-ms-return-client-request-id": "true"
+      },
+      "RequestBody": null,
+      "StatusCode": 200,
+      "ResponseHeaders": {
+        "Access-Control-Expose-Headers": "RequestId,Date",
+        "Cache-Control": "no-store, must-revalidate, no-cache",
+        "Content-Type": "application/json",
+        "Date": "Mon, 01 Jan 2001 00:00:00 GMT",
+        "Pragma": "no-cache",
+        "RequestId": "00000000-0000-0000-0000-000000000000",
+        "Strict-Transport-Security": "max-age=31536000; includeSubDomains",
+        "Transfer-Encoding": "chunked",
+        "X-Content-Type-Options": "nosniff",
+        "X-Frame-Options": "deny"
+      },
+      "ResponseBody": {
+        "id": "00000001-0000-0040-8000-000000000000",
+        "type": "Ontology",
+        "displayName": "semantic_binding_sdk_3440369874",
+        "description": "Semantic model binding E2E",
+        "workspaceId": "10000000-0000-0040-8000-000000000000"
+      }
+    },
+    {
+      "RequestUri": "https://Sanitized.fabric.microsoft.com/v1/workspaces/10000000-0000-0040-8000-000000000000/ontologies/00000001-0000-0040-8000-000000000000/__private/definition?expand=true",
+      "RequestMethod": "GET",
+      "RequestHeaders": {
+        "Authorization": "Sanitized",
+        "User-Agent": "azsdk-net-Microsoft.Fabric.Ontology.Sdk/1.0.0-beta.5 (.NET 8.0.31; Microsoft Windows 10.0.26200)",
+        "x-ms-client-request-id": "00000000-0000-0000-0000-000000000000",
+        "x-ms-return-client-request-id": "true"
+      },
+      "RequestBody": null,
+      "StatusCode": 200,
+      "ResponseHeaders": {
+        "Access-Control-Expose-Headers": "RequestId,Date",
+        "Content-Type": "application/json; charset=utf-8",
+        "Date": "Mon, 01 Jan 2001 00:00:00 GMT",
+        "RequestId": "00000000-0000-0000-0000-000000000000",
+        "Strict-Transport-Security": "max-age=31536000; includeSubDomains",
+        "Transfer-Encoding": "chunked",
+        "X-Content-Type-Options": "nosniff",
+        "X-Frame-Options": "deny"
+      },
+      "ResponseBody": {
+        "description": "Semantic model binding E2E",
+        "compatibilityLevel": 1000000,
+        "model": {
+          "expressions": [],
+          "tables": [],
+          "relationships": [],
+          "entityRelationships": [],
+          "entities": [],
+          "namespaces": [
+            {
+              "lineageTag": "default",
+              "name": "Sanitized",
+              "annotations": []
+            }
+          ],
+          "rules": [],
+          "metrics": [],
+          "reusableProperties": [],
+          "annotations": []
+        }
+      }
+    },
+    {
+      "RequestUri": "https://Sanitized.fabric.microsoft.com/v1/workspaces/10000000-0000-0040-8000-000000000000/ontologies/00000001-0000-0040-8000-000000000000/__private/definition",
+      "RequestMethod": "POST",
+      "RequestHeaders": {
+        "Authorization": "Sanitized",
+        "Content-Length": "1560",
+        "Content-Type": "application/json",
+        "User-Agent": "azsdk-net-Microsoft.Fabric.Ontology.Sdk/1.0.0-beta.5 (.NET 8.0.31; Microsoft Windows 10.0.26200)",
+        "x-ms-client-request-id": "00000000-0000-0000-0000-000000000000",
+        "x-ms-return-client-request-id": "true"
+      },
+      "RequestBody": {
+        "description": "Semantic model binding E2E",
+        "compatibilityLevel": 1000000,
+        "model": {
+          "expressions": [
+            {
+              "name": "Sanitized",
+              "kind": "m",
+              "expression": "let Source = AnalysisServices.Database(\"powerbi://api.powerbi.com/v1.0/myorg/E2EWorkspace\", \"E2ESemanticModel\"), Cubes = Table.Combine(Source[Data]), Cube = Cubes{[Id=\"Model\", Kind=\"Cube\"]}[Data] in Cube"
+            }
+          ],
+          "tables": [
+            {
+              "name": "Sanitized",
+              "columns": [
+                {
+                  "name": "Sanitized",
+                  "dataType": "int64",
+                  "sourceColumn": "Company_ID",
+                  "isKey": true
+                },
+                {
+                  "name": "Sanitized",
+                  "dataType": "int64",
+                  "sourceColumn": "Company"
+                }
+              ],
+              "partitions": [
+                {
+                  "name": "Sanitized",
+                  "mode": "directQuery",
+                  "source": {
+                    "type": "entity",
+                    "expressionSource": "SemanticModelSource",
+                    "entityName": "Company"
+                  }
+                }
+              ]
+            }
+          ],
+          "relationships": [],
+          "entityRelationships": [],
+          "entities": [
+            {
+              "lineageTag": "entity-company",
+              "name": "Sanitized",
+              "backingTable": "Company",
+              "keyProperties": [
+                "Company_ID"
+              ],
+              "resourceLinks": [
+                {
+                  "type": "FabricItem",
+                  "description": "Source semantic model",
+                  "item": {
+                    "type": "Direct",
+                    "workspaceId": "10000000-0000-0040-8000-000000000000",
+                    "itemId": "10000003-0000-0040-8000-000000000000"
+                  }
+                }
+              ],
+              "properties": [
+                {
+                  "lineageTag": "property-company_id",
+                  "name": "Sanitized",
+                  "dataType": "int64",
+                  "backingConfiguration": {
+                    "type": "default",
+                    "valueColumn": {
+                      "table": "Company",
+                      "column": "Company_ID"
+                    }
+                  }
+                },
+                {
+                  "lineageTag": "property-company",
+                  "name": "Sanitized",
+                  "dataType": "int64",
+                  "backingConfiguration": {
+                    "type": "default",
+                    "valueColumn": {
+                      "table": "Company",
+                      "column": "Company"
+                    }
+                  }
+                }
+              ]
+            }
+          ],
+          "namespaces": [
+            {
+              "lineageTag": "default",
+              "name": "Sanitized",
+              "annotations": []
+            }
+          ],
+          "rules": [],
+          "metrics": [],
+          "reusableProperties": [],
+          "annotations": []
+        }
+      },
+      "StatusCode": 200,
+      "ResponseHeaders": {
+        "Access-Control-Expose-Headers": "RequestId,Date",
+        "Content-Type": "application/json; charset=utf-8",
+        "Date": "Mon, 01 Jan 2001 00:00:00 GMT",
+        "RequestId": "00000000-0000-0000-0000-000000000000",
+        "Strict-Transport-Security": "max-age=31536000; includeSubDomains",
+        "Transfer-Encoding": "chunked",
+        "X-Content-Type-Options": "nosniff",
+        "X-Frame-Options": "deny"
+      },
+      "ResponseBody": {
+        "description": "Semantic model binding E2E",
+        "compatibilityLevel": 1000000,
+        "model": {
+          "expressions": [
+            {
+              "lineageTag": "9859c91b-8728-457d-9c4f-63825769e3f9",
+              "name": "Sanitized",
+              "kind": "m",
+              "expression": "let Source = AnalysisServices.Database(\"powerbi://api.powerbi.com/v1.0/myorg/E2EWorkspace\", \"E2ESemanticModel\"), Cubes = Table.Combine(Source[Data]), Cube = Cubes{[Id=\"Model\", Kind=\"Cube\"]}[Data] in Cube",
+              "annotations": []
+            }
+          ],
+          "tables": [
+            {
+              "lineageTag": "e11bc1e7-aa39-4d06-9120-db197ad1e8b8",
+              "name": "Sanitized",
+              "columns": [
+                {
+                  "name": "Sanitized",
+                  "lineageTag": "e3592744-f16b-402f-8d5e-c04e6790260e",
+                  "dataType": "int64",
+                  "sourceColumn": "Company_ID",
+                  "isKey": true,
+                  "annotations": []
+                },
+                {
+                  "name": "Sanitized",
+                  "lineageTag": "e4ad0df6-5b5c-4971-99cb-f2d5334cf5a6",
+                  "dataType": "int64",
+                  "sourceColumn": "Company",
+                  "annotations": []
+                }
+              ],
+              "partitions": [
+                {
+                  "name": "Sanitized",
+                  "mode": "directQuery",
+                  "source": {
+                    "type": "entity",
+                    "expressionSource": "SemanticModelSource",
+                    "entityName": "Company"
+                  },
+                  "annotations": []
+                }
+              ],
+              "measures": [],
+              "annotations": []
+            }
+          ],
+          "relationships": [],
+          "entityRelationships": [],
+          "entities": [
+            {
+              "lineageTag": "entity-company",
+              "name": "Sanitized",
+              "backingTable": "Company",
+              "overriddenMetadataFields": [],
+              "keyProperties": [
+                "Company_ID"
+              ],
+              "additionalBackingTables": [],
+              "properties": [
+                {
+                  "name": "Sanitized",
+                  "lineageTag": "property-company_id",
+                  "dataType": "int64",
+                  "backingConfiguration": {
+                    "type": "default",
+                    "valueColumn": {
+                      "table": "Company",
+                      "column": "Company_ID"
+                    }
+                  },
+                  "overriddenMetadataFields": [],
+                  "synonyms": [],
+                  "annotations": []
+                },
+                {
+                  "name": "Sanitized",
+                  "lineageTag": "property-company",
+                  "dataType": "int64",
+                  "backingConfiguration": {
+                    "type": "default",
+                    "valueColumn": {
+                      "table": "Company",
+                      "column": "Company"
+                    }
+                  },
+                  "overriddenMetadataFields": [],
+                  "synonyms": [],
+                  "annotations": []
+                }
+              ],
+              "synonyms": [],
+              "annotations": [],
+              "resourceLinks": [
+                {
+                  "type": "FabricItem",
+                  "item": {
+                    "type": "Direct",
+                    "workspaceId": "10000000-0000-0040-8000-000000000000",
+                    "itemId": "10000003-0000-0040-8000-000000000000"
+                  },
+                  "description": "Source semantic model",
+                  "annotations": [],
+                  "synonyms": []
+                }
+              ]
+            }
+          ],
+          "namespaces": [
+            {
+              "lineageTag": "default",
+              "name": "Sanitized",
+              "annotations": []
+            }
+          ],
+          "rules": [],
+          "metrics": [],
+          "reusableProperties": [],
+          "annotations": []
+        }
+      }
+    },
+    {
+      "RequestUri": "https://Sanitized.fabric.microsoft.com/v1/workspaces/10000000-0000-0040-8000-000000000000/ontologies/00000001-0000-0040-8000-000000000000/__private/definition?expand=true",
+      "RequestMethod": "GET",
+      "RequestHeaders": {
+        "Authorization": "Sanitized",
+        "User-Agent": "azsdk-net-Microsoft.Fabric.Ontology.Sdk/1.0.0-beta.5 (.NET 8.0.31; Microsoft Windows 10.0.26200)",
+        "x-ms-client-request-id": "00000000-0000-0000-0000-000000000000",
+        "x-ms-return-client-request-id": "true"
+      },
+      "RequestBody": null,
+      "StatusCode": 200,
+      "ResponseHeaders": {
+        "Access-Control-Expose-Headers": "RequestId,Date",
+        "Content-Type": "application/json; charset=utf-8",
+        "Date": "Mon, 01 Jan 2001 00:00:00 GMT",
+        "RequestId": "00000000-0000-0000-0000-000000000000",
+        "Strict-Transport-Security": "max-age=31536000; includeSubDomains",
+        "Transfer-Encoding": "chunked",
+        "X-Content-Type-Options": "nosniff",
+        "X-Frame-Options": "deny"
+      },
+      "ResponseBody": {
+        "description": "Semantic model binding E2E",
+        "compatibilityLevel": 1000000,
+        "model": {
+          "expressions": [
+            {
+              "lineageTag": "9859c91b-8728-457d-9c4f-63825769e3f9",
+              "name": "Sanitized",
+              "kind": "m",
+              "expression": "let Source = AnalysisServices.Database(\"powerbi://api.powerbi.com/v1.0/myorg/E2EWorkspace\", \"E2ESemanticModel\"), Cubes = Table.Combine(Source[Data]), Cube = Cubes{[Id=\"Model\", Kind=\"Cube\"]}[Data] in Cube",
+              "annotations": []
+            }
+          ],
+          "tables": [
+            {
+              "lineageTag": "e11bc1e7-aa39-4d06-9120-db197ad1e8b8",
+              "name": "Sanitized",
+              "columns": [
+                {
+                  "name": "Sanitized",
+                  "lineageTag": "e3592744-f16b-402f-8d5e-c04e6790260e",
+                  "dataType": "int64",
+                  "sourceColumn": "Company_ID",
+                  "isKey": true,
+                  "annotations": []
+                },
+                {
+                  "name": "Sanitized",
+                  "lineageTag": "e4ad0df6-5b5c-4971-99cb-f2d5334cf5a6",
+                  "dataType": "int64",
+                  "sourceColumn": "Company",
+                  "annotations": []
+                }
+              ],
+              "partitions": [
+                {
+                  "name": "Sanitized",
+                  "mode": "directQuery",
+                  "source": {
+                    "type": "entity",
+                    "expressionSource": "SemanticModelSource",
+                    "entityName": "Company"
+                  },
+                  "annotations": []
+                }
+              ],
+              "measures": [],
+              "annotations": []
+            }
+          ],
+          "relationships": [],
+          "entityRelationships": [],
+          "entities": [
+            {
+              "lineageTag": "entity-company",
+              "name": "Sanitized",
+              "backingTable": "Company",
+              "overriddenMetadataFields": [],
+              "keyProperties": [
+                "Company_ID"
+              ],
+              "additionalBackingTables": [],
+              "properties": [
+                {
+                  "name": "Sanitized",
+                  "lineageTag": "property-company",
+                  "dataType": "int64",
+                  "backingConfiguration": {
+                    "type": "default",
+                    "valueColumn": {
+                      "table": "Company",
+                      "column": "Company"
+                    }
+                  },
+                  "overriddenMetadataFields": [],
+                  "synonyms": [],
+                  "annotations": []
+                },
+                {
+                  "name": "Sanitized",
+                  "lineageTag": "property-company_id",
+                  "dataType": "int64",
+                  "backingConfiguration": {
+                    "type": "default",
+                    "valueColumn": {
+                      "table": "Company",
+                      "column": "Company_ID"
+                    }
+                  },
+                  "overriddenMetadataFields": [],
+                  "synonyms": [],
+                  "annotations": []
+                }
+              ],
+              "synonyms": [],
+              "annotations": [],
+              "resourceLinks": [
+                {
+                  "type": "FabricItem",
+                  "item": {
+                    "type": "Direct",
+                    "workspaceId": "10000000-0000-0040-8000-000000000000",
+                    "itemId": "10000003-0000-0040-8000-000000000000"
+                  },
+                  "description": "Source semantic model",
+                  "annotations": [],
+                  "synonyms": []
+                }
+              ]
+            }
+          ],
+          "namespaces": [
+            {
+              "lineageTag": "default",
+              "name": "Sanitized",
+              "annotations": []
+            }
+          ],
+          "rules": [],
+          "metrics": [],
+          "reusableProperties": [],
+          "annotations": []
+        }
+      }
+    },
+    {
+      "RequestUri": "https://Sanitized.fabric.microsoft.com/v1/workspaces/10000000-0000-0040-8000-000000000000/ontologies/00000001-0000-0040-8000-000000000000",
+      "RequestMethod": "DELETE",
+      "RequestHeaders": {
+        "Accept": "application/json",
+        "Authorization": "Sanitized",
+        "User-Agent": "azsdk-net-Microsoft.Fabric.Api/2.4.0 (.NET 8.0.31; Microsoft Windows 10.0.26200)",
+        "x-ms-client-request-id": "00000000-0000-0000-0000-000000000000",
+        "x-ms-return-client-request-id": "true"
+      },
+      "RequestBody": null,
+      "StatusCode": 200,
+      "ResponseHeaders": {
+        "Access-Control-Expose-Headers": "RequestId,Date",
+        "Cache-Control": "no-store, must-revalidate, no-cache",
+        "Content-Type": "application/octet-stream",
+        "Date": "Mon, 01 Jan 2001 00:00:00 GMT",
+        "Pragma": "no-cache",
+        "RequestId": "00000000-0000-0000-0000-000000000000",
+        "Strict-Transport-Security": "max-age=31536000; includeSubDomains",
+        "Transfer-Encoding": "chunked",
+        "X-Content-Type-Options": "nosniff",
+        "X-Frame-Options": "deny"
+      },
+      "ResponseBody": null
+    }
+  ],
+  "Variables": {
+    "id:semantic_binding_sdk": "semantic_binding_sdk_3440369874",
+    "KqlDatabaseId": "10000002-0000-0040-8000-000000000000",
+    "LakehouseId": "10000001-0000-0040-8000-000000000000",
+    "SemanticModelId": "10000003-0000-0040-8000-000000000000",
+    "SemanticModelName": "E2ESemanticModel",
+    "SemanticModelServer": "powerbi://api.powerbi.com",
+    "SemanticModelTableName": "Company",
+    "SemanticModelWorkspaceId": "10000000-0000-0040-8000-000000000000",
+    "SemanticModelWorkspaceName": "E2EWorkspace",
+    "WorkspaceId": "10000000-0000-0040-8000-000000000000"
+  }
+}
