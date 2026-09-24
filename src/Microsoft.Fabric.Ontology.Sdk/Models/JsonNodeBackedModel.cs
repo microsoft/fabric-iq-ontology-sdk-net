@@ -627,8 +627,6 @@ internal static class JsonPropertyNames
     internal const string Annotations = "annotations";
     internal const string BackingColumn = "backingColumn";
     internal const string BackingConfiguration = "backingConfiguration";
-    internal const string BackingSource = "backingSource";
-    internal const string BackingType = "backingType";
     internal const string BackingTable = "backingTable";
     internal const string BackingMeasure = "backingMeasure";
     internal const string BaseEntityType = "baseEntityType";

@@ -361,8 +361,7 @@ public partial class OntologyEntityRelationshipBackingConfiguration
         CreateObjectList(JsonPropertyNames.Annotations, node => new OntologyAnnotation(node));
 
     internal static OntologyEntityRelationshipBackingConfiguration Create(JsonObject node) =>
-        Discriminator.Read(node, JsonPropertyNames.Type,
-            Discriminator.Read(node, JsonPropertyNames.BackingType, "relationship")) switch
+        Discriminator.Read(node, JsonPropertyNames.Type) switch
         {
             "relationship" => new OntologyRelationshipBackingConfiguration(node),
             "table" => new OntologyTableBackingConfiguration(node),

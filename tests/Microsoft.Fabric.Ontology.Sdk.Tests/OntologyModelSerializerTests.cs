@@ -264,8 +264,8 @@ public class OntologyModelSerializerTests
             ToEntityQualifiedName = new OntologyQualifiedName("default", "Customer"),
             BackingConfiguration = new OntologyEntityRelationshipBackingConfiguration
             {
-                BackingType = "relationship",
-                BackingSource = "OrderCustomer"
+                Type = "relationship",
+                Relationship = "OrderCustomer"
             }
         };
         var model = new OntologyModel();
@@ -309,7 +309,7 @@ public class OntologyModelSerializerTests
     }
 
     [Test]
-    public void Legacy_Backing_Fields_RoundTrip_Untouched_As_Unknown_Content()
+    public void Unknown_Backing_Fields_RoundTrip_Untouched_Without_Typed_Interpretation()
     {
         const string legacy = """
             {
@@ -331,7 +331,8 @@ public class OntologyModelSerializerTests
                     "name": "LegacyRelationship",
                     "backingConfiguration": {
                       "backingType": "relationship",
-                      "backingSource": "R"
+                      "backingSource": "R",
+                      "futureBacking": { "keep": true }
                     }
                   }
                 ]
@@ -340,8 +341,27 @@ public class OntologyModelSerializerTests
             """;
 
         OntologyModel model = OntologyModelSerializer.Deserialize(legacy);
+        OntologyEntityRelationshipBackingConfiguration backing =
+            model.EntityRelationships[0].BackingConfiguration!;
 
-        AssertJsonEquivalent(legacy, OntologyModelSerializer.Serialize(model));
+        Assert.Multiple(() =>
+        {
+            Assert.That(backing, Is.TypeOf<OntologyUnknownEntityRelationshipBackingConfiguration>());
+            Assert.That(backing.Type, Is.Null);
+            Assert.That(backing.Relationship, Is.Null);
+            AssertJsonEquivalent(legacy, OntologyModelSerializer.Serialize(model));
+        });
+
+        backing.Type = "table";
+        backing.Relationship = "CanonicalRelationship";
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(backing.Node["type"]!.GetValue<string>(), Is.EqualTo("table"));
+            Assert.That(backing.Node["relationship"]!.GetValue<string>(), Is.EqualTo("CanonicalRelationship"));
+            Assert.That(backing.Node["backingType"]!.GetValue<string>(), Is.EqualTo("relationship"));
+            Assert.That(backing.Node["backingSource"]!.GetValue<string>(), Is.EqualTo("R"));
+        });
     }
 
     [Test]

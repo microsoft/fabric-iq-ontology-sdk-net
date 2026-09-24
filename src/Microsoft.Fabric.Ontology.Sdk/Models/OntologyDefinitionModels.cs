@@ -1044,12 +1044,8 @@ public partial class OntologyEntityRelationshipBackingConfiguration : JsonNodeBa
     /// </summary>
     public virtual string? Type
     {
-        get => GetString(JsonPropertyNames.Type) ?? GetString(JsonPropertyNames.BackingType);
-        set
-        {
-            SetString(JsonPropertyNames.Type, value);
-            Node.Remove(JsonPropertyNames.BackingType);
-        }
+        get => GetString(JsonPropertyNames.Type);
+        set => SetString(JsonPropertyNames.Type, value);
     }
 
     /// <summary>
@@ -1057,30 +1053,8 @@ public partial class OntologyEntityRelationshipBackingConfiguration : JsonNodeBa
     /// </summary>
     public virtual string? Relationship
     {
-        get => GetString(JsonPropertyNames.Relationship) ?? GetString(JsonPropertyNames.BackingSource);
-        set
-        {
-            SetString(JsonPropertyNames.Relationship, value);
-            Node.Remove(JsonPropertyNames.BackingSource);
-        }
-    }
-
-    /// <summary>
-    /// Gets or sets the service-defined backing type.
-    /// </summary>
-    public virtual string? BackingType
-    {
-        get => Type;
-        set => Type = value;
-    }
-
-    /// <summary>
-    /// Gets or sets the backing source name.
-    /// </summary>
-    public virtual string? BackingSource
-    {
-        get => Relationship;
-        set => Relationship = value;
+        get => GetString(JsonPropertyNames.Relationship);
+        set => SetString(JsonPropertyNames.Relationship, value);
     }
 
     /// <summary>
