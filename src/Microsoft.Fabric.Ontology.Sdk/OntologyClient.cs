@@ -320,7 +320,8 @@ public class OntologyClient
             _getPipeline,
             definitionUri,
             expandedDefinitionUri,
-            response);
+            response,
+            response.Status is 200 or 201 || waitUntil == WaitUntil.Completed);
         if (response.Status is 200 or 201)
         {
             operation.UpdateStatus(cancellationToken);
@@ -386,7 +387,8 @@ public class OntologyClient
             _getPipeline,
             definitionUri,
             expandedDefinitionUri,
-            response);
+            response,
+            response.Status is 200 or 201 || waitUntil == WaitUntil.Completed);
         if (response.Status is 200 or 201)
         {
             await operation.UpdateStatusAsync(cancellationToken).ConfigureAwait(false);

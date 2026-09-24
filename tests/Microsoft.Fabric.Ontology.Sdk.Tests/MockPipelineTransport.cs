@@ -119,6 +119,8 @@ internal sealed class MockPipelineResponse : Response
 
     public override string ClientRequestId { get; set; } = string.Empty;
 
+    internal bool IsDisposed { get; private set; }
+
     internal MockPipelineResponse WithHeader(string name, string value)
     {
         _headers[name] = value;
@@ -127,6 +129,7 @@ internal sealed class MockPipelineResponse : Response
 
     public override void Dispose()
     {
+        IsDisposed = true;
         ContentStream?.Dispose();
     }
 
