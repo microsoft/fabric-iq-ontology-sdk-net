@@ -138,7 +138,7 @@ internal sealed class OntologyModelOperation : Operation<OntologyModel>
 
         if (string.Equals(status, "Succeeded", StringComparison.OrdinalIgnoreCase))
         {
-            using Request resultRequest = CreateGetRequest(GetResultUri(response));
+            using Request resultRequest = CreateGetRequest(GetResultUri());
             Response resultResponse = _pipeline.SendRequest(resultRequest, cancellationToken);
             ReplaceResponse(resultResponse);
             OntologyClient.ThrowIfError(resultResponse);
@@ -185,7 +185,7 @@ internal sealed class OntologyModelOperation : Operation<OntologyModel>
 
         if (string.Equals(status, "Succeeded", StringComparison.OrdinalIgnoreCase))
         {
-            using Request resultRequest = CreateGetRequest(GetResultUri(response));
+            using Request resultRequest = CreateGetRequest(GetResultUri());
             Response resultResponse =
                 await _pipeline.SendRequestAsync(resultRequest, cancellationToken).ConfigureAwait(false);
             ReplaceResponse(resultResponse);
@@ -280,16 +280,8 @@ internal sealed class OntologyModelOperation : Operation<OntologyModel>
         return request;
     }
 
-    private Uri GetResultUri(Response statusResponse)
+    private Uri GetResultUri()
     {
-        if (statusResponse.Headers.TryGetValue("Location", out string? location)
-            && Uri.TryCreate(location, UriKind.RelativeOrAbsolute, out Uri? parsedLocation))
-        {
-            return parsedLocation.IsAbsoluteUri
-                ? parsedLocation
-                : new Uri(_pollUri!, parsedLocation);
-        }
-
         Uri pollUri = _pollUri!;
         var builder = new UriBuilder(pollUri)
         {

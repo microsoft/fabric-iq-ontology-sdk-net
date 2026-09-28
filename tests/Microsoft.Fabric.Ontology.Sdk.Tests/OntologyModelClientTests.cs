@@ -691,14 +691,13 @@ public class OntologyModelClientTests
     }
 
     [Test]
-    public void Accepted_Update_Uses_Result_Location_When_Service_Provides_It()
+    public void Accepted_Update_Derives_Result_From_Repeated_Poll_Location()
     {
         const string operationUrl = "https://example.test/v1/operations/op-1";
-        const string resultUrl = "https://example.test/v1/operationResults/op-1?sig=opaque";
         var transport = new MockPipelineTransport(
             Accepted(operationUrl),
             new MockPipelineResponse(200, """{"status":"Succeeded"}""")
-                .WithHeader("Location", resultUrl),
+                .WithHeader("Location", operationUrl),
             new MockPipelineResponse(200, """{"model":{}}"""));
         OntologyClient client = CreateClient(transport);
         OntologyModel model = OntologyModelSerializer.Deserialize("""{"model":{}}""");
@@ -710,7 +709,7 @@ public class OntologyModelClientTests
             model);
 
         Assert.That(operation.HasCompleted, Is.True);
-        Assert.That(transport.Requests.Last().Uri.AbsoluteUri, Is.EqualTo(resultUrl));
+        Assert.That(transport.Requests.Last().Uri.AbsoluteUri, Is.EqualTo(operationUrl + "/result"));
     }
 
     [Test]
