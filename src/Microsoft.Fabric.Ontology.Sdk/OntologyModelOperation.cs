@@ -14,7 +14,6 @@ namespace Microsoft.Fabric.Ontology.Sdk;
 internal sealed class OntologyModelOperation : Operation<OntologyModel>
 {
     private readonly HttpPipeline _pipeline;
-    private readonly Uri _expandedDefinitionUri;
     private Uri? _pollUri;
     private Response _response;
     private OntologyModel? _value;
@@ -25,18 +24,17 @@ internal sealed class OntologyModelOperation : Operation<OntologyModel>
     internal OntologyModelOperation(
         HttpPipeline pipeline,
         Uri requestUri,
-        Uri expandedDefinitionUri,
         Response initialResponse,
         bool ownsIntermediateResponses)
     {
         _pipeline = pipeline;
-        _expandedDefinitionUri = expandedDefinitionUri;
         _response = initialResponse;
         _ownsIntermediateResponses = ownsIntermediateResponses;
 
-        if (initialResponse.Status is 200 or 201)
+        if (initialResponse.Status == 200)
         {
             Id = string.Empty;
+            Complete(initialResponse);
             return;
         }
 
@@ -96,12 +94,6 @@ internal sealed class OntologyModelOperation : Operation<OntologyModel>
             return _response;
         }
 
-        if (_pollUri is null)
-        {
-            CompleteFromExpandedRead(cancellationToken);
-            return _response;
-        }
-
         using Request request = CreateGetRequest(_pollUri);
         Response response = _pipeline.SendRequest(request, cancellationToken);
         ProcessPollResponse(response, cancellationToken);
@@ -112,12 +104,6 @@ internal sealed class OntologyModelOperation : Operation<OntologyModel>
     {
         if (HasCompleted)
         {
-            return _response;
-        }
-
-        if (_pollUri is null)
-        {
-            await CompleteFromExpandedReadAsync(cancellationToken).ConfigureAwait(false);
             return _response;
         }
 
@@ -154,9 +140,9 @@ internal sealed class OntologyModelOperation : Operation<OntologyModel>
         {
             using Request resultRequest = CreateGetRequest(GetResultUri(response));
             Response resultResponse = _pipeline.SendRequest(resultRequest, cancellationToken);
-            ValidateTransientResult(resultResponse);
-            _pollUri = null;
-            CompleteFromExpandedRead(cancellationToken);
+            ReplaceResponse(resultResponse);
+            OntologyClient.ThrowIfError(resultResponse);
+            Complete(resultResponse);
             return;
         }
 
@@ -202,9 +188,9 @@ internal sealed class OntologyModelOperation : Operation<OntologyModel>
             using Request resultRequest = CreateGetRequest(GetResultUri(response));
             Response resultResponse =
                 await _pipeline.SendRequestAsync(resultRequest, cancellationToken).ConfigureAwait(false);
-            ValidateTransientResult(resultResponse);
-            _pollUri = null;
-            await CompleteFromExpandedReadAsync(cancellationToken).ConfigureAwait(false);
+            ReplaceResponse(resultResponse);
+            OntologyClient.ThrowIfError(resultResponse);
+            Complete(resultResponse);
             return;
         }
 
@@ -220,57 +206,22 @@ internal sealed class OntologyModelOperation : Operation<OntologyModel>
             "The operation status response contained an unknown status.");
     }
 
-    private void CompleteFromExpandedRead(CancellationToken cancellationToken)
-    {
-        bool responseReplaced = false;
-        try
-        {
-            using Request request = CreateGetRequest(_expandedDefinitionUri);
-            Response response = _pipeline.SendRequest(request, cancellationToken);
-            ReplaceResponse(response);
-            responseReplaced = true;
-            OntologyClient.ThrowIfError(response);
-            Complete(response);
-        }
-        catch (RequestFailedException) when (responseReplaced)
-        {
-            throw;
-        }
-        catch
-        {
-            DisposeOwnedResponse();
-            throw;
-        }
-    }
-
-    private async ValueTask CompleteFromExpandedReadAsync(CancellationToken cancellationToken)
-    {
-        bool responseReplaced = false;
-        try
-        {
-            using Request request = CreateGetRequest(_expandedDefinitionUri);
-            Response response = await _pipeline.SendRequestAsync(request, cancellationToken).ConfigureAwait(false);
-            ReplaceResponse(response);
-            responseReplaced = true;
-            OntologyClient.ThrowIfError(response);
-            Complete(response);
-        }
-        catch (RequestFailedException) when (responseReplaced)
-        {
-            throw;
-        }
-        catch
-        {
-            DisposeOwnedResponse();
-            throw;
-        }
-    }
-
     private void Complete(Response response)
     {
-        ReplaceResponse(response);
-        _value = ValidateModelResponse(response);
-        _hasCompleted = true;
+        try
+        {
+            _value = ValidateModelResponse(response);
+            _hasCompleted = true;
+            _pollUri = null;
+        }
+        catch
+        {
+            if (_ownsIntermediateResponses)
+            {
+                response.Dispose();
+            }
+            throw;
+        }
     }
 
     private void ReplaceResponse(Response response)
@@ -309,7 +260,7 @@ internal sealed class OntologyModelOperation : Operation<OntologyModel>
         _failure = OntologyClient.CreateRequestFailedException(
             response,
             code,
-            message ?? "The ontology definition operation " + status + ".",
+            message ?? "The ontology model operation " + status + ".",
             requestId);
         return _failure;
     }
@@ -322,28 +273,6 @@ internal sealed class OntologyModelOperation : Operation<OntologyModel>
         }
 
         return OntologyModelSerializer.Deserialize(response.ContentStream);
-    }
-
-    private void ValidateTransientResult(Response response)
-    {
-        try
-        {
-            OntologyClient.ThrowIfError(response);
-            ValidateModelResponse(response);
-        }
-        catch (RequestFailedException)
-        {
-            DisposeOwnedResponse();
-            throw;
-        }
-        catch
-        {
-            response.Dispose();
-            DisposeOwnedResponse();
-            throw;
-        }
-
-        response.Dispose();
     }
 
     private Request CreateGetRequest(Uri? uri)

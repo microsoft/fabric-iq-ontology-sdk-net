@@ -202,7 +202,7 @@ public class OntologyPublicContractTests
     }
 
     [Test]
-    public void Duplicate_Entity_Names_Remain_Lossless_When_Preparing_An_Update()
+    public void Duplicate_Entity_Names_Remain_Lossless_When_Serialized()
     {
         var model = new OntologyModel();
         model.Entities.Add(new OntologyEntity { Name = "Order" });
@@ -210,7 +210,6 @@ public class OntologyPublicContractTests
         model.Entities.Add(new OntologyEntity { Name = "Order" });
         Assert.That(model.Entities, Has.Count.EqualTo(2));
         string json = OntologyModelSerializer.Serialize(model);
-        Assert.That(OntologyModelSerializer.Serialize(OntologyUpdateRequest.Prepare(model)), Is.EqualTo(json));
         Assert.That(OntologyModelSerializer.Serialize(model), Is.EqualTo(json));
     }
 
@@ -232,7 +231,7 @@ public class OntologyPublicContractTests
     }
 
     [Test]
-    public void Update_Preparation_Preserves_PostAttach_Duplicate_And_Missing_Entity_Names()
+    public void Serialization_Preserves_PostAttach_Duplicate_And_Missing_Entity_Names()
     {
         var duplicateModel = new OntologyModel();
         duplicateModel.Entities.Add(new OntologyEntity { Name = "Order" });
@@ -250,28 +249,9 @@ public class OntologyPublicContractTests
 
         Assert.Multiple(() =>
         {
-            Assert.That(
-                OntologyModelSerializer.Serialize(OntologyUpdateRequest.Prepare(duplicateModel)),
-                Is.EqualTo(duplicateJson));
-            Assert.That(
-                OntologyModelSerializer.Serialize(OntologyUpdateRequest.Prepare(missingNameModel)),
-                Is.EqualTo(missingJson));
             Assert.That(OntologyModelSerializer.Serialize(duplicateModel), Is.EqualTo(duplicateJson));
             Assert.That(OntologyModelSerializer.Serialize(missingNameModel), Is.EqualTo(missingJson));
         });
-    }
-
-    [Test]
-    public void Update_Preparation_Rejects_Downgraded_Compatibility_With_Ontology_Content()
-    {
-        var model = new OntologyModel();
-        model.Entities.Add(new OntologyEntity { Name = "Order" });
-        model.CompatibilityLevel = 1700;
-
-        NotSupportedException? error = Assert.Throws<NotSupportedException>(() =>
-            OntologyUpdateRequest.Prepare(model));
-
-        Assert.That(error!.Message, Does.Contain("1000000"));
     }
 
     [Test]
@@ -302,16 +282,14 @@ public class OntologyPublicContractTests
     }
 
     [Test]
-    public void Malformed_Entity_Names_Remain_Visible_Through_Update_Preparation()
+    public void Malformed_Entity_Names_Remain_Visible_Through_Serialization()
     {
         var model = new OntologyModel();
 
         model.Entities.Add(new OntologyEntity { Name = "bad%name" });
         Assert.That(model.Entities[0].Name, Is.EqualTo("bad%name"));
         Assert.That(model.Entities[0].QualifiedName, Is.Null);
-        Assert.That(
-            OntologyModelSerializer.Serialize(OntologyUpdateRequest.Prepare(model)),
-            Is.EqualTo(OntologyModelSerializer.Serialize(model)));
+        Assert.DoesNotThrow(() => OntologyModelSerializer.Serialize(model));
     }
 
     [Test]

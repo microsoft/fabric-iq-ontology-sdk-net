@@ -121,7 +121,7 @@ public class OntologyModelClientTests
 
     [TestCase(false)]
     [TestCase(true)]
-    public async Task Update_Prepares_A_Clone_And_Removes_Get_Shaped_Derived_Name_Fields(bool async)
+    public async Task Update_Sends_Expanded_And_Unknown_Fields_For_Server_Minimization(bool async)
     {
         const string responseJson = """
             {"compatibilityLevel":1000000,"model":{
@@ -135,7 +135,6 @@ public class OntologyModelClientTests
             """;
         var transport = new MockPipelineTransport(
             new MockPipelineResponse(200, responseJson),
-            new MockPipelineResponse(200, """{"model":{}}"""),
             new MockPipelineResponse(200, """{"model":{}}"""));
         OntologyClient client = CreateClient(transport);
         OntologyModel model = async
@@ -152,27 +151,14 @@ public class OntologyModelClientTests
             client.UpdateOntologyModel(WaitUntil.Completed, s_workspaceId, s_ontologyId, model);
         }
 
-        JsonObject expected = (JsonObject)JsonNode.Parse(callerJson)!;
-        foreach (string collection in new[] { "entities", "entityRelationships", "rules" })
-        {
-            foreach (JsonObject item in ((JsonArray)expected["model"]![collection]!).OfType<JsonObject>())
-            {
-                foreach (string key in item.Select(pair => pair.Key)
-                    .Where(key => key.Equals("namespace", StringComparison.OrdinalIgnoreCase)
-                        || key.Equals("displayName", StringComparison.OrdinalIgnoreCase)).ToArray())
-                {
-                    item.Remove(key);
-                }
-            }
-        }
-        JsonObject knownMetric = (JsonObject)expected["model"]!["metrics"]![0]!;
-        knownMetric.Remove("namespace");
-        knownMetric.Remove("displayName");
-        Assert.That(transport.Requests[1].Content, Is.EqualTo(expected.ToJsonString()));
+        Assert.That(transport.Requests[1].Content, Is.EqualTo(JsonNode.Parse(callerJson)!.ToJsonString()));
         Assert.That(OntologyModelSerializer.Serialize(model), Is.EqualTo(callerJson));
         Assert.Multiple(() =>
         {
             Assert.That(model.Metrics[0].ToJsonObject().ContainsKey("namespace"), Is.True);
+            Assert.That(
+                transport.Requests[1].Content,
+                Does.Contain(""""type":"explicit","name":"ops#M","namespace":"ops","displayName":"M""""));
             Assert.That(
                 transport.Requests[1].Content,
                 Does.Contain(
@@ -234,18 +220,17 @@ public class OntologyModelClientTests
         Assert.That(OntologyModelSerializer.Serialize(model), Is.EqualTo(json));
     }
 
-    [TestCase("""{"compatibilityLevel":1700,"model":{"entities":[{"name":"E"}]}}""", typeof(NotSupportedException))]
-    [TestCase("""{"model":{"entities":[{"name":"E"}]}}""", typeof(NotSupportedException))]
-    [TestCase("""{"compatibilityLevel":null,"model":{}}""", typeof(InvalidOperationException))]
-    [TestCase("""{"compatibilityLevel":"future","model":{}}""", typeof(InvalidOperationException))]
-    public void Update_Rejects_Incompatible_State_Before_Transport_And_Leaves_Input_Alone(string json, Type exceptionType)
+    [TestCase("""{"compatibilityLevel":1700,"model":{"entities":[{"name":"E"}]}}""")]
+    [TestCase("""{"model":{"entities":[{"name":"E"}]}}""")]
+    [TestCase("""{"compatibilityLevel":null,"model":{}}""")]
+    [TestCase("""{"compatibilityLevel":"future","model":{}}""")]
+    public void Update_Defers_Compatibility_Validation_To_The_Service(string json)
     {
         OntologyModel model = OntologyModelSerializer.Deserialize(json);
-        var transport = new MockPipelineTransport();
+        var transport = SuccessfulImmediateUpdate();
         OntologyClient client = CreateClient(transport);
-        Assert.Throws(exceptionType, () =>
-            client.UpdateOntologyModel(WaitUntil.Completed, s_workspaceId, s_ontologyId, model));
-        Assert.That(transport.Requests, Is.Empty);
+        client.UpdateOntologyModel(WaitUntil.Completed, s_workspaceId, s_ontologyId, model);
+        Assert.That(transport.Requests.Single().Content, Is.EqualTo(JsonNode.Parse(json)!.ToJsonString()));
         Assert.That(OntologyModelSerializer.Serialize(model), Is.EqualTo(json));
     }
 
@@ -266,7 +251,7 @@ public class OntologyModelClientTests
     }
 
     [Test]
-    public void Get_Requests_An_Expanded_Definition()
+    public void Get_Requests_An_Expanded_Model()
     {
         var transport = new MockPipelineTransport(new MockPipelineResponse(200, """{"model":{}}"""));
         OntologyClient client = CreateClient(transport);
@@ -276,12 +261,12 @@ public class OntologyModelClientTests
         Assert.That(response.Value, Is.Not.Null);
         Uri requestUri = transport.Requests.Single().Uri;
         string expectedPath =
-            $"/v1/workspaces/{s_workspaceId}/ontologies/{s_ontologyId}/{OntologyClient.DefinitionRouteSegment}";
+            $"/v1/workspaces/{s_workspaceId}/ontologies/{s_ontologyId}/{OntologyClient.ModelRouteSegment}";
         Assert.Multiple(() =>
         {
             Assert.That(requestUri.Host, Is.EqualTo("example.test"));
             Assert.That(requestUri.AbsolutePath, Is.EqualTo(expectedPath));
-            Assert.That(requestUri.Query, Is.EqualTo("?expand=true"));
+            Assert.That(requestUri.Query, Is.EqualTo("?form=Expanded"));
         });
     }
 
@@ -334,14 +319,50 @@ public class OntologyModelClientTests
     }
 
     [Test]
-    public async Task Async_Get_Uses_Exactly_Expand_True()
+    public async Task Async_Get_Uses_Expanded_Form()
     {
         var transport = new MockPipelineTransport(new MockPipelineResponse(200, """{"model":{}}"""));
         OntologyClient client = CreateClient(transport);
 
         _ = await client.GetOntologyModelAsync(s_workspaceId, s_ontologyId);
 
-        Assert.That(transport.Requests.Single().Uri.Query, Is.EqualTo("?expand=true"));
+        Assert.That(transport.Requests.Single().Uri.Query, Is.EqualTo("?form=Expanded"));
+    }
+
+    [TestCase(false, "Canonical")]
+    [TestCase(true, "FutureForm")]
+    public async Task Get_Uses_The_Requested_Extensible_Form(bool async, string form)
+    {
+        var transport = new MockPipelineTransport(new MockPipelineResponse(200, """{"model":{}}"""));
+        OntologyClient client = CreateClient(transport);
+
+        if (async)
+        {
+            _ = await client.GetOntologyModelAsync(
+                s_workspaceId,
+                s_ontologyId,
+                new OntologyModelForm(form));
+        }
+        else
+        {
+            _ = client.GetOntologyModel(
+                s_workspaceId,
+                s_ontologyId,
+                new OntologyModelForm(form));
+        }
+
+        Assert.That(transport.Requests.Single().Uri.Query, Is.EqualTo("?form=" + form));
+    }
+
+    [Test]
+    public void Get_Rejects_An_Uninitialized_Form_Before_Transport()
+    {
+        var transport = new MockPipelineTransport();
+        OntologyClient client = CreateClient(transport);
+
+        Assert.Throws<ArgumentException>(() =>
+            client.GetOntologyModel(s_workspaceId, s_ontologyId, default(OntologyModelForm)));
+        Assert.That(transport.Requests, Is.Empty);
     }
 
     [Test]
@@ -460,19 +481,17 @@ public class OntologyModelClientTests
     }
 
     [Test]
-    public void Expanded_Readback_Refreshes_Model_Before_Second_Update()
+    public void Canonical_Response_Refreshes_Model_Before_Second_Update()
     {
-        const string firstExpanded = """
+        const string firstCanonical = """
             {"id":"33333333-3333-3333-3333-333333333333","model":{"tables":[{"name":"Sensors","lineageTag":"server-lineage","futureTable":true}]}}
             """;
-        const string secondExpanded = """
+        const string secondCanonical = """
             {"id":"33333333-3333-3333-3333-333333333333","model":{"tables":[{"name":"Readings","lineageTag":"server-lineage","futureTable":true}]}}
             """;
         var transport = new MockPipelineTransport(
-            new MockPipelineResponse(200, """{"model":{}}"""),
-            new MockPipelineResponse(200, firstExpanded),
-            new MockPipelineResponse(200, """{"model":{}}"""),
-            new MockPipelineResponse(200, secondExpanded));
+            new MockPipelineResponse(200, firstCanonical),
+            new MockPipelineResponse(200, secondCanonical));
         OntologyClient client = CreateClient(transport);
         OntologyModel model = OntologyModelSerializer.Deserialize(
             """{"model":{"tables":[{"name":"Sensors"}]}}""");
@@ -490,7 +509,7 @@ public class OntologyModelClientTests
             s_ontologyId,
             committed);
 
-        string secondBody = transport.Requests[2].Content!;
+        string secondBody = transport.Requests[1].Content!;
         Assert.Multiple(() =>
         {
             Assert.That(first.Value, Is.Not.SameAs(model));
@@ -507,13 +526,12 @@ public class OntologyModelClientTests
 
     [TestCase(false)]
     [TestCase(true)]
-    public async Task Created_Definition_Response_Completes_Without_Polling(bool async)
+    public async Task Immediate_Model_Response_Completes_Without_Polling(bool async)
     {
-        var initialResponse = new MockPipelineResponse(201);
-        var expandedResponse = new MockPipelineResponse(
+        var response = new MockPipelineResponse(
             200,
             """{"compatibilityLevel":1000000,"model":{"namespaces":[{"name":"default","lineageTag":"default"}]}}""");
-        var transport = new MockPipelineTransport(initialResponse, expandedResponse);
+        var transport = new MockPipelineTransport(response);
         OntologyClient client = CreateClient(transport);
         var input = new OntologyModel();
         Operation<OntologyModel> operation = async
@@ -525,44 +543,41 @@ public class OntologyModelClientTests
         Assert.That(operation.GetRawResponse().Status, Is.EqualTo(200));
         Assert.That(operation.Value, Is.Not.SameAs(input));
         Assert.That(operation.Value.Namespaces[0].LineageTag, Is.EqualTo("default"));
-        Assert.That(transport.Requests, Has.Count.EqualTo(2));
-        Assert.That(transport.Requests[0].Uri.Query, Is.Empty);
-        Assert.That(transport.Requests[1].Uri.Query, Is.EqualTo("?expand=true"));
-        Assert.That(initialResponse.IsDisposed, Is.True);
-        Assert.That(expandedResponse.IsDisposed, Is.False);
+        Assert.That(transport.Requests, Has.Count.EqualTo(1));
+        Assert.That(transport.Requests[0].Uri.AbsolutePath, Does.EndWith("/model"));
+        Assert.That(response.IsDisposed, Is.False);
     }
 
     [TestCase(false)]
     [TestCase(true)]
-    public void Immediate_Response_Is_Disposed_When_Expanded_Read_Has_No_Response(bool async)
+    public void Malformed_Immediate_Response_Is_Disposed(bool async)
     {
-        var initialResponse = new MockPipelineResponse(200);
-        var transport = new MockPipelineTransport(initialResponse);
+        var response = new MockPipelineResponse(200, "not json");
+        var transport = new MockPipelineTransport(response);
         OntologyClient client = CreateClient(transport);
 
         if (async)
         {
-            _ = Assert.ThrowsAsync<InvalidOperationException>(async () =>
+            _ = Assert.CatchAsync<JsonException>(async () =>
                 await client.UpdateOntologyModelAsync(
                     WaitUntil.Completed, s_workspaceId, s_ontologyId, new OntologyModel()));
         }
         else
         {
-            _ = Assert.Throws<InvalidOperationException>(() =>
+            _ = Assert.Catch<JsonException>(() =>
                 client.UpdateOntologyModel(
                     WaitUntil.Completed, s_workspaceId, s_ontologyId, new OntologyModel()));
         }
 
-        Assert.That(initialResponse.IsDisposed, Is.True);
+        Assert.That(response.IsDisposed, Is.True);
     }
 
     [TestCase(false)]
     [TestCase(true)]
-    public async Task Immediate_Update_Reads_Back_Expanded_Model_Even_When_Only_Started_Is_Requested(bool async)
+    public async Task Immediate_Update_Uses_Canonical_Response_Even_When_Only_Started_Is_Requested(bool async)
     {
         var transport = new MockPipelineTransport(
-            new MockPipelineResponse(200, """{"model":{"stored":true}}"""),
-            new MockPipelineResponse(200, """{"model":{"expanded":true}}"""));
+            new MockPipelineResponse(200, """{"model":{"canonical":true}}"""));
         OntologyClient client = CreateClient(transport);
 
         Operation<OntologyModel> operation = async
@@ -574,26 +589,23 @@ public class OntologyModelClientTests
         Assert.Multiple(() =>
         {
             Assert.That(operation.HasCompleted, Is.True);
-            Assert.That(OntologyModelSerializer.Serialize(operation.Value), Does.Contain("\"expanded\":true"));
-            Assert.That(transport.Requests, Has.Count.EqualTo(2));
-            Assert.That(transport.Requests[1].Uri.Query, Is.EqualTo("?expand=true"));
+            Assert.That(OntologyModelSerializer.Serialize(operation.Value), Does.Contain("\"canonical\":true"));
+            Assert.That(transport.Requests, Has.Count.EqualTo(1));
         });
     }
 
     [TestCase(false)]
     [TestCase(true)]
-    public async Task Started_Lro_Does_Not_Read_Result_Or_Expanded_Model_Until_Polled(bool async)
+    public async Task Started_Lro_Does_Not_Read_Result_Until_Polled(bool async)
     {
         const string operationUrl = "https://example.test/v1/operations/op-1";
         MockPipelineResponse initialResponse = Accepted(operationUrl);
         var pollResponse = new MockPipelineResponse(200, """{"status":"Succeeded"}""");
-        var resultResponse = new MockPipelineResponse(200, """{"model":{"stored":true}}""");
-        var expandedResponse = new MockPipelineResponse(200, """{"model":{"expanded":true}}""");
+        var resultResponse = new MockPipelineResponse(200, """{"model":{"canonical":true}}""");
         var transport = new MockPipelineTransport(
             initialResponse,
             pollResponse,
-            resultResponse,
-            expandedResponse);
+            resultResponse);
         OntologyClient client = CreateClient(transport);
 
         Operation<OntologyModel> operation = async
@@ -622,33 +634,11 @@ public class OntologyModelClientTests
         Assert.Multiple(() =>
         {
             Assert.That(operation.HasCompleted, Is.True);
-            Assert.That(OntologyModelSerializer.Serialize(operation.Value), Does.Contain("\"expanded\":true"));
-            Assert.That(transport.Requests, Has.Count.EqualTo(4));
+            Assert.That(OntologyModelSerializer.Serialize(operation.Value), Does.Contain("\"canonical\":true"));
+            Assert.That(transport.Requests, Has.Count.EqualTo(3));
             Assert.That(initialResponse.IsDisposed, Is.False);
             Assert.That(pollResponse.IsDisposed, Is.False);
-            Assert.That(resultResponse.IsDisposed, Is.True);
-            Assert.That(expandedResponse.IsDisposed, Is.False);
-        });
-    }
-
-    [Test]
-    public void Expanded_Readback_Uses_Get_Retries_Without_Replaying_Post()
-    {
-        var transport = new MockPipelineTransport(
-            new MockPipelineResponse(200, """{"model":{}}"""),
-            new MockPipelineResponse(500, """{"error":"transient"}"""),
-            new MockPipelineResponse(200, """{"model":{"expanded":true}}"""));
-        OntologyClient client = CreateClient(transport, maxRetries: 1);
-
-        Operation<OntologyModel> operation = client.UpdateOntologyModel(
-            WaitUntil.Completed, s_workspaceId, s_ontologyId, new OntologyModel());
-
-        Assert.Multiple(() =>
-        {
-            Assert.That(operation.HasCompleted, Is.True);
-            Assert.That(OntologyModelSerializer.Serialize(operation.Value), Does.Contain("\"expanded\":true"));
-            Assert.That(transport.Requests.Count(request => request.Method == RequestMethod.Post), Is.EqualTo(1));
-            Assert.That(transport.Requests.Count(request => request.Method == RequestMethod.Get), Is.EqualTo(2));
+            Assert.That(resultResponse.IsDisposed, Is.False);
         });
     }
 
@@ -665,15 +655,11 @@ public class OntologyModelClientTests
         var resultResponse = new MockPipelineResponse(
             200,
             """{"compatibilityLevel":1000000,"model":{"entities":[]}}""");
-        var expandedResponse = new MockPipelineResponse(
-            200,
-            """{"compatibilityLevel":1000000,"expanded":true,"model":{"entities":[]}}""");
         var transport = new MockPipelineTransport(
             initialResponse,
             runningResponse,
             succeededResponse,
-            resultResponse,
-            expandedResponse);
+            resultResponse);
         OntologyClient client = CreateClient(transport);
         OntologyModel model = OntologyModelSerializer.Deserialize(
             """{"compatibilityLevel":1000000,"model":{"entities":[]}}""");
@@ -688,19 +674,17 @@ public class OntologyModelClientTests
         {
             Assert.That(operation.HasCompleted, Is.True);
             Assert.That(operation.Value, Is.Not.SameAs(model));
-            Assert.That(OntologyModelSerializer.Serialize(operation.Value), Does.Contain("\"expanded\":true"));
+            Assert.That(OntologyModelSerializer.Serialize(operation.Value), Does.Contain("\"entities\":[]"));
             Assert.That(
                 transport.Requests.Skip(1).Take(2).Select(request => request.Uri.AbsoluteUri),
                 Is.All.EqualTo(operationUrl));
-            Assert.That(transport.Requests[^2].Uri.AbsoluteUri, Is.EqualTo(operationUrl + "/result"));
-            Assert.That(transport.Requests.Last().Uri.Query, Is.EqualTo("?expand=true"));
+            Assert.That(transport.Requests.Last().Uri.AbsoluteUri, Is.EqualTo(operationUrl + "/result"));
             Assert.That(transport.Requests.Select(request => request.Uri.AbsoluteUri),
                 Has.None.Contains("__internal"));
             Assert.That(initialResponse.IsDisposed, Is.True);
             Assert.That(runningResponse.IsDisposed, Is.True);
             Assert.That(succeededResponse.IsDisposed, Is.True);
-            Assert.That(resultResponse.IsDisposed, Is.True);
-            Assert.That(expandedResponse.IsDisposed, Is.False);
+            Assert.That(resultResponse.IsDisposed, Is.False);
         });
     }
 
@@ -713,7 +697,6 @@ public class OntologyModelClientTests
             Accepted(operationUrl),
             new MockPipelineResponse(200, """{"status":"Succeeded"}""")
                 .WithHeader("Location", resultUrl),
-            new MockPipelineResponse(200, """{"model":{}}"""),
             new MockPipelineResponse(200, """{"model":{}}"""));
         OntologyClient client = CreateClient(transport);
         OntologyModel model = OntologyModelSerializer.Deserialize("""{"model":{}}""");
@@ -725,22 +708,20 @@ public class OntologyModelClientTests
             model);
 
         Assert.That(operation.HasCompleted, Is.True);
-        Assert.That(transport.Requests[^2].Uri.AbsoluteUri, Is.EqualTo(resultUrl));
-        Assert.That(transport.Requests.Last().Uri.Query, Is.EqualTo("?expand=true"));
+        Assert.That(transport.Requests.Last().Uri.AbsoluteUri, Is.EqualTo(resultUrl));
     }
 
     [Test]
-    public void Accepted_Update_Resolves_Relative_Location_Against_Definition_Request()
+    public void Accepted_Update_Resolves_Relative_Location_Against_Model_Request()
     {
         const string relativeOperationUrl = "operations/op-1";
-        var definitionUrl = new Uri(
+        var modelUrl = new Uri(
             $"https://example.test/v1/workspaces/{s_workspaceId}/ontologies/{s_ontologyId}/" +
-            OntologyClient.DefinitionRouteSegment);
-        string expectedOperationUrl = new Uri(definitionUrl, relativeOperationUrl).AbsoluteUri;
+            OntologyClient.ModelRouteSegment);
+        string expectedOperationUrl = new Uri(modelUrl, relativeOperationUrl).AbsoluteUri;
         var transport = new MockPipelineTransport(
             Accepted(relativeOperationUrl),
             new MockPipelineResponse(200, """{"status":"Succeeded"}"""),
-            new MockPipelineResponse(200, """{"model":{}}"""),
             new MockPipelineResponse(200, """{"model":{}}"""));
         OntologyClient client = CreateClient(transport);
 
@@ -754,7 +735,6 @@ public class OntologyModelClientTests
         {
             Assert.That(transport.Requests[1].Uri.AbsoluteUri, Is.EqualTo(expectedOperationUrl));
             Assert.That(transport.Requests[2].Uri.AbsoluteUri, Is.EqualTo(expectedOperationUrl + "/result"));
-            Assert.That(transport.Requests[3].Uri.Query, Is.EqualTo("?expand=true"));
         });
     }
 
@@ -765,7 +745,6 @@ public class OntologyModelClientTests
         var transport = new MockPipelineTransport(
             Accepted(operationUrl),
             new MockPipelineResponse(200, """{"status":"Succeeded"}"""),
-            new MockPipelineResponse(200, """{"model":{}}"""),
             new MockPipelineResponse(200, """{"model":{}}"""));
         OntologyClient client = CreateClient(transport);
 
@@ -776,7 +755,7 @@ public class OntologyModelClientTests
             OntologyModelSerializer.Deserialize("""{"model":{}}"""));
 
         Assert.That(
-            transport.Requests[^2].Uri.AbsoluteUri,
+            transport.Requests.Last().Uri.AbsoluteUri,
             Is.EqualTo("https://example.test/v1/operations/op-1/result?api-version=1"));
     }
 
@@ -784,7 +763,6 @@ public class OntologyModelClientTests
     public void Successful_Update_Does_Not_Invalidate_Original_Child_Objects()
     {
         var transport = new MockPipelineTransport(
-            new MockPipelineResponse(200, """{"model":{"tables":[{"name":"Stored"}]}}"""),
             new MockPipelineResponse(200, """{"model":{"tables":[{"name":"Canonical"}]}}"""));
         OntologyClient client = CreateClient(transport);
         OntologyModel submitted = OntologyModelSerializer.Deserialize(
@@ -907,7 +885,7 @@ public class OntologyModelClientTests
             }
             else
             {
-                Assert.That(error.Message, Does.Contain("The ontology definition operation " + status + "."));
+                Assert.That(error.Message, Does.Contain("The ontology model operation " + status + "."));
             }
         });
 
@@ -954,36 +932,6 @@ public class OntologyModelClientTests
             Assert.That(error.GetRawResponse(), Is.SameAs(resultResponse));
             Assert.That(resultResponse.IsDisposed, Is.False);
             Assert.That(resultResponse.Content.ToString(), Does.Contain("The result is unavailable."));
-        });
-    }
-
-    [TestCase(false)]
-    [TestCase(true)]
-    public void Failed_Expanded_Response_Remains_Usable(bool async)
-    {
-        var initialResponse = new MockPipelineResponse(200);
-        var expandedResponse = new MockPipelineResponse(
-            500,
-            """{"error":{"code":"ExpandedReadFailed","message":"The expanded read failed."}}""");
-        var transport = new MockPipelineTransport(initialResponse, expandedResponse);
-        OntologyClient client = CreateClient(transport);
-
-        RequestFailedException? error = async
-            ? Assert.ThrowsAsync<RequestFailedException>(async () =>
-                await client.UpdateOntologyModelAsync(
-                    WaitUntil.Completed, s_workspaceId, s_ontologyId, new OntologyModel()))
-            : Assert.Throws<RequestFailedException>(() =>
-                client.UpdateOntologyModel(
-                    WaitUntil.Completed, s_workspaceId, s_ontologyId, new OntologyModel()));
-
-        Assert.Multiple(() =>
-        {
-            Assert.That(error!.Status, Is.EqualTo(500));
-            Assert.That(error.ErrorCode, Is.EqualTo("ExpandedReadFailed"));
-            Assert.That(error.GetRawResponse(), Is.SameAs(expandedResponse));
-            Assert.That(initialResponse.IsDisposed, Is.True);
-            Assert.That(expandedResponse.IsDisposed, Is.False);
-            Assert.That(expandedResponse.Content.ToString(), Does.Contain("The expanded read failed."));
         });
     }
 
@@ -1075,6 +1023,34 @@ public class OntologyModelClientTests
     }
 
     [Test]
+    public void Validation_Error_Preserves_The_Stable_Code_And_Issue_Details()
+    {
+        const string body = """
+            {"errorCode":"InvalidOntologyModel","message":"The model is invalid.","moreDetails":[
+            {"errorCode":"InvalidOntologyModel","message":"A name is required.","parameters":[
+            {"name":"jsonPath","value":"$.model.entities[0].name"}]}],"isRetriable":false,"requestId":"request-123"}
+            """;
+        var response = new MockPipelineResponse(400, body).WithHeader("Content-Type", "application/json");
+        var transport = new MockPipelineTransport(response);
+        OntologyClient client = CreateClient(transport);
+
+        RequestFailedException? error = Assert.Throws<RequestFailedException>(() =>
+            client.UpdateOntologyModel(
+                WaitUntil.Completed,
+                s_workspaceId,
+                s_ontologyId,
+                new OntologyModel()));
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(error!.ErrorCode, Is.EqualTo("InvalidOntologyModel"));
+            Assert.That(error.Message, Does.Contain("The model is invalid."));
+            Assert.That(error.GetRawResponse(), Is.SameAs(response));
+            Assert.That(response.Content.ToString(), Does.Contain("$.model.entities[0].name"));
+        });
+    }
+
+    [Test]
     public void Transient_Post_Failure_Is_Not_Replayed()
     {
         var transport = new MockPipelineTransport(
@@ -1094,11 +1070,8 @@ public class OntologyModelClientTests
     public void Malformed_Committed_Response_Does_Not_Mutate_Model(bool async)
     {
         const string original = """{"model":{"tables":[{"name":"Sensors"}]}}""";
-        var initialResponse = new MockPipelineResponse(200);
-        var expandedResponse = new MockPipelineResponse(200, "not json");
-        var transport = new MockPipelineTransport(
-            initialResponse,
-            expandedResponse);
+        var response = new MockPipelineResponse(200, "not json");
+        var transport = new MockPipelineTransport(response);
         OntologyClient client = CreateClient(transport);
         OntologyModel model = OntologyModelSerializer.Deserialize(original);
 
@@ -1117,8 +1090,7 @@ public class OntologyModelClientTests
         Assert.Multiple(() =>
         {
             Assert.That(OntologyModelSerializer.Serialize(model), Is.EqualTo(original));
-            Assert.That(initialResponse.IsDisposed, Is.True);
-            Assert.That(expandedResponse.IsDisposed, Is.True);
+            Assert.That(response.IsDisposed, Is.True);
         });
     }
 
@@ -1206,9 +1178,7 @@ public class OntologyModelClientTests
     }
 
     private static MockPipelineTransport SuccessfulImmediateUpdate() =>
-        new(
-            new MockPipelineResponse(200, """{"model":{}}"""),
-            new MockPipelineResponse(200, """{"model":{}}"""));
+        new(new MockPipelineResponse(200, """{"model":{}}"""));
 
     private static OntologyClient CreateClient(MockPipelineTransport transport, int maxRetries = 0)
     {

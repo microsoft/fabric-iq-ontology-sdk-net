@@ -294,7 +294,6 @@ public class OntologyContractTests
             Assert.DoesNotThrow(() => OntologyModelSerializer.Serialize(model));
             model.CompatibilityLevel = 1700;
             Assert.DoesNotThrow(() => OntologyModelSerializer.Serialize(model));
-            Assert.Throws<NotSupportedException>(() => OntologyUpdateRequest.Prepare(model));
         }
     }
 
