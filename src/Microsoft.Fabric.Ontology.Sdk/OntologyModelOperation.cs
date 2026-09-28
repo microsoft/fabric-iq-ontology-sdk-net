@@ -216,10 +216,7 @@ internal sealed class OntologyModelOperation : Operation<OntologyModel>
         }
         catch
         {
-            if (_ownsIntermediateResponses)
-            {
-                response.Dispose();
-            }
+            response.Dispose();
             throw;
         }
     }

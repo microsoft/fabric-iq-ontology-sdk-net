@@ -548,9 +548,11 @@ public class OntologyModelClientTests
         Assert.That(response.IsDisposed, Is.False);
     }
 
-    [TestCase(false)]
-    [TestCase(true)]
-    public void Malformed_Immediate_Response_Is_Disposed(bool async)
+    [TestCase(false, WaitUntil.Completed)]
+    [TestCase(true, WaitUntil.Completed)]
+    [TestCase(false, WaitUntil.Started)]
+    [TestCase(true, WaitUntil.Started)]
+    public void Malformed_Immediate_Response_Is_Disposed(bool async, WaitUntil waitUntil)
     {
         var response = new MockPipelineResponse(200, "not json");
         var transport = new MockPipelineTransport(response);
@@ -560,13 +562,13 @@ public class OntologyModelClientTests
         {
             _ = Assert.CatchAsync<JsonException>(async () =>
                 await client.UpdateOntologyModelAsync(
-                    WaitUntil.Completed, s_workspaceId, s_ontologyId, new OntologyModel()));
+                    waitUntil, s_workspaceId, s_ontologyId, new OntologyModel()));
         }
         else
         {
             _ = Assert.Catch<JsonException>(() =>
                 client.UpdateOntologyModel(
-                    WaitUntil.Completed, s_workspaceId, s_ontologyId, new OntologyModel()));
+                    waitUntil, s_workspaceId, s_ontologyId, new OntologyModel()));
         }
 
         Assert.That(response.IsDisposed, Is.True);
