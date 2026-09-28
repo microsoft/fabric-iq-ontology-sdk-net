@@ -264,7 +264,7 @@ public class OntologyClient
         Guid workspaceId,
         Guid ontologyId,
         OntologyModelForm form,
-        CancellationToken cancellationToken = default)
+        CancellationToken cancellationToken)
     {
         Response response = SendGet(BuildModelUri(workspaceId, ontologyId, form), cancellationToken);
         return CreateModelResponse(response);
@@ -302,7 +302,7 @@ public class OntologyClient
         Guid workspaceId,
         Guid ontologyId,
         OntologyModelForm form,
-        CancellationToken cancellationToken = default)
+        CancellationToken cancellationToken)
     {
         Response response = await SendGetAsync(
             BuildModelUri(workspaceId, ontologyId, form),

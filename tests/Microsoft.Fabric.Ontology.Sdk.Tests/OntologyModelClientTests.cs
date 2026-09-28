@@ -329,6 +329,25 @@ public class OntologyModelClientTests
         Assert.That(transport.Requests.Single().Uri.Query, Is.EqualTo("?form=Expanded"));
     }
 
+    [TestCase(false)]
+    [TestCase(true)]
+    public async Task Existing_Default_CancellationToken_Call_Remains_Unambiguous(bool async)
+    {
+        var transport = new MockPipelineTransport(new MockPipelineResponse(200, """{"model":{}}"""));
+        OntologyClient client = CreateClient(transport);
+
+        if (async)
+        {
+            _ = await client.GetOntologyModelAsync(s_workspaceId, s_ontologyId, default);
+        }
+        else
+        {
+            _ = client.GetOntologyModel(s_workspaceId, s_ontologyId, default);
+        }
+
+        Assert.That(transport.Requests.Single().Uri.Query, Is.EqualTo("?form=Expanded"));
+    }
+
     [TestCase(false, "Canonical")]
     [TestCase(true, "FutureForm")]
     public async Task Get_Uses_The_Requested_Extensible_Form(bool async, string form)
@@ -341,14 +360,16 @@ public class OntologyModelClientTests
             _ = await client.GetOntologyModelAsync(
                 s_workspaceId,
                 s_ontologyId,
-                new OntologyModelForm(form));
+                new OntologyModelForm(form),
+                default);
         }
         else
         {
             _ = client.GetOntologyModel(
                 s_workspaceId,
                 s_ontologyId,
-                new OntologyModelForm(form));
+                new OntologyModelForm(form),
+                default);
         }
 
         Assert.That(transport.Requests.Single().Uri.Query, Is.EqualTo("?form=" + form));
@@ -361,7 +382,11 @@ public class OntologyModelClientTests
         OntologyClient client = CreateClient(transport);
 
         Assert.Throws<ArgumentException>(() =>
-            client.GetOntologyModel(s_workspaceId, s_ontologyId, default(OntologyModelForm)));
+            client.GetOntologyModel(
+                s_workspaceId,
+                s_ontologyId,
+                default(OntologyModelForm),
+                default));
         Assert.That(transport.Requests, Is.Empty);
     }
 

@@ -120,7 +120,8 @@ future service-defined form:
 Response<OntologyModel> canonical = await client.GetOntologyModelAsync(
     workspaceId,
     ontologyId,
-    OntologyModelForm.Canonical);
+    OntologyModelForm.Canonical,
+    default);
 ```
 
 Call `GetOntologyModel` again with `OntologyModelForm.Expanded` when the next edit
