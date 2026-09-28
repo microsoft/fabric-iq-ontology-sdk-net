@@ -19,22 +19,33 @@ internal sealed class OntologyModelOperation : Operation<OntologyModel>
     private OntologyModel? _value;
     private RequestFailedException? _failure;
     private bool _hasCompleted;
-    private readonly bool _ownsIntermediateResponses;
+    private readonly bool _disposeCurrentResponseOnProtocolError;
 
     internal OntologyModelOperation(
         HttpPipeline pipeline,
         Uri requestUri,
         Response initialResponse,
-        bool ownsIntermediateResponses)
+        bool disposeCurrentResponseOnProtocolError)
     {
         _pipeline = pipeline;
         _response = initialResponse;
-        _ownsIntermediateResponses = ownsIntermediateResponses;
+        _disposeCurrentResponseOnProtocolError = disposeCurrentResponseOnProtocolError;
 
         if (initialResponse.Status == 200)
         {
             Id = string.Empty;
-            Complete(initialResponse);
+            try
+            {
+                Complete(initialResponse);
+            }
+            catch
+            {
+                if (!_disposeCurrentResponseOnProtocolError)
+                {
+                    initialResponse.Dispose();
+                }
+                throw;
+            }
             return;
         }
 
@@ -152,7 +163,7 @@ internal sealed class OntologyModelOperation : Operation<OntologyModel>
             throw CompleteWithFailure(response, status, code, message, requestId);
         }
 
-        DisposeOwnedResponse();
+        DisposeCurrentResponseOnProtocolError();
         throw new RequestFailedException(
             response.Status,
             "The operation status response contained an unknown status.");
@@ -200,7 +211,7 @@ internal sealed class OntologyModelOperation : Operation<OntologyModel>
             throw CompleteWithFailure(response, status, code, message, requestId);
         }
 
-        DisposeOwnedResponse();
+        DisposeCurrentResponseOnProtocolError();
         throw new RequestFailedException(
             response.Status,
             "The operation status response contained an unknown status.");
@@ -216,7 +227,7 @@ internal sealed class OntologyModelOperation : Operation<OntologyModel>
         }
         catch
         {
-            response.Dispose();
+            DisposeCurrentResponseOnProtocolError();
             throw;
         }
     }
@@ -228,22 +239,8 @@ internal sealed class OntologyModelOperation : Operation<OntologyModel>
             return;
         }
 
-        if (_ownsIntermediateResponses)
-        {
-            _response.Dispose();
-        }
-
-        _response = response;
-    }
-
-    private void DisposeOwnedResponse()
-    {
-        if (!_ownsIntermediateResponses)
-        {
-            return;
-        }
-
         _response.Dispose();
+        _response = response;
     }
 
     private RequestFailedException CompleteWithFailure(
@@ -339,8 +336,16 @@ internal sealed class OntologyModelOperation : Operation<OntologyModel>
         }
         catch
         {
-            DisposeOwnedResponse();
+            DisposeCurrentResponseOnProtocolError();
             throw;
+        }
+    }
+
+    private void DisposeCurrentResponseOnProtocolError()
+    {
+        if (_disposeCurrentResponseOnProtocolError)
+        {
+            _response.Dispose();
         }
     }
 

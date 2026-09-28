@@ -355,7 +355,7 @@ public class OntologyClient
             _getPipeline,
             modelUri,
             response,
-            ownsIntermediateResponses: waitUntil == WaitUntil.Completed);
+            disposeCurrentResponseOnProtocolError: waitUntil == WaitUntil.Completed);
         if (waitUntil == WaitUntil.Completed && !operation.HasCompleted)
         {
             operation.WaitForCompletion(cancellationToken);
@@ -410,7 +410,7 @@ public class OntologyClient
             _getPipeline,
             modelUri,
             response,
-            ownsIntermediateResponses: waitUntil == WaitUntil.Completed);
+            disposeCurrentResponseOnProtocolError: waitUntil == WaitUntil.Completed);
         if (waitUntil == WaitUntil.Completed && !operation.HasCompleted)
         {
             await operation.WaitForCompletionAsync(cancellationToken).ConfigureAwait(false);

@@ -638,8 +638,8 @@ public class OntologyModelClientTests
             Assert.That(operation.HasCompleted, Is.True);
             Assert.That(OntologyModelSerializer.Serialize(operation.Value), Does.Contain("\"canonical\":true"));
             Assert.That(transport.Requests, Has.Count.EqualTo(3));
-            Assert.That(initialResponse.IsDisposed, Is.False);
-            Assert.That(pollResponse.IsDisposed, Is.False);
+            Assert.That(initialResponse.IsDisposed, Is.True);
+            Assert.That(pollResponse.IsDisposed, Is.True);
             Assert.That(resultResponse.IsDisposed, Is.False);
         });
     }
@@ -1159,7 +1159,7 @@ public class OntologyModelClientTests
         Assert.Multiple(() =>
         {
             Assert.That(operation.GetRawResponse(), Is.SameAs(pollResponse));
-            Assert.That(initialResponse.IsDisposed, Is.False);
+            Assert.That(initialResponse.IsDisposed, Is.True);
             Assert.That(pollResponse.IsDisposed, Is.False);
         });
     }
