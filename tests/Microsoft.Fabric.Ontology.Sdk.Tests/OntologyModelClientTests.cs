@@ -26,7 +26,7 @@ public class OntologyModelClientTests
 
         Assert.That(
             transport.Requests.Single().Header("User-Agent"),
-            Does.Contain("azsdk-net-Microsoft.Fabric.Ontology.Sdk/1.0.0-beta.5"));
+            Does.Contain("azsdk-net-Microsoft.Fabric.Ontology.Sdk/1.0.0-beta.6"));
     }
 
     [TestCase(false, false)]
@@ -802,7 +802,7 @@ public class OntologyModelClientTests
         string body =
             "{\"status\":\"" + status
             + "\",\"error\":{\"" + codeProperty
-            + "\":\"InvalidDefinition\",\"message\":\"Definition failed validation.\""
+            + "\":\"InvalidOntologyModel\",\"message\":\"Model failed validation.\""
             + nestedId + "}" + topLevelId + "}";
         var response = new MockPipelineResponse(200, body);
         var transport = new MockPipelineTransport(Accepted(operationUrl), response);
@@ -819,8 +819,8 @@ public class OntologyModelClientTests
         Assert.Multiple(() =>
         {
             Assert.That(error!.Status, Is.EqualTo(200));
-            Assert.That(error.ErrorCode, Is.EqualTo("InvalidDefinition"));
-            Assert.That(error.Message, Does.Contain("Definition failed validation."));
+            Assert.That(error.ErrorCode, Is.EqualTo("InvalidOntologyModel"));
+            Assert.That(error.Message, Does.Contain("Model failed validation."));
             Assert.That(error.Message, Does.Contain(requestId));
             Assert.That(error.Data["requestId"], Is.EqualTo(requestId));
             Assert.That(error.GetRawResponse(), Is.SameAs(response));

@@ -28,5 +28,6 @@ Operation<OntologyModel> update = await client.UpdateOntologyModelAsync(
 OntologyModel committed = update.Value;
 ```
 
-The SDK retains unknown JSON on the edited entity. The operation performs an expanded
-readback after the write and returns that model for the next edit.
+The SDK retains unknown JSON on the edited entity. The operation returns the
+committed canonical model. Request `OntologyModelForm.Expanded` after the write
+when the next edit needs projected concepts.

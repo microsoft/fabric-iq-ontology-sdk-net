@@ -46,23 +46,29 @@ public class RichAuthoringEndToEndTests
                 kqlQueryServiceUri,
                 kqlTableName);
 
-            Operation<OntologyModel> update = await client.UpdateOntologyModelAsync(
+            _ = await client.UpdateOntologyModelAsync(
                 WaitUntil.Completed,
                 workspaceId,
                 created.Value.Id,
                 authored).ConfigureAwait(false);
-            OntologyModel readback = update.Value;
+            Response<OntologyModel> expanded = await client.GetOntologyModelAsync(
+                workspaceId,
+                created.Value.Id).ConfigureAwait(false);
+            OntologyModel readback = expanded.Value;
             OntologyProjectedMetric projectedMetric = readback.Metrics
                 .OfType<OntologyProjectedMetric>()
                 .Single(metric => metric.BackingMeasure?.Measure == "Equipment Count");
             projectedMetric.Synonyms.Add("Equipment total");
 
-            Operation<OntologyModel> enrichmentUpdate = await client.UpdateOntologyModelAsync(
+            _ = await client.UpdateOntologyModelAsync(
                 WaitUntil.Completed,
                 workspaceId,
                 created.Value.Id,
                 readback).ConfigureAwait(false);
-            OntologyModel enrichedReadback = enrichmentUpdate.Value;
+            Response<OntologyModel> enrichedExpanded = await client.GetOntologyModelAsync(
+                workspaceId,
+                created.Value.Id).ConfigureAwait(false);
+            OntologyModel enrichedReadback = enrichedExpanded.Value;
 
             Assert.Multiple(() =>
             {
@@ -198,12 +204,15 @@ public class RichAuthoringEndToEndTests
                 }
             });
 
-            Operation<OntologyModel> update = await client.UpdateOntologyModelAsync(
+            _ = await client.UpdateOntologyModelAsync(
                 WaitUntil.Completed,
                 workspaceId,
                 created.Value.Id,
                 model).ConfigureAwait(false);
-            OntologyModel readback = update.Value;
+            Response<OntologyModel> expanded = await client.GetOntologyModelAsync(
+                workspaceId,
+                created.Value.Id).ConfigureAwait(false);
+            OntologyModel readback = expanded.Value;
 
             Assert.Multiple(() =>
             {

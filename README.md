@@ -1,19 +1,19 @@
 # Microsoft Fabric IQ Ontology SDK for .NET
 
-The Microsoft Fabric IQ Ontology SDK for .NET manages Ontology items and edits their TMSL++ definitions:
+The Microsoft Fabric IQ Ontology SDK for .NET manages Ontology items and edits their TMSL++ models:
 
 - `OntologyItem` is Fabric item metadata owned by this SDK.
 - `OntologyModel` is the editable TMSL++ document.
 - `OntologyModelSerializer` supports offline persistence and inspection when needed.
 
 `OntologyClient` uses `Microsoft.Fabric.Api` for item lifecycle operations.
-Definition reads and updates use a separate private service operation.
+Model reads and updates use the public `/model` resource.
 
 [Source code][source] | [Package][package] | [Microsoft Fabric documentation][fabric_docs]
 
 > [!IMPORTANT]
 > Ontology item lifecycle calls use the `v1` item routes through the generated
-> Fabric SDK. Definition calls use a separate private operation.
+> Fabric SDK. Model calls use the Ontology `/model` resource.
 
 ## Install
 
@@ -68,7 +68,7 @@ await foreach (OntologyItem ontology in client.ListOntologiesAsync(workspaceId))
 await client.DeleteOntologyAsync(workspaceId, item.Id);
 ```
 
-`CreateOntology` creates a blank item. Write its definition with
+`CreateOntology` creates a blank item. Write its model with
 `UpdateOntologyModel` as a separate operation. Lifecycle calls use the generated
 Fabric SDK rather than handwritten HTTP requests.
 
@@ -80,10 +80,10 @@ Fabric SDK rather than handwritten HTTP requests.
 | Get ontology item metadata | `GetOntologyItem` | `GetOntologyItemAsync` |
 | Create an ontology item | `CreateOntology` | `CreateOntologyAsync` |
 | Delete an ontology item | `DeleteOntology` | `DeleteOntologyAsync` |
-| Get an ontology definition | `GetOntologyModel` | `GetOntologyModelAsync` |
-| Replace an ontology definition | `UpdateOntologyModel` | `UpdateOntologyModelAsync` |
+| Get an ontology model | `GetOntologyModel` | `GetOntologyModelAsync` |
+| Create or replace an ontology model | `UpdateOntologyModel` | `UpdateOntologyModelAsync` |
 
-## Read, edit, and replace a definition
+## Read, edit, and replace a model
 
 ```csharp
 using Azure;
@@ -107,13 +107,25 @@ Operation<OntologyModel> update = await client.UpdateOntologyModelAsync(
 OntologyModel committed = update.Value;
 ```
 
-The update replaces the whole document. Use the returned expanded model for the
-next edit because Fabric may assign lineage tags, normalize values, and materialize
-service-derived concepts. Every ontology definition read uses `?expand=true`. A
-successful update performs an expanded readback before exposing `Operation.Value`;
-`202` operations still poll through the service's standard operation and result
-URLs first. The target workspace must support expanded definition reads. The SDK
-does not fall back to an unexpanded document if they are unavailable.
+The update replaces the whole document. Fabric validates, completes, minimizes,
+and atomically persists the submitted model. `Operation.Value` is the committed
+canonical model returned by the `200` response or the result of a `202`
+operation.
+
+The overload without a form requests `OntologyModelForm.Expanded` to preserve the
+SDK's authoring workflow. Use the typed overload to request a canonical model or a
+future service-defined form:
+
+```csharp
+Response<OntologyModel> canonical = await client.GetOntologyModelAsync(
+    workspaceId,
+    ontologyId,
+    OntologyModelForm.Canonical);
+```
+
+Call `GetOntologyModel` again with `OntologyModelForm.Expanded` when the next edit
+needs projected concepts materialized. Fabric accepts expanded models on write
+and stores their minimized canonical form.
 
 ## Compatibility behavior
 
@@ -133,17 +145,16 @@ Known entity objects remain visible even when their names are absent or malforme
 Typed getters return nullable/default values instead of throwing on incomplete
 service names. Unknown variants remain visible through explicit unknown wrappers.
 
-`UpdateOntologyModel` prepares a separate request clone. It checks outgoing
-compatibility, then removes server-derived `namespace` and `displayName` fields
-on entities, entity relationships, rules, and metrics. The caller's model is
-never changed by this preparation. Ordinary
-serialization remains lossless and does not sanitize those fields. Missing, malformed,
-and duplicate entity names pass through to Fabric, which owns semantic validation.
+`UpdateOntologyModel` sends the complete JSON-backed model without client-side
+validation or minimization. Missing, malformed, and duplicate entity names pass
+through to Fabric. Read-only, service-assigned, and materialized fields can also
+be submitted. Fabric ignores or minimizes them according to the service
+contract. The caller's model is never mutated.
 
 The current contract does not expose ETags or `If-Match`. The SDK does not automatically retry a whole-document POST, but two independent readers can still overwrite each other's changes.
 
 Azure.Core diagnostics do not log request or response bodies by default. If you set
-`OntologyClientOptions.Diagnostics.IsLoggingContentEnabled` to `true`, definition JSON can appear
+`OntologyClientOptions.Diagnostics.IsLoggingContentEnabled` to `true`, model JSON can appear
 in diagnostic logs. Enable content logging only when the log destination is approved for ontology data.
 
 Service failures use `RequestFailedException`. The SDK recognizes Fabric's flat

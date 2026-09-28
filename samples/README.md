@@ -16,4 +16,4 @@ dotnet add package Azure.Identity
 
 Use one `OntologyClient` for both parts of the workflow. Item lifecycle calls use
 the generated Fabric SDK and its `v1` item routes. Definition reads and
-updates use a separate private operation.
+updates use the public Ontology `/model` resource.

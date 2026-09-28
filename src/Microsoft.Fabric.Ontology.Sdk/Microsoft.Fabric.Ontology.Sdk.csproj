@@ -4,7 +4,7 @@
     <TargetFramework>netstandard2.0</TargetFramework>
     <RootNamespace>Microsoft.Fabric.Ontology.Sdk</RootNamespace>
     <AssemblyName>Microsoft.Fabric.Ontology.Sdk</AssemblyName>
-    <Description>Client library for editing Microsoft Fabric ontology definitions through a lossless, JSON-backed object model.</Description>
+    <Description>Client library for editing Microsoft Fabric ontology models through a lossless, JSON-backed object model.</Description>
   </PropertyGroup>
 
   <ItemGroup Condition="'$(SignAssembly)' != 'true'">
@@ -16,7 +16,7 @@
 
   <PropertyGroup Label="NuGet">
     <PackageId>Microsoft.Fabric.Ontology.Sdk</PackageId>
-    <Version>1.0.0-beta.5</Version>
+    <Version>1.0.0-beta.6</Version>
     <PackageVersion>$(Version)</PackageVersion>
     <PackageTags>Microsoft;Fabric;Ontology;SDK;REST;API</PackageTags>
     <PackageLicenseExpression>MIT</PackageLicenseExpression>

@@ -1,4 +1,4 @@
-# Sample 1: asynchronous definition update
+# Sample 1: asynchronous model update
 
 ```csharp
 using Azure;

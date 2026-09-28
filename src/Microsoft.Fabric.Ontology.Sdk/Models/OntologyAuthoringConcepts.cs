@@ -55,7 +55,7 @@ public class OntologyNamespace : JsonNodeBackedModel
 /// Shared property metadata in <c>model.reusableProperties</c>. Reusable properties are global,
 /// unbound declarations. Each referencing entity property owns its own data type and binding.
 /// </summary>
-/// <remarks>The definition service might not accept every optional metadata field.</remarks>
+/// <remarks>The model service might not accept every optional metadata field.</remarks>
 public class OntologyReusableProperty : JsonNodeBackedModel
 {
     /// <summary>Initializes an empty reusable property.</summary>
@@ -328,7 +328,7 @@ public partial class OntologyEntityProperty
     /// Gets or sets the recursive logical type. Set <see cref="DataType"/> to <c>complex</c>
     /// when authoring this field. A known root must be a struct or time series.
     /// This setter does not rewrite the data type or the binding.
-    /// The definition service might not accept this field.
+    /// The model service might not accept this field.
     /// </summary>
     public virtual OntologyComplexDataType? ComplexDataType
     {

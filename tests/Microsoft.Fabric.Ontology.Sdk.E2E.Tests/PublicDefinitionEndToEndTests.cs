@@ -92,7 +92,10 @@ public class PublicDefinitionEndToEndTests
                 workspaceId,
                 ontologyId,
                 firstEdit).ConfigureAwait(false);
-            OntologyModel secondEdit = firstUpdate.Value;
+            Response<OntologyModel> firstExpanded = await client.GetOntologyModelAsync(
+                workspaceId,
+                ontologyId).ConfigureAwait(false);
+            OntologyModel secondEdit = firstExpanded.Value;
             secondEdit.Description = "Second SDK update";
 
             Operation<OntologyModel> secondUpdate = await client.UpdateOntologyModelAsync(
@@ -108,6 +111,7 @@ public class PublicDefinitionEndToEndTests
             {
                 Assert.That(secondUpdate.Value.Description, Is.EqualTo("Second SDK update"));
                 Assert.That(finalResponse.Value.Description, Is.EqualTo("Second SDK update"));
+                Assert.That(firstUpdate.Value.Description, Is.EqualTo("First SDK update"));
                 Assert.That(initialResponse.Value, Is.Not.Null);
             });
         }

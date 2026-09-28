@@ -1,4 +1,4 @@
-# Sample 2: author and write a definition
+# Sample 2: author and write a model
 
 ```csharp
 using Azure;
@@ -70,8 +70,7 @@ finally
 ```
 
 `CreateOntologyAsync` creates the item through the generated Fabric SDK and its
-`v1` Ontology item route. The definition update remains a separate private
-operation.
+`v1` Ontology item route. The model update uses the public Ontology `/model` resource.
 
 `OntologyTableSourceBinding` fixes the compatible mode and canonical M for common
 sources. The mutable partition, expression, resource-link, and
@@ -81,4 +80,6 @@ Fabric validates endpoint policy, external identities, and the complete document
 The column reference snapshots the table and column names after checking column
 ownership. Later renames or removals do not update the reference.
 
-Keep `update.Value` as the base for later edits.
+`update.Value` is the committed canonical model. Request
+`OntologyModelForm.Expanded` before the next edit when you need projected
+concepts.

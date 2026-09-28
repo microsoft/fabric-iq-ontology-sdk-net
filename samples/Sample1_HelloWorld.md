@@ -1,4 +1,4 @@
-# Sample 1: synchronous definition update
+# Sample 1: synchronous model update
 
 ```csharp
 using Azure;
