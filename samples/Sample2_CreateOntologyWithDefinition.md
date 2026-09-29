@@ -55,7 +55,7 @@ try
     });
     model.AddEntity(entity);
 
-    Operation<OntologyModel> update = await client.UpdateOntologyModelAsync(
+    Operation<OntologyModel> update = await client.CreateOrReplaceOntologyModelAsync(
         WaitUntil.Completed,
         workspaceId,
         item.Id,

@@ -83,6 +83,20 @@ public class OntologyModelSerializerTests
     }
 
     [Test]
+    public void General_Serializer_Preserves_Explicit_Split_Qualified_Name_Fields()
+    {
+        const string json = """
+            {"model":{"entities":[{"name":"default#Pump","namespace":"default","displayName":"Pump"}],
+            "metrics":[{"type":"explicit","name":"default#Flow","namespace":"default","displayName":"Flow"}]}}
+            """;
+        OntologyModel model = OntologyModelSerializer.Deserialize(json);
+
+        Assert.That(
+            OntologyModelSerializer.Serialize(model),
+            Is.EqualTo(JsonNode.Parse(json)!.ToJsonString()));
+    }
+
+    [Test]
     public void Unexpected_Collection_Shapes_Remain_Lossless_When_Read()
     {
         const string original = """{"model":{"tables":{"unexpected":true},"entities":null}}""";

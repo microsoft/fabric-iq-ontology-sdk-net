@@ -69,7 +69,7 @@ await client.DeleteOntologyAsync(workspaceId, item.Id);
 ```
 
 `CreateOntology` creates a blank item. Write its model with
-`UpdateOntologyModel` as a separate operation. Lifecycle calls use the generated
+`CreateOrReplaceOntologyModel` as a separate operation. Lifecycle calls use the generated
 Fabric SDK rather than handwritten HTTP requests.
 
 ## API overview
@@ -81,7 +81,7 @@ Fabric SDK rather than handwritten HTTP requests.
 | Create an ontology item | `CreateOntology` | `CreateOntologyAsync` |
 | Delete an ontology item | `DeleteOntology` | `DeleteOntologyAsync` |
 | Get an ontology model | `GetOntologyModel` | `GetOntologyModelAsync` |
-| Create or replace an ontology model | `UpdateOntologyModel` | `UpdateOntologyModelAsync` |
+| Create or replace an ontology model | `CreateOrReplaceOntologyModel` | `CreateOrReplaceOntologyModelAsync` |
 
 ## Read, edit, and replace a model
 
@@ -98,7 +98,7 @@ Response<OntologyModel> response =
 OntologyModel model = response.Value;
 model.Entities.Single(entity => entity.Name == "Pump").Description = "Industrial pump";
 
-Operation<OntologyModel> update = await client.UpdateOntologyModelAsync(
+Operation<OntologyModel> update = await client.CreateOrReplaceOntologyModelAsync(
     WaitUntil.Completed,
     workspaceId,
     ontologyId,
@@ -125,8 +125,11 @@ Response<OntologyModel> canonical = await client.GetOntologyModelAsync(
 ```
 
 Call `GetOntologyModel` again with `OntologyModelForm.Expanded` when the next edit
-needs projected concepts materialized. Fabric accepts expanded models on write
-and stores their minimized canonical form.
+needs projected concepts materialized. Qualified names remain composite `name`
+values on the wire; the SDK exposes their namespace and display name separately.
+The write path copies the model and removes any noncanonical split
+`namespace` and `displayName` JSON properties before Fabric stores the minimized
+canonical form.
 
 ## Compatibility behavior
 
@@ -136,8 +139,8 @@ General parsing and serialization preserve incoming `compatibilityLevel` values,
 including absent, older, malformed, or future values. New models use compatibility
 level `1000000`. Adding entities, entity relationships, namespaces, reusable properties,
 rules, metrics, or multi-column relationships upgrades the model to that level.
-Compatibility is checked before an outgoing update, not while reading or saving
-an offline document.
+The client sends the resulting compatibility level unchanged. Fabric validates
+compatibility.
 
 The SDK does not depend on or package TOM, TMDL, Microsoft.AnalysisServices, or the
 Analysis Services runtime. Fabric performs service-side validation, completion,
@@ -146,11 +149,13 @@ Known entity objects remain visible even when their names are absent or malforme
 Typed getters return nullable/default values instead of throwing on incomplete
 service names. Unknown variants remain visible through explicit unknown wrappers.
 
-`UpdateOntologyModel` sends the complete JSON-backed model without client-side
-validation or minimization. Missing, malformed, and duplicate entity names pass
-through to Fabric. Read-only, service-assigned, and materialized fields can also
-be submitted. Fabric ignores or minimizes them according to the service
-contract. The caller's model is never mutated.
+`CreateOrReplaceOntologyModel` does not validate names or compatibility. Missing,
+malformed, and duplicate entity names reach Fabric unchanged. Immediately before
+the POST, the client deep-clones the model and removes only noncanonical split
+`namespace` and `displayName` JSON properties from entities, entity relationships,
+rules, and explicit, enrichment, or projected metrics. Composite `name` values
+remain unchanged. The general serializer remains lossless, and the caller's model
+is never mutated.
 
 The current contract does not expose ETags or `If-Match`. The SDK does not automatically retry a whole-document POST, but two independent readers can still overwrite each other's changes.
 
@@ -165,7 +170,7 @@ errors keep Azure.Core's fallback behavior.
 
 The serializer supports offline persistence and inspection, but it is not the
 primary authoring workflow. Read models through `OntologyClient`, edit the object
-model, and write them back through `UpdateOntologyModel`. `DeepClone` copies the
+model, and write them back through `CreateOrReplaceOntologyModel`. `DeepClone` copies the
 complete document, including lineage tags and unknown content.
 
 Use `OntologyQualifiedName` for entity, entity-property, and entity-relationship names and typed references. It keeps namespace and display name separate while encoding only `#` and `%` in the wire `name`. New `OntologyEntity` and `OntologyEntityProperty` instances mint one stable offline lineage tag as required by the SDK model contract. Fabric still owns lineage completion, normalization, and canonical persistence. New relationships do not mint a tag.

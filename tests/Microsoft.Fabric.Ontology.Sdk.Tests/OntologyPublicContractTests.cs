@@ -378,6 +378,10 @@ public class OntologyPublicContractTests
         Assert.Multiple(() =>
         {
             Assert.That(publicMethods, Is.SupersetOf(lifecycleMethods));
+            Assert.That(publicMethods, Does.Contain("CreateOrReplaceOntologyModel"));
+            Assert.That(publicMethods, Does.Contain("CreateOrReplaceOntologyModelAsync"));
+            Assert.That(publicMethods, Does.Not.Contain("UpdateOntologyModel"));
+            Assert.That(publicMethods, Does.Not.Contain("UpdateOntologyModelAsync"));
             Assert.That(lifecycleMethodInfos, Has.Length.EqualTo(lifecycleMethods.Length));
             Assert.That(lifecycleMethodInfos, Has.All.Property("IsVirtual").True);
             Assert.That(referencedAssemblies, Does.Contain("Microsoft.Fabric.Api"));

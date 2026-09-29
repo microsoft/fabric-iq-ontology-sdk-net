@@ -52,7 +52,7 @@ public partial class OntologyModel : JsonNodeBackedModel
 
     /// <summary>
     /// Gets or sets the TMSL++ compatibility level. Incoming non-integer values read as null but
-    /// remain in the owned JSON until edited. Fabric checks compatibility on update.
+    /// remain in the owned JSON until edited. Fabric checks compatibility on write.
     /// </summary>
     public virtual int? CompatibilityLevel
     {
@@ -82,7 +82,7 @@ public partial class OntologyModel : JsonNodeBackedModel
 
     /// <summary>
     /// Gets every entity JSON object, including objects with absent or malformed names.
-    /// Names remain lossless through serialization and update; Fabric validates them.
+    /// Names remain lossless through general serialization. Fabric validates them on write.
     /// </summary>
     public virtual IList<OntologyEntity> Entities => CreateModelList(JsonPropertyNames.Entities, node => new OntologyEntity(node));
 

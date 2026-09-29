@@ -87,7 +87,7 @@ public class PublicDefinitionEndToEndTests
             OntologyModel firstEdit = initialResponse.Value;
             firstEdit.Description = "First SDK update";
 
-            Operation<OntologyModel> firstUpdate = await client.UpdateOntologyModelAsync(
+            Operation<OntologyModel> firstUpdate = await client.CreateOrReplaceOntologyModelAsync(
                 WaitUntil.Completed,
                 workspaceId,
                 ontologyId,
@@ -98,7 +98,7 @@ public class PublicDefinitionEndToEndTests
             OntologyModel secondEdit = firstExpanded.Value;
             secondEdit.Description = "Second SDK update";
 
-            Operation<OntologyModel> secondUpdate = await client.UpdateOntologyModelAsync(
+            Operation<OntologyModel> secondUpdate = await client.CreateOrReplaceOntologyModelAsync(
                 WaitUntil.Completed,
                 workspaceId,
                 ontologyId,

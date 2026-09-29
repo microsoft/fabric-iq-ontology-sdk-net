@@ -9,7 +9,7 @@ using Azure;
 
 try
 {
-    await client.UpdateOntologyModelAsync(
+    await client.CreateOrReplaceOntologyModelAsync(
         WaitUntil.Completed,
         workspaceId,
         ontologyId,

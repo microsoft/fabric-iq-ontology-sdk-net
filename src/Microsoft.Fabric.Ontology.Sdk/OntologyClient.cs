@@ -331,10 +331,15 @@ public class OntologyClient
     /// The service rejected the request or reported a failed or cancelled operation.
     /// </exception>
     /// <remarks>
-    /// This operation replaces the complete model. Update requests are not retried automatically.
-    /// Fabric validates, completes, and minimizes the submitted model. The caller's model is not mutated.
+    /// This operation replaces the complete model. Write requests are not retried automatically.
+    /// Before the POST, the client deep-clones the model and removes noncanonical split
+    /// <c>namespace</c> and <c>displayName</c> JSON properties from entities, entity relationships,
+    /// rules, and explicit, enrichment, or projected metrics. Composite <c>name</c> values and
+    /// other content are unchanged.
+    /// Fabric validates compatibility and the model, then completes and minimizes it.
+    /// The caller's model is not mutated.
     /// </remarks>
-    public virtual Operation<OntologyModel> UpdateOntologyModel(
+    public virtual Operation<OntologyModel> CreateOrReplaceOntologyModel(
         WaitUntil waitUntil,
         Guid workspaceId,
         Guid ontologyId,
@@ -349,7 +354,7 @@ public class OntologyClient
         Uri modelUri = BuildModelUri(workspaceId, ontologyId);
         Response response = SendPost(
             modelUri,
-            OntologyModelSerializer.Serialize(model),
+            OntologyModelRequestSerializer.Serialize(model),
             cancellationToken);
         var operation = new OntologyModelOperation(
             _getPipeline,
@@ -386,10 +391,15 @@ public class OntologyClient
     /// The service rejected the request or reported a failed or cancelled operation.
     /// </exception>
     /// <remarks>
-    /// This operation replaces the complete model. Update requests are not retried automatically.
-    /// Fabric validates, completes, and minimizes the submitted model. The caller's model is not mutated.
+    /// This operation replaces the complete model. Write requests are not retried automatically.
+    /// Before the POST, the client deep-clones the model and removes noncanonical split
+    /// <c>namespace</c> and <c>displayName</c> JSON properties from entities, entity relationships,
+    /// rules, and explicit, enrichment, or projected metrics. Composite <c>name</c> values and
+    /// other content are unchanged.
+    /// Fabric validates compatibility and the model, then completes and minimizes it.
+    /// The caller's model is not mutated.
     /// </remarks>
-    public virtual async Task<Operation<OntologyModel>> UpdateOntologyModelAsync(
+    public virtual async Task<Operation<OntologyModel>> CreateOrReplaceOntologyModelAsync(
         WaitUntil waitUntil,
         Guid workspaceId,
         Guid ontologyId,
@@ -404,7 +414,7 @@ public class OntologyClient
         Uri modelUri = BuildModelUri(workspaceId, ontologyId);
         Response response = await SendPostAsync(
             modelUri,
-            OntologyModelSerializer.Serialize(model),
+            OntologyModelRequestSerializer.Serialize(model),
             cancellationToken).ConfigureAwait(false);
         var operation = new OntologyModelOperation(
             _getPipeline,

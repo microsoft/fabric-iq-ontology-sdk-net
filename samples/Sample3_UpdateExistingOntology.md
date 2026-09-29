@@ -19,7 +19,7 @@ OntologyEntity equipment =
     model.Entities.Single(entity => entity.Name == "Equipment");
 equipment.Description = "Installed equipment";
 
-Operation<OntologyModel> update = await client.UpdateOntologyModelAsync(
+Operation<OntologyModel> update = await client.CreateOrReplaceOntologyModelAsync(
     WaitUntil.Completed,
     workspaceId,
     ontologyId,

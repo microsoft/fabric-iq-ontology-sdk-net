@@ -46,7 +46,7 @@ public class RichAuthoringEndToEndTests
                 kqlQueryServiceUri,
                 kqlTableName);
 
-            _ = await client.UpdateOntologyModelAsync(
+            _ = await client.CreateOrReplaceOntologyModelAsync(
                 WaitUntil.Completed,
                 workspaceId,
                 created.Value.Id,
@@ -60,7 +60,7 @@ public class RichAuthoringEndToEndTests
                 .Single(metric => metric.BackingMeasure?.Measure == "Equipment Count");
             projectedMetric.Synonyms.Add("Equipment total");
 
-            _ = await client.UpdateOntologyModelAsync(
+            _ = await client.CreateOrReplaceOntologyModelAsync(
                 WaitUntil.Completed,
                 workspaceId,
                 created.Value.Id,
@@ -204,7 +204,7 @@ public class RichAuthoringEndToEndTests
                 }
             });
 
-            _ = await client.UpdateOntologyModelAsync(
+            _ = await client.CreateOrReplaceOntologyModelAsync(
                 WaitUntil.Completed,
                 workspaceId,
                 created.Value.Id,

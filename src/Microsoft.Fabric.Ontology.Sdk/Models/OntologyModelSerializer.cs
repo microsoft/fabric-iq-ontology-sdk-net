@@ -11,12 +11,12 @@ namespace Microsoft.Fabric.Ontology.Sdk.Models;
 /// <remarks>
 /// Incomplete objects, unknown content, duplicate entity names and incoming compatibility values
 /// are retained. Ordinary serialization preserves property and array order. The client prepares
-/// a separate update-request clone for compatibility checks and removal of derived name fields.
-/// Fabric validates entity names and other semantic authoring rules.
+/// a separate request clone to remove noncanonical split qualified-name fields. Fabric validates
+/// compatibility, entity names, and other semantic authoring rules.
 /// </remarks>
 public static class OntologyModelSerializer
 {
-    /// <summary>Gets the minimum compatibility level accepted for outgoing updates, not for offline parsing.</summary>
+    /// <summary>Gets the minimum compatibility level used by the public model API.</summary>
     public static readonly int MinimumSupportedCompatibilityLevel = 1700;
 
     /// <summary>Gets the compatibility level used by new models and required for outgoing Ontology constructs.</summary>
