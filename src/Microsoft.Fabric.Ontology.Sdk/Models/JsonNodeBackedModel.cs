@@ -121,15 +121,6 @@ public abstract class JsonNodeBackedModel
     private protected OntologyQualifiedName? GetQualifiedName()
     {
         string? wireName = GetString(JsonPropertyNames.Name);
-        string? @namespace = GetString(JsonPropertyNames.Namespace);
-        string? displayName = GetString(JsonPropertyNames.DisplayName);
-        if (!string.IsNullOrEmpty(displayName))
-        {
-            return new OntologyQualifiedName(
-                string.IsNullOrEmpty(@namespace) ? OntologyQualifiedName.DefaultNamespace : @namespace!,
-                displayName!);
-        }
-
         return OntologyQualifiedName.TryParse(wireName, out OntologyQualifiedName name) ? name : null;
     }
 

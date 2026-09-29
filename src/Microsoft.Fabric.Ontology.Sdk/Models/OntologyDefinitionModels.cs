@@ -528,12 +528,12 @@ public partial class OntologyEntity : JsonNodeBackedModel
     }
 
     /// <summary>
-    /// Gets the server-derived entity namespace.
+    /// Gets the entity namespace derived from its composite wire name.
     /// </summary>
     public virtual string? Namespace => GetQualifiedName()?.Namespace;
 
     /// <summary>
-    /// Gets the server-derived entity display name.
+    /// Gets the entity display name derived from its composite wire name.
     /// </summary>
     public virtual string? DisplayName => GetQualifiedName()?.DisplayName;
 
@@ -854,12 +854,12 @@ public partial class OntologyEntityRelationship : JsonNodeBackedModel
     }
 
     /// <summary>
-    /// Gets the server-derived relationship namespace.
+    /// Gets the relationship namespace derived from its composite wire name.
     /// </summary>
     public virtual string? Namespace => GetQualifiedName()?.Namespace;
 
     /// <summary>
-    /// Gets the server-derived relationship display name.
+    /// Gets the relationship display name derived from its composite wire name.
     /// </summary>
     public virtual string? DisplayName => GetQualifiedName()?.DisplayName;
 

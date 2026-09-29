@@ -83,20 +83,6 @@ public class OntologyModelSerializerTests
     }
 
     [Test]
-    public void General_Serializer_Preserves_Explicit_Split_Qualified_Name_Fields()
-    {
-        const string json = """
-            {"model":{"entities":[{"name":"default#Pump","namespace":"default","displayName":"Pump"}],
-            "metrics":[{"type":"explicit","name":"default#Flow","namespace":"default","displayName":"Flow"}]}}
-            """;
-        OntologyModel model = OntologyModelSerializer.Deserialize(json);
-
-        Assert.That(
-            OntologyModelSerializer.Serialize(model),
-            Is.EqualTo(JsonNode.Parse(json)!.ToJsonString()));
-    }
-
-    [Test]
     public void Unexpected_Collection_Shapes_Remain_Lossless_When_Read()
     {
         const string original = """{"model":{"tables":{"unexpected":true},"entities":null}}""";
@@ -465,7 +451,7 @@ public class OntologyModelSerializerTests
     }
 
     [Test]
-    public void QualifiedName_Derivation_Prefers_Explicit_Fields_And_Synchronizes_On_Set()
+    public void QualifiedName_Derivation_Uses_Wire_Name_And_Synchronizes_On_Set()
     {
         const string json = """
             {
@@ -498,13 +484,13 @@ public class OntologyModelSerializerTests
         {
             Assert.That(
                 entity.QualifiedName,
-                Is.EqualTo(new OntologyQualifiedName("explicit", "Entity Display")));
+                Is.EqualTo(new OntologyQualifiedName("wire", "Entity")));
             Assert.That(
                 property.QualifiedName,
                 Is.EqualTo(new OntologyQualifiedName("default", "wire#Property")));
             Assert.That(
                 relationship.QualifiedName,
-                Is.EqualTo(new OntologyQualifiedName("explicit", "Relationship Display")));
+                Is.EqualTo(new OntologyQualifiedName("wire", "Relationship")));
         });
 
         property.QualifiedName = new OntologyQualifiedName("ops#west%", "Rate#Plan%");

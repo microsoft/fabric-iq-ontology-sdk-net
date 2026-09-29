@@ -332,7 +332,7 @@ public class OntologyPublicContractTests
         OntologyModel model = OntologyModelSerializer.Deserialize(json);
         Assert.That(model.Entities, Has.Count.EqualTo(1));
         Assert.That(model.Entities[0].Name, Is.Null);
-        Assert.That(model.Entities[0].DisplayName, Is.EqualTo("Ghost"));
+        Assert.That(model.Entities[0].DisplayName, Is.Null);
         Assert.That(OntologyModelSerializer.Serialize(model), Is.EqualTo(json));
     }
 

@@ -10,8 +10,7 @@ namespace Microsoft.Fabric.Ontology.Sdk.Models;
 /// <summary>Reads and writes the owned JSON document without service-side validation.</summary>
 /// <remarks>
 /// Incomplete objects, unknown content, duplicate entity names and incoming compatibility values
-/// are retained. Ordinary serialization preserves property and array order. The client prepares
-/// a separate request clone to remove noncanonical split qualified-name fields. Fabric validates
+/// are retained. Ordinary serialization preserves property and array order. Fabric validates
 /// compatibility, entity names, and other semantic authoring rules.
 /// </remarks>
 public static class OntologyModelSerializer

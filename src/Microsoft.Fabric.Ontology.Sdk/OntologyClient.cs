@@ -332,12 +332,8 @@ public class OntologyClient
     /// </exception>
     /// <remarks>
     /// This operation replaces the complete model. Write requests are not retried automatically.
-    /// Before the POST, the client deep-clones the model and removes noncanonical split
-    /// <c>namespace</c> and <c>displayName</c> JSON properties from entities, entity relationships,
-    /// rules, and explicit, enrichment, or projected metrics. Composite <c>name</c> values and
-    /// other content are unchanged.
-    /// Fabric validates compatibility and the model, then completes and minimizes it.
-    /// The caller's model is not mutated.
+    /// Qualified names are sent through their composite <c>name</c> values. Fabric validates
+    /// compatibility and the model, then completes and minimizes it.
     /// </remarks>
     public virtual Operation<OntologyModel> CreateOrReplaceOntologyModel(
         WaitUntil waitUntil,
@@ -354,7 +350,7 @@ public class OntologyClient
         Uri modelUri = BuildModelUri(workspaceId, ontologyId);
         Response response = SendPost(
             modelUri,
-            OntologyModelRequestSerializer.Serialize(model),
+            OntologyModelSerializer.Serialize(model),
             cancellationToken);
         var operation = new OntologyModelOperation(
             _getPipeline,
@@ -392,12 +388,8 @@ public class OntologyClient
     /// </exception>
     /// <remarks>
     /// This operation replaces the complete model. Write requests are not retried automatically.
-    /// Before the POST, the client deep-clones the model and removes noncanonical split
-    /// <c>namespace</c> and <c>displayName</c> JSON properties from entities, entity relationships,
-    /// rules, and explicit, enrichment, or projected metrics. Composite <c>name</c> values and
-    /// other content are unchanged.
-    /// Fabric validates compatibility and the model, then completes and minimizes it.
-    /// The caller's model is not mutated.
+    /// Qualified names are sent through their composite <c>name</c> values. Fabric validates
+    /// compatibility and the model, then completes and minimizes it.
     /// </remarks>
     public virtual async Task<Operation<OntologyModel>> CreateOrReplaceOntologyModelAsync(
         WaitUntil waitUntil,
@@ -414,7 +406,7 @@ public class OntologyClient
         Uri modelUri = BuildModelUri(workspaceId, ontologyId);
         Response response = await SendPostAsync(
             modelUri,
-            OntologyModelRequestSerializer.Serialize(model),
+            OntologyModelSerializer.Serialize(model),
             cancellationToken).ConfigureAwait(false);
         var operation = new OntologyModelOperation(
             _getPipeline,

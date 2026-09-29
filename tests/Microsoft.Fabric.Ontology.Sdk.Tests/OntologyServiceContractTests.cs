@@ -79,7 +79,7 @@ public class OntologyServiceContractTests
     }
 
     [Test]
-    public void Derived_Metric_Name_Fields_Are_Preserved_Until_The_Name_Is_Edited()
+    public void Explicit_Split_Metric_Name_Fields_Are_Opaque_Until_The_Name_Is_Edited()
     {
         OntologyModel model = OntologyModelSerializer.Deserialize("""
             {"compatibilityLevel":1000000,"model":{"metrics":[{
@@ -90,6 +90,7 @@ public class OntologyServiceContractTests
         JsonObject preserved = OntologyModelSerializer.SerializeToJsonObject(model);
         Assert.That(((JsonObject)preserved["model"]!["metrics"]![0]!).ContainsKey("namespace"), Is.True);
         OntologyMetric metric = model.Metrics[0];
+        Assert.That(metric.QualifiedName, Is.EqualTo(new OntologyQualifiedName("ops", "M")));
         metric.Name = metric.Name;
         JsonObject edited = (JsonObject)OntologyModelSerializer.SerializeToJsonObject(model)["model"]!["metrics"]![0]!;
         Assert.That(edited.ContainsKey("namespace"), Is.False);

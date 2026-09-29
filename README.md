@@ -127,9 +127,7 @@ Response<OntologyModel> canonical = await client.GetOntologyModelAsync(
 Call `GetOntologyModel` again with `OntologyModelForm.Expanded` when the next edit
 needs projected concepts materialized. Qualified names remain composite `name`
 values on the wire; the SDK exposes their namespace and display name separately.
-The write path copies the model and removes any noncanonical split
-`namespace` and `displayName` JSON properties before Fabric stores the minimized
-canonical form.
+Fabric stores the minimized canonical form.
 
 ## Compatibility behavior
 
@@ -150,12 +148,9 @@ Typed getters return nullable/default values instead of throwing on incomplete
 service names. Unknown variants remain visible through explicit unknown wrappers.
 
 `CreateOrReplaceOntologyModel` does not validate names or compatibility. Missing,
-malformed, and duplicate entity names reach Fabric unchanged. Immediately before
-the POST, the client deep-clones the model and removes only noncanonical split
-`namespace` and `displayName` JSON properties from entities, entity relationships,
-rules, and explicit, enrichment, or projected metrics. Composite `name` values
-remain unchanged. The general serializer remains lossless, and the caller's model
-is never mutated.
+malformed, and duplicate entity names reach Fabric unchanged. Qualified names are
+encoded in their composite wire `name`; `Namespace` and `DisplayName` are SDK
+views over that value. The general serializer remains lossless.
 
 The current contract does not expose ETags or `If-Match`. The SDK does not automatically retry a whole-document POST, but two independent readers can still overwrite each other's changes.
 
