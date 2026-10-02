@@ -591,24 +591,6 @@ public partial class OntologyEntity : JsonNodeBackedModel
         CreateObjectList(JsonPropertyNames.AdditionalBackingTables, node => new OntologyAdditionalBackingTable(node));
 
     /// <summary>
-    /// Gets or sets the display-name property.
-    /// </summary>
-    public virtual string? DisplayNameProperty
-    {
-        get => GetString(JsonPropertyNames.DisplayNameProperty);
-        set => SetString(JsonPropertyNames.DisplayNameProperty, value);
-    }
-
-    /// <summary>
-    /// Gets or sets the qualified display-name property reference.
-    /// </summary>
-    public virtual OntologyQualifiedName? DisplayNamePropertyQualifiedName
-    {
-        get => GetQualifiedName(JsonPropertyNames.DisplayNameProperty);
-        set => SetQualifiedName(JsonPropertyNames.DisplayNameProperty, value);
-    }
-
-    /// <summary>
     /// Gets the entity key property names.
     /// </summary>
     public virtual IList<string> KeyProperties => CreateStringList(JsonPropertyNames.KeyProperties);

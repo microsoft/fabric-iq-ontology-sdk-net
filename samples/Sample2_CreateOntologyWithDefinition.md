@@ -14,14 +14,13 @@ var client = new OntologyClient(
 OntologyItem item = (
     await client.CreateOntologyAsync(
         workspaceId,
-        "Equipment ontology",
+        "EquipmentOntology",
         new CreateOntologyOptions { Description = "Equipment and operating sites" })).Value;
 
 try
 {
     var model = new OntologyModel
     {
-        Name = "EquipmentOntology",
         Description = "TMSL++ model content"
     };
 
@@ -43,8 +42,7 @@ try
     var entity = new OntologyEntity
     {
         Name = "Equipment",
-        BackingTable = "Equipment",
-        DisplayNameProperty = "EquipmentId"
+        BackingTable = "Equipment"
     };
     entity.KeyProperties.Add("EquipmentId");
     entity.AddProperty(new OntologyEntityProperty
@@ -61,7 +59,8 @@ try
         item.Id,
         model);
 
-    OntologyModel committed = update.Value;
+    OntologyModel readback = update.Value;
+    Console.WriteLine(readback.Name);
 }
 finally
 {
@@ -80,6 +79,10 @@ Fabric validates endpoint policy, external identities, and the complete document
 The column reference snapshots the table and column names after checking column
 ownership. Later renames or removals do not update the reference.
 
-`update.Value` is the committed canonical model. Request
-`OntologyModelForm.Expanded` before the next edit when you need projected
-concepts.
+`new OntologyModel()` includes the required empty model body. The item display
+name `EquipmentOntology` is item metadata. The server supplies the getter-only
+root `OntologyModel.Name`; model writes do not rename the item.
+
+`update.Value` is the Expanded server readback and can be used directly for the
+next edit. It is a separate GET after the write commits, so it may include an
+intervening writer's changes.

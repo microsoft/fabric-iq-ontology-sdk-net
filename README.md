@@ -14,6 +14,9 @@ Model reads and updates use the public `/model` resource.
 > [!IMPORTANT]
 > Ontology item lifecycle calls use the `v1` item routes through the generated
 > Fabric SDK. Model calls use the Ontology `/model` resource.
+> Model operations require a Gen2 ontology and an environment with the public
+> model API and Expanded projection enabled. The SDK does not fall back to private
+> routes or canonical reads when these features are unavailable.
 
 ## Install
 
@@ -104,30 +107,29 @@ Operation<OntologyModel> update = await client.CreateOrReplaceOntologyModelAsync
     ontologyId,
     model);
 
-OntologyModel committed = update.Value;
+OntologyModel readback = update.Value;
 ```
 
 The update replaces the whole document. Fabric validates, completes, minimizes,
-and atomically persists the submitted model. `Operation.Value` is the committed
-canonical model returned by the `200` response or the result of a `202`
-operation.
+and atomically persists the submitted model. The SDK always requests
+`form=Expanded` on reads. After a successful `200` write or a `202` operation
+reaches `Succeeded`, it makes an Expanded GET. Only that readback becomes
+`Operation.Value`, ready for the next edit without another GET. The SDK does not
+expose a form selector or return the write's canonical response as its value.
 
-The overload without a form requests `OntologyModelForm.Expanded` to preserve the
-SDK's authoring workflow. Use the typed overload to request a canonical model or a
-future service-defined form:
+With `WaitUntil.Started`, a `200` write still performs the readback before
+returning. A `202` write defers it until polling observes success. Readback is a
+separate request and may include another writer's intervening changes; it is not
+an atomic snapshot of your write.
 
-```csharp
-Response<OntologyModel> canonical = await client.GetOntologyModelAsync(
-    workspaceId,
-    ontologyId,
-    OntologyModelForm.Canonical,
-    default);
-```
+If the write succeeds but its readback fails, the exception retains its category,
+explains that the write committed, and sets
+`Data["OntologyModelWriteCommitted"]` to `true`. This also applies to cancellation
+or invalid JSON during readback. Do not replay the POST to recover the value.
+Read the model again instead. The SDK never substitutes a canonical response.
 
-Call `GetOntologyModel` again with `OntologyModelForm.Expanded` when the next edit
-needs projected concepts materialized. Qualified names remain composite `name`
-values on the wire; the SDK exposes their namespace and display name separately.
-Fabric stores the minimized canonical form.
+Qualified names remain composite `name` values on the wire; the SDK exposes their
+namespace and display name separately. Fabric stores the minimized canonical form.
 
 ## Compatibility behavior
 
@@ -139,6 +141,12 @@ level `1000000`. Adding entities, entity relationships, namespaces, reusable pro
 rules, metrics, or multi-column relationships upgrades the model to that level.
 The client sends the resulting compatibility level unchanged. Fabric validates
 compatibility.
+
+New models include an empty `model: {}` body. Deserialization preserves an
+incoming document as-is, including a missing model body. `OntologyModel.Name`
+is getter-only server metadata, populated from the item's display name on public
+model responses. Set the item display name when creating the item, not by
+authoring a root model `name`. Model updates do not rename the item.
 
 The SDK does not depend on or package TOM, TMDL, Microsoft.AnalysisServices, or the
 Analysis Services runtime. Fabric performs service-side validation, completion,
@@ -404,12 +412,19 @@ For direct references, use `OntologyFabricItemDirectReference` with workspace an
 item GUIDs. No Fabric API package is required to construct a link.
 
 Metrics use `OntologyExplicitMetric` and `OntologyEnrichmentMetric`. An enrichment
-can identify its source with a table and measure reference or with a measure name
-and optional backing table. The SDK preserves both JSON shapes without converting
-between them.
+identifies its source through `BackingMeasure`, an `OntologyMeasureReference`
+with `Table` and `Measure`. There is no metric-level backing table or alternative
+measure-reference name.
 Fabric materializes visible table measures as `OntologyProjectedMetric` instances
 on every SDK read. Their annotations and synonyms are authored enrichment. Fabric
 derives and validates the other fields.
+
+Typed properties follow the wire DTO names, with convenience typing for names,
+references, and bindings. Entity display-name-property fields and table-measure
+`formatStringDefinition` are not part of the supported DTO contract.
+`OntologyMetric.FormatStringDefinition` remains supported. Unknown JSON still
+round-trips through the general serializer; preservation does not mean the service
+accepts it.
 
 The production package explicitly references `Azure.Core` and `System.Text.Json`;
 the latter's JSON types are part of the public API.

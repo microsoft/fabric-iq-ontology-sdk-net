@@ -19,7 +19,8 @@ public partial class OntologyModel : JsonNodeBackedModel
         : this(new JsonObject
         {
             [JsonPropertyNames.CompatibilityLevel] =
-                JsonValue.Create(OntologyModelSerializer.OntologyCompatibilityLevel)
+                JsonValue.Create(OntologyModelSerializer.OntologyCompatibilityLevel),
+            [JsonPropertyNames.Model] = new JsonObject()
         })
     {
     }
@@ -33,13 +34,9 @@ public partial class OntologyModel : JsonNodeBackedModel
     internal JsonObject Root => _root;
 
     /// <summary>
-    /// Gets or sets the TMSL++ document name.
+    /// Gets the server-owned TMSL++ document name. General serialization preserves the incoming value.
     /// </summary>
-    public virtual string? Name
-    {
-        get => GetRootString(JsonPropertyNames.Name);
-        set => _root[JsonPropertyNames.Name] = value is null ? null : JsonValue.Create(value);
-    }
+    public virtual string? Name => GetRootString(JsonPropertyNames.Name);
 
     /// <summary>
     /// Gets or sets the TMSL++ document description.

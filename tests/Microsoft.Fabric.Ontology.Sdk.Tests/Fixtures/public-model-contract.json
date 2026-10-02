@@ -250,7 +250,6 @@
         "lineageTag": "LineageTag",
         "sourceLineageTag": "SourceLineageTag",
         "backingMeasure": "BackingMeasure",
-        "backingTable": "BackingTable",
         "synonyms": "Synonyms"
       }
     },
@@ -297,7 +296,6 @@
       "id": "measureReference",
       "api": "OntologyMeasureReference",
       "editable": {
-        "name": "Name",
         "table": "Table",
         "measure": "Measure"
       }
@@ -402,7 +400,6 @@
         "sourceLineageTag": "SourceLineageTag",
         "isHidden": "IsHidden",
         "formatString": "FormatString",
-        "formatStringDefinition": "FormatStringDefinition",
         "displayFolder": "DisplayFolder",
         "dataCategory": "DataCategory",
         "annotations": "Annotations"

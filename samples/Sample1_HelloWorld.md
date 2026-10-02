@@ -15,11 +15,11 @@ var client = new OntologyClient(
 OntologyModel model = client.GetOntologyModel(workspaceId, ontologyId).Value;
 model.Description = "Equipment and operating sites";
 
-OntologyModel committed = client.CreateOrReplaceOntologyModel(
+OntologyModel readback = client.CreateOrReplaceOntologyModel(
     WaitUntil.Completed,
     workspaceId,
     ontologyId,
     model).Value;
 
-Console.WriteLine(committed.Description);
+Console.WriteLine(readback.Description);
 ```

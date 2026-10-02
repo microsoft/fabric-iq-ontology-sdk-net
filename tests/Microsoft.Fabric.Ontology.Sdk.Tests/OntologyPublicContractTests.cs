@@ -11,6 +11,61 @@ namespace Microsoft.Fabric.Ontology.Sdk.Tests;
 public class OntologyPublicContractTests
 {
     [Test]
+    public void Fresh_Model_Has_A_Required_Empty_Model_Body()
+    {
+        var model = new OntologyModel();
+
+        Assert.That(OntologyModelSerializer.Serialize(model),
+            Is.EqualTo("""{"compatibilityLevel":1000000,"model":{}}"""));
+    }
+
+    [Test]
+    public void Clearing_Absent_Collections_Preserves_The_Fresh_Model_Envelope()
+    {
+        var model = new OntologyModel();
+
+        model.Entities.Clear();
+        model.Tables.Clear();
+        model.Relationships.Clear();
+        model.EntityRelationships.Clear();
+        model.Namespaces.Clear();
+        model.ReusableProperties.Clear();
+        model.Rules.Clear();
+        model.Metrics.Clear();
+        model.Expressions.Clear();
+        model.Annotations.Clear();
+
+        Assert.That(OntologyModelSerializer.Serialize(model),
+            Is.EqualTo("""{"compatibilityLevel":1000000,"model":{}}"""));
+    }
+
+    [TestCase("{}")]
+    [TestCase("""{"compatibilityLevel":1000000}""")]
+    [TestCase("""{"compatibilityLevel":"future","model":null}""")]
+    [TestCase("""{"model":42}""")]
+    [TestCase("""{"model":[]}""")]
+    public void Deserialization_Does_Not_Repair_Missing_Or_Malformed_Envelope_Fields(string json)
+    {
+        OntologyModel model = OntologyModelSerializer.Deserialize(json);
+        Assert.That(model.Entities, Is.Empty);
+        model.Entities.Clear();
+
+        Assert.That(OntologyModelSerializer.Serialize(model), Is.EqualTo(json));
+        Assert.That(OntologyModelSerializer.Serialize(model.DeepClone()), Is.EqualTo(json));
+    }
+
+    [TestCase("""{"name":"Server name","model":{}}""", "Server name")]
+    [TestCase("""{"name":null,"model":{}}""", null)]
+    [TestCase("""{"name":{"future":true},"model":{}}""", null)]
+    public void Server_Owned_Document_Name_Remains_Lossless(string json, string? expectedName)
+    {
+        OntologyModel model = OntologyModelSerializer.Deserialize(json);
+
+        Assert.That(model.Name, Is.EqualTo(expectedName));
+        Assert.That(OntologyModelSerializer.Serialize(model), Is.EqualTo(json));
+    }
+
+    [Test]
     public void Fresh_Model_Uses_The_Ontology_Compatibility_Level()
     {
         var model = new OntologyModel();

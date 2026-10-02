@@ -56,6 +56,7 @@ public class PublicDefinitionEndToEndTests
     }
 
     [Test]
+    [Category("PublicModel")]
     public async Task Expanded_Definition_RoundTrip()
     {
         await using RecordedTestSession session = await RecordedTestSession.StartAsync().ConfigureAwait(false);
@@ -85,6 +86,7 @@ public class PublicDefinitionEndToEndTests
                 workspaceId,
                 ontologyId).ConfigureAwait(false);
             OntologyModel firstEdit = initialResponse.Value;
+            Assert.That(firstEdit.Name, Is.EqualTo(displayName));
             firstEdit.Description = "First SDK update";
 
             Operation<OntologyModel> firstUpdate = await client.CreateOrReplaceOntologyModelAsync(
@@ -92,10 +94,12 @@ public class PublicDefinitionEndToEndTests
                 workspaceId,
                 ontologyId,
                 firstEdit).ConfigureAwait(false);
-            Response<OntologyModel> firstExpanded = await client.GetOntologyModelAsync(
-                workspaceId,
-                ontologyId).ConfigureAwait(false);
-            OntologyModel secondEdit = firstExpanded.Value;
+            Assert.Multiple(() =>
+            {
+                Assert.That(firstUpdate.Value.Name, Is.EqualTo(displayName));
+                Assert.That(firstUpdate.Value.Description, Is.EqualTo("First SDK update"));
+            });
+            OntologyModel secondEdit = firstUpdate.Value;
             secondEdit.Description = "Second SDK update";
 
             Operation<OntologyModel> secondUpdate = await client.CreateOrReplaceOntologyModelAsync(
@@ -103,16 +107,10 @@ public class PublicDefinitionEndToEndTests
                 workspaceId,
                 ontologyId,
                 secondEdit).ConfigureAwait(false);
-            Response<OntologyModel> finalResponse = await client.GetOntologyModelAsync(
-                workspaceId,
-                ontologyId).ConfigureAwait(false);
-
             Assert.Multiple(() =>
             {
+                Assert.That(secondUpdate.Value.Name, Is.EqualTo(displayName));
                 Assert.That(secondUpdate.Value.Description, Is.EqualTo("Second SDK update"));
-                Assert.That(finalResponse.Value.Description, Is.EqualTo("Second SDK update"));
-                Assert.That(firstUpdate.Value.Description, Is.EqualTo("First SDK update"));
-                Assert.That(initialResponse.Value, Is.Not.Null);
             });
         }
         finally

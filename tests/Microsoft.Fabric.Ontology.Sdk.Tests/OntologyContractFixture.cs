@@ -7,34 +7,7 @@ namespace Microsoft.Fabric.Ontology.Sdk.Tests;
 
 internal static class OntologyContractFixture
 {
-    internal static OntologyModel CreateServiceProfile()
-    {
-        OntologyModel model = CreateCompleteModel();
-        OntologyReusableProperty reusable = model.ReusableProperties[0];
-        model.ReusableProperties[0] = new OntologyReusableProperty
-        {
-            Name = reusable.Name,
-            Description = reusable.Description,
-            LineageTag = reusable.LineageTag
-        };
-        OntologyEntity truck = model.Entities[1];
-        truck.Properties.Remove(truck.Properties.Single(property => property.Name == "LocationHistory"));
-        truck.BaseEntityTypeQualifiedName = null;
-        truck.RevertMetadataOverride("description");
-        OntologyEntityProperty owner = truck.Properties.Single(property => property.Name == "Owner");
-        int ownerIndex = truck.Properties.IndexOf(owner);
-        truck.Properties[ownerIndex] = new OntologyEntityProperty
-        {
-            Name = owner.Name,
-            LineageTag = owner.LineageTag,
-            DataType = owner.DataType,
-            BackingConfiguration = owner.BackingConfiguration
-        };
-        model.Rules[0].QualifiedName = new OntologyQualifiedName(
-            OntologyQualifiedName.DefaultNamespace,
-            model.Rules[0].DisplayName!);
-        return model;
-    }
+    internal static OntologyModel CreateServiceProfile() => CreateCompleteModel();
 
     internal static OntologyModel CreateCompleteModel()
     {

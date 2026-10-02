@@ -412,16 +412,6 @@ public class OntologyMeasure : JsonNodeBackedModel
         set => SetString(JsonPropertyNames.FormatString, value);
     }
 
-    /// <summary>
-    /// Gets or sets a dynamic DAX display format. The model service might not accept
-    /// this field on table measures.
-    /// </summary>
-    public virtual OntologyFormatStringDefinition? FormatStringDefinition
-    {
-        get => GetObject(JsonPropertyNames.FormatStringDefinition, node => new OntologyFormatStringDefinition(node));
-        set => SetObject(JsonPropertyNames.FormatStringDefinition, value);
-    }
-
     /// <summary>Gets or sets the folder shown by client tools.</summary>
     public virtual string? DisplayFolder
     {

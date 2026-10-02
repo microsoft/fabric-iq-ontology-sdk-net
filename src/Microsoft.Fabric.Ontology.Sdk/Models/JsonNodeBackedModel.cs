@@ -629,7 +629,6 @@ internal static class JsonPropertyNames
     internal const string DataCategory = "dataCategory";
     internal const string DataType = "dataType";
     internal const string DisplayName = "displayName";
-    internal const string DisplayNameProperty = "displayNameProperty";
     internal const string DisplayFolder = "displayFolder";
     internal const string Description = "description";
     internal const string Entities = "entities";

@@ -78,6 +78,7 @@ public class OntologyModelClientTests
             Assert.That(error.Message, Does.Contain("The ontology does not exist."));
             Assert.That(error.Message, Does.Contain("request-123"));
             Assert.That(error.GetRawResponse(), Is.SameAs(response));
+            Assert.That(error.Data.Contains("OntologyModelWriteCommitted"), Is.False);
             Assert.That(response.Content.ToString(), Is.EqualTo(body));
             Assert.That(transport.Requests, Has.Count.EqualTo(1));
         });
@@ -196,7 +197,7 @@ public class OntologyModelClientTests
                 WaitUntil.Completed, s_workspaceId, s_ontologyId, model);
         }
 
-        Assert.That(transport.Requests.Single().Content, Is.EqualTo(JsonNode.Parse(json)!.ToJsonString()));
+        Assert.That(transport.Requests[0].Content, Is.EqualTo(JsonNode.Parse(json)!.ToJsonString()));
         Assert.That(OntologyModelSerializer.Serialize(model), Is.EqualTo(json));
     }
 
@@ -314,46 +315,18 @@ public class OntologyModelClientTests
         Assert.That(transport.Requests.Single().Uri.Query, Is.EqualTo("?form=Expanded"));
     }
 
-    [TestCase(false, "Canonical")]
-    [TestCase(true, "FutureForm")]
-    public async Task Get_Uses_The_Requested_Extensible_Form(bool async, string form)
-    {
-        var transport = new MockPipelineTransport(new MockPipelineResponse(200, """{"model":{}}"""));
-        OntologyClient client = CreateClient(transport);
-
-        if (async)
-        {
-            _ = await client.GetOntologyModelAsync(
-                s_workspaceId,
-                s_ontologyId,
-                new OntologyModelForm(form),
-                default);
-        }
-        else
-        {
-            _ = client.GetOntologyModel(
-                s_workspaceId,
-                s_ontologyId,
-                new OntologyModelForm(form),
-                default);
-        }
-
-        Assert.That(transport.Requests.Single().Uri.Query, Is.EqualTo("?form=" + form));
-    }
-
     [Test]
-    public void Get_Rejects_An_Uninitialized_Form_Before_Transport()
+    public void Public_Model_Api_Does_Not_Expose_Form_Selection()
     {
-        var transport = new MockPipelineTransport();
-        OntologyClient client = CreateClient(transport);
-
-        Assert.Throws<ArgumentException>(() =>
-            client.GetOntologyModel(
-                s_workspaceId,
-                s_ontologyId,
-                default(OntologyModelForm),
-                default));
-        Assert.That(transport.Requests, Is.Empty);
+        Assert.That(typeof(OntologyClient).Assembly.GetType(
+            "Microsoft.Fabric.Ontology.Sdk.Models.OntologyModelForm"), Is.Null);
+        foreach (string method in new[] { "GetOntologyModel", "GetOntologyModelAsync" })
+        {
+            var overloads = typeof(OntologyClient).GetMethods().Where(m => m.Name == method).ToArray();
+            Assert.That(overloads, Has.Length.EqualTo(1));
+            Assert.That(overloads[0].GetParameters().Select(p => p.ParameterType),
+                Is.EqualTo(new[] { typeof(Guid), typeof(Guid), typeof(CancellationToken) }));
+        }
     }
 
     [Test]
@@ -472,17 +445,19 @@ public class OntologyModelClientTests
     }
 
     [Test]
-    public void Canonical_Response_Refreshes_Model_Before_Second_Update()
+    public void Expanded_Readback_Refreshes_Model_Before_Second_Update()
     {
-        const string firstCanonical = """
-            {"id":"33333333-3333-3333-3333-333333333333","model":{"tables":[{"name":"Sensors","lineageTag":"server-lineage","futureTable":true}]}}
+        const string firstExpanded = """
+            {"name":"SensorsOntology","compatibilityLevel":1000000,"model":{"tables":[{"name":"Sensors","lineageTag":"server-lineage","futureTable":true}]}}
             """;
-        const string secondCanonical = """
-            {"id":"33333333-3333-3333-3333-333333333333","model":{"tables":[{"name":"Readings","lineageTag":"server-lineage","futureTable":true}]}}
+        const string secondExpanded = """
+            {"name":"SensorsOntology","compatibilityLevel":1000000,"model":{"tables":[{"name":"Readings","lineageTag":"server-lineage","futureTable":true}]}}
             """;
         var transport = new MockPipelineTransport(
-            new MockPipelineResponse(200, firstCanonical),
-            new MockPipelineResponse(200, secondCanonical));
+            new MockPipelineResponse(200, """{"model":{}}"""),
+            new MockPipelineResponse(200, firstExpanded),
+            new MockPipelineResponse(200, """{"model":{}}"""),
+            new MockPipelineResponse(200, secondExpanded));
         OntologyClient client = CreateClient(transport);
         OntologyModel model = OntologyModelSerializer.Deserialize(
             """{"model":{"tables":[{"name":"Sensors"}]}}""");
@@ -500,29 +475,30 @@ public class OntologyModelClientTests
             s_ontologyId,
             committed);
 
-        string secondBody = transport.Requests[1].Content!;
+        string secondBody = transport.Requests[2].Content!;
         Assert.Multiple(() =>
         {
             Assert.That(first.Value, Is.Not.SameAs(model));
             Assert.That(second.Value, Is.Not.SameAs(committed));
-            Assert.That(secondBody, Does.Contain("\"id\":\"33333333-3333-3333-3333-333333333333\""));
+            Assert.That(secondBody, Does.Contain("\"name\":\"SensorsOntology\""));
             Assert.That(secondBody, Does.Contain("\"lineageTag\":\"server-lineage\""));
             Assert.That(secondBody, Does.Contain("\"futureTable\":true"));
             Assert.That(secondBody, Does.Contain("\"name\":\"Readings\""));
             Assert.That(
                 OntologyModelSerializer.Serialize(second.Value),
-                Does.Contain("\"id\":\"33333333-3333-3333-3333-333333333333\""));
+                Does.Contain("\"name\":\"SensorsOntology\""));
         });
     }
 
     [TestCase(false)]
     [TestCase(true)]
-    public async Task Immediate_Model_Response_Completes_Without_Polling(bool async)
+    public async Task Immediate_Model_Response_Reads_Expanded_Without_Polling(bool async)
     {
         var response = new MockPipelineResponse(
             200,
             """{"compatibilityLevel":1000000,"model":{"namespaces":[{"name":"default","lineageTag":"default"}]}}""");
-        var transport = new MockPipelineTransport(response);
+        var initial = new MockPipelineResponse(200, """{"model":{}}""");
+        var transport = new MockPipelineTransport(initial, response);
         OntologyClient client = CreateClient(transport);
         var input = new OntologyModel();
         Operation<OntologyModel> operation = async
@@ -534,43 +510,49 @@ public class OntologyModelClientTests
         Assert.That(operation.GetRawResponse().Status, Is.EqualTo(200));
         Assert.That(operation.Value, Is.Not.SameAs(input));
         Assert.That(operation.Value.Namespaces[0].LineageTag, Is.EqualTo("default"));
-        Assert.That(transport.Requests, Has.Count.EqualTo(1));
+        Assert.That(transport.Requests, Has.Count.EqualTo(2));
         Assert.That(transport.Requests[0].Uri.AbsolutePath, Does.EndWith("/model"));
+        Assert.That(transport.Requests[1].Method, Is.EqualTo(RequestMethod.Get));
+        Assert.That(transport.Requests[1].Uri.Query, Is.EqualTo("?form=Expanded"));
+        Assert.That(initial.IsDisposed, Is.True);
         Assert.That(response.IsDisposed, Is.False);
+
+        Response completedResponse = async
+            ? await operation.UpdateStatusAsync()
+            : operation.UpdateStatus();
+        Assert.That(completedResponse, Is.SameAs(response));
+        Assert.That(transport.Requests, Has.Count.EqualTo(2));
     }
 
     [TestCase(false, WaitUntil.Completed)]
     [TestCase(true, WaitUntil.Completed)]
     [TestCase(false, WaitUntil.Started)]
     [TestCase(true, WaitUntil.Started)]
-    public void Malformed_Immediate_Response_Is_Disposed(bool async, WaitUntil waitUntil)
+    public void Malformed_Expanded_Readback_Is_Disposed(bool async, WaitUntil waitUntil)
     {
         var response = new MockPipelineResponse(200, "not json");
-        var transport = new MockPipelineTransport(response);
+        var transport = new MockPipelineTransport(new MockPipelineResponse(200, """{"model":{}}"""), response);
         OntologyClient client = CreateClient(transport);
 
-        if (async)
-        {
-            _ = Assert.CatchAsync<JsonException>(async () =>
-                await client.CreateOrReplaceOntologyModelAsync(
-                    waitUntil, s_workspaceId, s_ontologyId, new OntologyModel()));
-        }
-        else
-        {
-            _ = Assert.Catch<JsonException>(() =>
-                client.CreateOrReplaceOntologyModel(
-                    waitUntil, s_workspaceId, s_ontologyId, new OntologyModel()));
-        }
+        JsonException? error = async
+            ? Assert.CatchAsync<JsonException>(async () => await client.CreateOrReplaceOntologyModelAsync(
+                waitUntil, s_workspaceId, s_ontologyId, new OntologyModel()))
+            : Assert.Catch<JsonException>(() => client.CreateOrReplaceOntologyModel(
+                waitUntil, s_workspaceId, s_ontologyId, new OntologyModel()));
 
         Assert.That(response.IsDisposed, Is.True);
+        Assert.That(error!.Data["OntologyModelWriteCommitted"], Is.True);
+        Assert.That(error.Message, Does.Contain("write succeeded"));
+        Assert.That(error.InnerException, Is.InstanceOf<JsonException>());
     }
 
     [TestCase(false)]
     [TestCase(true)]
-    public async Task Immediate_CreateOrReplace_Uses_Canonical_Response_Even_When_Only_Started_Is_Requested(bool async)
+    public async Task Immediate_CreateOrReplace_Reads_Expanded_Even_When_Only_Started_Is_Requested(bool async)
     {
         var transport = new MockPipelineTransport(
-            new MockPipelineResponse(200, """{"model":{"canonical":true}}"""));
+            new MockPipelineResponse(200, """{"model":{"canonical":true}}"""),
+            new MockPipelineResponse(200, """{"name":"ServerName","model":{"expanded":true}}"""));
         OntologyClient client = CreateClient(transport);
 
         Operation<OntologyModel> operation = async
@@ -582,8 +564,11 @@ public class OntologyModelClientTests
         Assert.Multiple(() =>
         {
             Assert.That(operation.HasCompleted, Is.True);
-            Assert.That(OntologyModelSerializer.Serialize(operation.Value), Does.Contain("\"canonical\":true"));
-            Assert.That(transport.Requests, Has.Count.EqualTo(1));
+            Assert.That(OntologyModelSerializer.Serialize(operation.Value), Does.Contain("\"expanded\":true"));
+            Assert.That(OntologyModelSerializer.Serialize(operation.Value), Does.Not.Contain("\"canonical\""));
+            Assert.That(operation.Value.Name, Is.EqualTo("ServerName"));
+            Assert.That(transport.Requests, Has.Count.EqualTo(2));
+            Assert.That(transport.Requests[1].Uri.Query, Is.EqualTo("?form=Expanded"));
         });
     }
 
@@ -594,7 +579,7 @@ public class OntologyModelClientTests
         const string operationUrl = "https://example.test/v1/operations/op-1";
         MockPipelineResponse initialResponse = Accepted(operationUrl);
         var pollResponse = new MockPipelineResponse(200, """{"status":"Succeeded"}""");
-        var resultResponse = new MockPipelineResponse(200, """{"model":{"canonical":true}}""");
+        var resultResponse = new MockPipelineResponse(200, """{"model":{"expanded":true}}""");
         var transport = new MockPipelineTransport(
             initialResponse,
             pollResponse,
@@ -627,7 +612,7 @@ public class OntologyModelClientTests
         Assert.Multiple(() =>
         {
             Assert.That(operation.HasCompleted, Is.True);
-            Assert.That(OntologyModelSerializer.Serialize(operation.Value), Does.Contain("\"canonical\":true"));
+            Assert.That(OntologyModelSerializer.Serialize(operation.Value), Does.Contain("\"expanded\":true"));
             Assert.That(transport.Requests, Has.Count.EqualTo(3));
             Assert.That(initialResponse.IsDisposed, Is.True);
             Assert.That(pollResponse.IsDisposed, Is.True);
@@ -671,7 +656,7 @@ public class OntologyModelClientTests
             Assert.That(
                 transport.Requests.Skip(1).Take(2).Select(request => request.Uri.AbsoluteUri),
                 Is.All.EqualTo(operationUrl));
-            Assert.That(transport.Requests.Last().Uri.AbsoluteUri, Is.EqualTo(operationUrl + "/result"));
+            Assert.That(transport.Requests.Last().Uri.AbsoluteUri, Is.EqualTo(ExpandedModelUrl));
             Assert.That(transport.Requests.Select(request => request.Uri.AbsoluteUri),
                 Has.None.Contains("__internal"));
             Assert.That(initialResponse.IsDisposed, Is.True);
@@ -682,7 +667,7 @@ public class OntologyModelClientTests
     }
 
     [Test]
-    public void Accepted_CreateOrReplace_Derives_Result_From_Repeated_Poll_Location()
+    public void Accepted_CreateOrReplace_Reads_Expanded_When_Terminal_Location_Repeats_Poll_Url()
     {
         const string operationUrl = "https://example.test/v1/operations/op-1";
         var transport = new MockPipelineTransport(
@@ -700,7 +685,7 @@ public class OntologyModelClientTests
             model);
 
         Assert.That(operation.HasCompleted, Is.True);
-        Assert.That(transport.Requests.Last().Uri.AbsoluteUri, Is.EqualTo(operationUrl + "/result"));
+        Assert.That(transport.Requests.Last().Uri.AbsoluteUri, Is.EqualTo(ExpandedModelUrl));
     }
 
     [Test]
@@ -726,17 +711,18 @@ public class OntologyModelClientTests
         Assert.Multiple(() =>
         {
             Assert.That(transport.Requests[1].Uri.AbsoluteUri, Is.EqualTo(expectedOperationUrl));
-            Assert.That(transport.Requests[2].Uri.AbsoluteUri, Is.EqualTo(expectedOperationUrl + "/result"));
+            Assert.That(transport.Requests[2].Uri.AbsoluteUri, Is.EqualTo(ExpandedModelUrl));
         });
     }
 
     [Test]
-    public void Accepted_CreateOrReplace_Appends_Result_Path_Before_Query()
+    public void Accepted_CreateOrReplace_Does_Not_Fetch_Unneeded_Canonical_Result()
     {
         const string operationUrl = "https://example.test/v1/operations/op-1?api-version=1";
         var transport = new MockPipelineTransport(
             Accepted(operationUrl),
-            new MockPipelineResponse(200, """{"status":"Succeeded"}"""),
+            new MockPipelineResponse(200, """{"status":"Succeeded"}""")
+                .WithHeader("Location", "https://example.test/v1/operations/relocated/result?ticket=abc"),
             new MockPipelineResponse(200, """{"model":{}}"""));
         OntologyClient client = CreateClient(transport);
 
@@ -748,14 +734,15 @@ public class OntologyModelClientTests
 
         Assert.That(
             transport.Requests.Last().Uri.AbsoluteUri,
-            Is.EqualTo("https://example.test/v1/operations/op-1/result?api-version=1"));
+            Is.EqualTo(ExpandedModelUrl));
     }
 
     [Test]
     public void Successful_CreateOrReplace_Does_Not_Invalidate_Original_Child_Objects()
     {
         var transport = new MockPipelineTransport(
-            new MockPipelineResponse(200, """{"model":{"tables":[{"name":"Canonical"}]}}"""));
+            new MockPipelineResponse(200, """{"model":{"tables":[{"name":"Canonical"}]}}"""),
+            new MockPipelineResponse(200, """{"model":{"tables":[{"name":"Expanded"}]}}"""));
         OntologyClient client = CreateClient(transport);
         OntologyModel submitted = OntologyModelSerializer.Deserialize(
             """{"model":{"tables":[{"name":"Submitted"}]}}""");
@@ -771,7 +758,7 @@ public class OntologyModelClientTests
         Assert.Multiple(() =>
         {
             Assert.That(submitted.Tables[0].Name, Is.EqualTo("EditedAfterSubmit"));
-            Assert.That(operation.Value.Tables[0].Name, Is.EqualTo("Canonical"));
+            Assert.That(operation.Value.Tables[0].Name, Is.EqualTo("Expanded"));
         });
     }
 
@@ -896,16 +883,17 @@ public class OntologyModelClientTests
 
     [TestCase(false)]
     [TestCase(true)]
-    public async Task Failed_Lro_Result_Response_Remains_Usable(bool async)
+    public async Task Failed_Expanded_Readback_Preserves_Details_And_Can_Be_Retried_Without_Polling(bool async)
     {
         const string operationUrl = "https://example.test/v1/operations/op-1";
         var resultResponse = new MockPipelineResponse(
             500,
-            """{"error":{"code":"ResultUnavailable","message":"The result is unavailable."}}""");
+            """{"errorCode":"ExpandNotSupported","message":"Expansion is disabled.","requestId":"readback-123","moreDetails":[{"message":"Expansion flight is required."}]}""");
         var transport = new MockPipelineTransport(
             Accepted(operationUrl),
             new MockPipelineResponse(200, """{"status":"Succeeded"}"""),
-            resultResponse);
+            resultResponse,
+            new MockPipelineResponse(200, """{"name":"ServerName","model":{"expanded":true}}"""));
         OntologyClient client = CreateClient(transport);
         Operation<OntologyModel> operation = async
             ? await client.CreateOrReplaceOntologyModelAsync(
@@ -920,10 +908,273 @@ public class OntologyModelClientTests
         Assert.Multiple(() =>
         {
             Assert.That(error!.Status, Is.EqualTo(500));
-            Assert.That(error.ErrorCode, Is.EqualTo("ResultUnavailable"));
+            Assert.That(error.ErrorCode, Is.EqualTo("ExpandNotSupported"));
+            Assert.That(error.Message, Does.Contain("write succeeded"));
+            Assert.That(error.Message, Does.Contain("Expansion is disabled."));
+            Assert.That(error.Data["OntologyModelWriteCommitted"], Is.True);
+            Assert.That(error.Data["requestId"], Is.EqualTo("readback-123"));
             Assert.That(error.GetRawResponse(), Is.SameAs(resultResponse));
             Assert.That(resultResponse.IsDisposed, Is.False);
-            Assert.That(resultResponse.Content.ToString(), Does.Contain("The result is unavailable."));
+            Assert.That(resultResponse.Content.ToString(), Does.Contain("Expansion flight is required."));
+            Assert.That(operation.HasCompleted, Is.False);
+            Assert.That(operation.HasValue, Is.False);
+            Assert.Throws<InvalidOperationException>(() => _ = operation.Value);
+        });
+
+        if (async)
+        {
+            await operation.UpdateStatusAsync();
+        }
+        else
+        {
+            operation.UpdateStatus();
+        }
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(operation.HasCompleted, Is.True);
+            Assert.That(operation.Value.Name, Is.EqualTo("ServerName"));
+            Assert.That(transport.Requests.Count(r => r.Method == RequestMethod.Post), Is.EqualTo(1));
+            Assert.That(transport.Requests.Skip(2).Select(r => r.Uri.AbsoluteUri),
+                Is.All.EqualTo(ExpandedModelUrl));
+            Assert.That(resultResponse.IsDisposed, Is.True);
+        });
+    }
+
+    [TestCase(false, false)]
+    [TestCase(true, false)]
+    [TestCase(false, true)]
+    [TestCase(true, true)]
+    public async Task Expanded_Readback_Retries_Get_Not_Post(bool async, bool accepted)
+    {
+        var responses = new List<MockPipelineResponse>
+        {
+            accepted ? Accepted("https://example.test/v1/operations/op-1") : new MockPipelineResponse(200)
+        };
+        if (accepted)
+        {
+            responses.Add(new MockPipelineResponse(200, """{"status":"Succeeded"}"""));
+        }
+        responses.Add(new MockPipelineResponse(500, """{"errorCode":"TemporaryFailure","message":"Retry read."}"""));
+        responses.Add(new MockPipelineResponse(200, """{"name":"ServerName","model":{}}"""));
+        var transport = new MockPipelineTransport(responses.ToArray());
+        OntologyClient client = CreateClient(transport, maxRetries: 1);
+
+        Operation<OntologyModel> operation = async
+            ? await client.CreateOrReplaceOntologyModelAsync(
+                WaitUntil.Completed, s_workspaceId, s_ontologyId, new OntologyModel())
+            : client.CreateOrReplaceOntologyModel(
+                WaitUntil.Completed, s_workspaceId, s_ontologyId, new OntologyModel());
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(operation.Value.Name, Is.EqualTo("ServerName"));
+            Assert.That(transport.Requests.Count(r => r.Method == RequestMethod.Post), Is.EqualTo(1));
+            Assert.That(transport.Requests.TakeLast(2).Select(r => r.Uri.AbsoluteUri),
+                Is.All.EqualTo(ExpandedModelUrl));
+        });
+    }
+
+    [TestCase(false, WaitUntil.Started)]
+    [TestCase(true, WaitUntil.Started)]
+    [TestCase(false, WaitUntil.Completed)]
+    [TestCase(true, WaitUntil.Completed)]
+    public void Immediate_Readback_Failure_Distinguishes_Successful_Write(bool async, WaitUntil waitUntil)
+    {
+        var initial = new MockPipelineResponse(200, """{"model":{"canonical":true}}""");
+        var failure = new MockPipelineResponse(400, """{"errorCode":"ExpandNotSupported","message":"Expansion is disabled."}""");
+        var transport = new MockPipelineTransport(initial, failure);
+        OntologyClient client = CreateClient(transport);
+        RequestFailedException? error = async
+            ? Assert.ThrowsAsync<RequestFailedException>(async () => await client.CreateOrReplaceOntologyModelAsync(
+                waitUntil, s_workspaceId, s_ontologyId, new OntologyModel()))
+            : Assert.Throws<RequestFailedException>(() => client.CreateOrReplaceOntologyModel(
+                waitUntil, s_workspaceId, s_ontologyId, new OntologyModel()));
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(error!.Data["OntologyModelWriteCommitted"], Is.True);
+            Assert.That(error.Message, Does.Contain("write succeeded"));
+            Assert.That(error.ErrorCode, Is.EqualTo("ExpandNotSupported"));
+            Assert.That(error.GetRawResponse(), Is.SameAs(failure));
+            Assert.That(initial.IsDisposed, Is.True);
+            Assert.That(failure.IsDisposed, Is.False);
+            Assert.That(transport.Requests.Select(r => r.Method),
+                Is.EqualTo(new[] { RequestMethod.Post, RequestMethod.Get }));
+        });
+    }
+
+    [TestCase(false)]
+    [TestCase(true)]
+    public async Task Cancellation_After_Lro_Success_Can_Resume_Expanded_Readback(bool async)
+    {
+        using var cancellation = new CancellationTokenSource();
+        var transport = new MockPipelineTransport(
+            Accepted("https://example.test/v1/operations/op-1"),
+            new MockPipelineResponse(200, """{"status":"Succeeded"}"""),
+            new MockPipelineResponse(200, """{"name":"ServerName","model":{}}"""))
+        {
+            OnRequest = message =>
+            {
+                if (message.Request.Uri.ToUri().Query == "?form=Expanded")
+                {
+                    cancellation.Cancel();
+                    message.CancellationToken.ThrowIfCancellationRequested();
+                }
+            }
+        };
+        OntologyClient client = CreateClient(transport);
+        Operation<OntologyModel> operation = async
+            ? await client.CreateOrReplaceOntologyModelAsync(
+                WaitUntil.Started, s_workspaceId, s_ontologyId, new OntologyModel())
+            : client.CreateOrReplaceOntologyModel(
+                WaitUntil.Started, s_workspaceId, s_ontologyId, new OntologyModel());
+
+        OperationCanceledException? error = async
+            ? Assert.CatchAsync<OperationCanceledException>(async () => await operation.UpdateStatusAsync(cancellation.Token))
+            : Assert.Catch<OperationCanceledException>(() => operation.UpdateStatus(cancellation.Token));
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(error!.Data["OntologyModelWriteCommitted"], Is.True);
+            Assert.That(error.Message, Does.Contain("write succeeded"));
+            Assert.That(error.CancellationToken, Is.EqualTo(cancellation.Token));
+            Assert.That(operation.HasCompleted, Is.False);
+            Assert.That(operation.HasValue, Is.False);
+        });
+
+        transport.OnRequest = null;
+        if (async)
+        {
+            await operation.UpdateStatusAsync();
+        }
+        else
+        {
+            operation.UpdateStatus();
+        }
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(operation.Value.Name, Is.EqualTo("ServerName"));
+            Assert.That(transport.Requests.Count(r => r.Method == RequestMethod.Post), Is.EqualTo(1));
+            Assert.That(transport.Requests.Count(r => r.Uri.AbsolutePath.Contains("/operations/")), Is.EqualTo(1));
+            Assert.That(transport.Requests.Last().Uri.AbsoluteUri, Is.EqualTo(ExpandedModelUrl));
+        });
+    }
+
+    [TestCase(false)]
+    [TestCase(true)]
+    public void Immediate_Readback_Cancellation_Disposes_The_Unreturned_Operation_Response(bool async)
+    {
+        using var cancellation = new CancellationTokenSource();
+        var initial = new MockPipelineResponse(200);
+        var transport = new MockPipelineTransport(initial)
+        {
+            OnRequest = message =>
+            {
+                if (message.Request.Method == RequestMethod.Post)
+                {
+                    cancellation.Cancel();
+                }
+            }
+        };
+        OntologyClient client = CreateClient(transport);
+        OperationCanceledException? error = async
+            ? Assert.CatchAsync<OperationCanceledException>(async () => await client.CreateOrReplaceOntologyModelAsync(
+                WaitUntil.Started, s_workspaceId, s_ontologyId, new OntologyModel(), cancellation.Token))
+            : Assert.Catch<OperationCanceledException>(() => client.CreateOrReplaceOntologyModel(
+                WaitUntil.Started, s_workspaceId, s_ontologyId, new OntologyModel(), cancellation.Token));
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(error!.Data["OntologyModelWriteCommitted"], Is.True);
+            Assert.That(initial.IsDisposed, Is.True);
+            Assert.That(transport.Requests, Has.Count.EqualTo(1));
+        });
+    }
+
+    [TestCase(false)]
+    [TestCase(true)]
+    public void Readback_Transport_Failure_Reports_Commit_And_Disposes_Unreturned_Response(bool async)
+    {
+        var initial = new MockPipelineResponse(200);
+        var cause = new RequestFailedException(0, "Connection failed.", "TransportFailure", null);
+        var transport = new MockPipelineTransport(initial)
+        {
+            OnRequest = message =>
+            {
+                if (message.Request.Method == RequestMethod.Get)
+                {
+                    throw cause;
+                }
+            }
+        };
+        OntologyClient client = CreateClient(transport);
+        RequestFailedException? error = async
+            ? Assert.ThrowsAsync<RequestFailedException>(async () => await client.CreateOrReplaceOntologyModelAsync(
+                WaitUntil.Completed, s_workspaceId, s_ontologyId, new OntologyModel()))
+            : Assert.Throws<RequestFailedException>(() => client.CreateOrReplaceOntologyModel(
+                WaitUntil.Completed, s_workspaceId, s_ontologyId, new OntologyModel()));
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(error!.Status, Is.Zero);
+            Assert.That(error.ErrorCode, Is.EqualTo("TransportFailure"));
+            Assert.That(error.InnerException, Is.SameAs(cause));
+            Assert.That(error.Data["OntologyModelWriteCommitted"], Is.True);
+            Assert.That(error.Message, Does.Contain("write succeeded"));
+            Assert.That(initial.IsDisposed, Is.True);
+            Assert.That(transport.Requests.Count(r => r.Method == RequestMethod.Post), Is.EqualTo(1));
+        });
+    }
+
+    [TestCase(false)]
+    [TestCase(true)]
+    public async Task Malformed_Lro_Readback_Can_Be_Retried_Without_Repeating_The_Write(bool async)
+    {
+        var malformed = new MockPipelineResponse(200, "not json");
+        var expanded = new MockPipelineResponse(200, """{"name":"ServerName","model":{}}""");
+        var transport = new MockPipelineTransport(
+            Accepted("https://example.test/v1/operations/op-1"),
+            new MockPipelineResponse(200, """{"status":"Succeeded"}"""),
+            malformed,
+            expanded);
+        OntologyClient client = CreateClient(transport);
+        Operation<OntologyModel> operation = async
+            ? await client.CreateOrReplaceOntologyModelAsync(
+                WaitUntil.Started, s_workspaceId, s_ontologyId, new OntologyModel())
+            : client.CreateOrReplaceOntologyModel(
+                WaitUntil.Started, s_workspaceId, s_ontologyId, new OntologyModel());
+
+        JsonException? error = async
+            ? Assert.CatchAsync<JsonException>(async () => await operation.UpdateStatusAsync())
+            : Assert.Catch<JsonException>(() => operation.UpdateStatus());
+        Assert.Multiple(() =>
+        {
+            Assert.That(error!.Data["OntologyModelWriteCommitted"], Is.True);
+            Assert.That(operation.HasCompleted, Is.False);
+            Assert.That(operation.HasValue, Is.False);
+            Assert.That(operation.GetRawResponse(), Is.SameAs(malformed));
+            Assert.That(malformed.IsDisposed, Is.False);
+        });
+
+        if (async)
+        {
+            await operation.UpdateStatusAsync();
+        }
+        else
+        {
+            operation.UpdateStatus();
+        }
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(operation.GetRawResponse(), Is.SameAs(expanded));
+            Assert.That(operation.Value.Name, Is.EqualTo("ServerName"));
+            Assert.That(malformed.IsDisposed, Is.True);
+            Assert.That(transport.Requests.Count(r => r.Method == RequestMethod.Post), Is.EqualTo(1));
+            Assert.That(transport.Requests.Skip(2).Select(r => r.Uri.AbsoluteUri),
+                Is.All.EqualTo(ExpandedModelUrl));
         });
     }
 
@@ -1059,11 +1310,11 @@ public class OntologyModelClientTests
 
     [TestCase(false)]
     [TestCase(true)]
-    public void Malformed_Committed_Response_Does_Not_Mutate_Model(bool async)
+    public void Malformed_Expanded_Readback_Does_Not_Mutate_Model(bool async)
     {
         const string original = """{"model":{"tables":[{"name":"Sensors"}]}}""";
         var response = new MockPipelineResponse(200, "not json");
-        var transport = new MockPipelineTransport(response);
+        var transport = new MockPipelineTransport(new MockPipelineResponse(200, """{"model":{}}"""), response);
         OntologyClient client = CreateClient(transport);
         OntologyModel model = OntologyModelSerializer.Deserialize(original);
 
@@ -1170,7 +1421,11 @@ public class OntologyModelClientTests
     }
 
     private static MockPipelineTransport SuccessfulImmediateUpdate() =>
-        new(new MockPipelineResponse(200, """{"model":{}}"""));
+        new(new MockPipelineResponse(200, """{"model":{}}"""),
+            new MockPipelineResponse(200, """{"name":"ServerName","compatibilityLevel":1000000,"model":{}}"""));
+
+    private static string ExpandedModelUrl =>
+        $"https://example.test/v1/workspaces/{s_workspaceId}/ontologies/{s_ontologyId}/model?form=Expanded";
 
     private static OntologyClient CreateClient(MockPipelineTransport transport, int maxRetries = 0)
     {

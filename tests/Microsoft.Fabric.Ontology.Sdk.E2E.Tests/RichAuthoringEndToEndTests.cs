@@ -8,6 +8,7 @@ using Microsoft.Fabric.Ontology.Sdk.Models;
 namespace Microsoft.Fabric.Ontology.Sdk.E2E.Tests;
 
 [TestFixture]
+[Category("PublicModel")]
 public class RichAuthoringEndToEndTests
 {
     [Test]
@@ -36,6 +37,7 @@ public class RichAuthoringEndToEndTests
             Response<OntologyModel> initial = await client.GetOntologyModelAsync(
                 workspaceId,
                 created.Value.Id).ConfigureAwait(false);
+            Assert.That(initial.Value.Name, Is.EqualTo(displayName));
             OntologyModel authored = BuildCrossSourceModel(
                 initial.Value,
                 workspaceId,
@@ -46,32 +48,28 @@ public class RichAuthoringEndToEndTests
                 kqlQueryServiceUri,
                 kqlTableName);
 
-            _ = await client.CreateOrReplaceOntologyModelAsync(
+            Operation<OntologyModel> update = await client.CreateOrReplaceOntologyModelAsync(
                 WaitUntil.Completed,
                 workspaceId,
                 created.Value.Id,
                 authored).ConfigureAwait(false);
-            Response<OntologyModel> expanded = await client.GetOntologyModelAsync(
-                workspaceId,
-                created.Value.Id).ConfigureAwait(false);
-            OntologyModel readback = expanded.Value;
+            OntologyModel readback = update.Value;
+            Assert.That(readback.Name, Is.EqualTo(displayName));
             OntologyProjectedMetric projectedMetric = readback.Metrics
                 .OfType<OntologyProjectedMetric>()
                 .Single(metric => metric.BackingMeasure?.Measure == "Equipment Count");
             projectedMetric.Synonyms.Add("Equipment total");
 
-            _ = await client.CreateOrReplaceOntologyModelAsync(
+            Operation<OntologyModel> enrichmentUpdate = await client.CreateOrReplaceOntologyModelAsync(
                 WaitUntil.Completed,
                 workspaceId,
                 created.Value.Id,
                 readback).ConfigureAwait(false);
-            Response<OntologyModel> enrichedExpanded = await client.GetOntologyModelAsync(
-                workspaceId,
-                created.Value.Id).ConfigureAwait(false);
-            OntologyModel enrichedReadback = enrichedExpanded.Value;
+            OntologyModel enrichedReadback = enrichmentUpdate.Value;
 
             Assert.Multiple(() =>
             {
+                Assert.That(enrichedReadback.Name, Is.EqualTo(displayName));
                 Assert.That(enrichedReadback.Tables, Has.Count.EqualTo(2));
                 Assert.That(enrichedReadback.Relationships, Has.Count.EqualTo(1));
                 Assert.That(enrichedReadback.Entities, Has.Count.EqualTo(2));
@@ -137,6 +135,7 @@ public class RichAuthoringEndToEndTests
                 workspaceId,
                 created.Value.Id).ConfigureAwait(false);
             OntologyModel model = initial.Value;
+            Assert.That(model.Name, Is.EqualTo(displayName));
             model.Description = "Semantic model binding E2E";
             var source = new OntologyNamedExpression
             {
@@ -204,18 +203,16 @@ public class RichAuthoringEndToEndTests
                 }
             });
 
-            _ = await client.CreateOrReplaceOntologyModelAsync(
+            Operation<OntologyModel> update = await client.CreateOrReplaceOntologyModelAsync(
                 WaitUntil.Completed,
                 workspaceId,
                 created.Value.Id,
                 model).ConfigureAwait(false);
-            Response<OntologyModel> expanded = await client.GetOntologyModelAsync(
-                workspaceId,
-                created.Value.Id).ConfigureAwait(false);
-            OntologyModel readback = expanded.Value;
+            OntologyModel readback = update.Value;
 
             Assert.Multiple(() =>
             {
+                Assert.That(readback.Name, Is.EqualTo(displayName));
                 Assert.That(readback.Expressions, Has.Count.EqualTo(1));
                 Assert.That(readback.Tables, Has.Count.EqualTo(1));
                 Assert.That(readback.Entities, Has.Count.EqualTo(1));
@@ -350,7 +347,6 @@ public class RichAuthoringEndToEndTests
             Name = "Equipment",
             LineageTag = "entity-equipment",
             BackingTable = equipment.Name,
-            DisplayNameProperty = "Name",
             KeyProperties = { "EquipmentId" },
             Properties =
             {

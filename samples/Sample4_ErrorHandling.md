@@ -15,6 +15,11 @@ try
         ontologyId,
         model);
 }
+catch (Exception ex) when (ex.Data["OntologyModelWriteCommitted"] is true)
+{
+    Console.Error.WriteLine($"The write committed, but Expanded readback failed: {ex.Message}");
+    // Recover with a GET, not by replaying the write.
+}
 catch (RequestFailedException ex) when (ex.ErrorCode == "InvalidOntologyModel")
 {
     Console.Error.WriteLine($"Model validation failed: {ex.ErrorCode} {ex.Message}");
@@ -30,3 +35,10 @@ The SDK preserves that poll response, so classify model failures by
 `ErrorCode`. An actual write conflict still has HTTP status 409.
 
 The SDK does not retry whole-document POST requests. The service contract does not yet provide a conditional-write token, so callers should avoid concurrent read-modify-write sessions against the same ontology.
+
+A successful write is followed by an Expanded GET. If that readback fails, the
+SDK preserves the exception category and sets
+`Data["OntologyModelWriteCommitted"]` to `true`. Check this marker before
+classifying ordinary write failures. It also covers readback cancellation and
+JSON errors, not just `RequestFailedException`. Retrieve the model again when
+appropriate; the SDK does not replay the POST or return a canonical fallback.

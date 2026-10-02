@@ -20,17 +20,21 @@ internal sealed class MockPipelineTransport : HttpPipelineTransport, IDisposable
 
     internal IList<CapturedRequest> Requests { get; } = new List<CapturedRequest>();
 
+    internal Action<HttpMessage>? OnRequest { get; set; }
+
     public override Request CreateRequest() => _requestFactory.CreateRequest();
 
     public override void Process(HttpMessage message)
     {
         Capture(message.Request);
+        OnRequest?.Invoke(message);
         message.Response = NextResponse();
     }
 
     public override async ValueTask ProcessAsync(HttpMessage message)
     {
         await CaptureAsync(message.Request).ConfigureAwait(false);
+        OnRequest?.Invoke(message);
         message.Response = NextResponse();
     }
 

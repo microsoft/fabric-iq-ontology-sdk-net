@@ -14,6 +14,8 @@ namespace Microsoft.Fabric.Ontology.Sdk;
 internal sealed class OntologyModelOperation : Operation<OntologyModel>
 {
     private readonly HttpPipeline _pipeline;
+    private readonly Uri _expandedModelUri;
+    private bool _writeSucceeded;
     private Uri? _pollUri;
     private Response _response;
     private OntologyModel? _value;
@@ -24,28 +26,19 @@ internal sealed class OntologyModelOperation : Operation<OntologyModel>
     internal OntologyModelOperation(
         HttpPipeline pipeline,
         Uri requestUri,
+        Uri expandedModelUri,
         Response initialResponse,
         bool disposeCurrentResponseOnProtocolError)
     {
         _pipeline = pipeline;
+        _expandedModelUri = expandedModelUri;
         _response = initialResponse;
         _disposeCurrentResponseOnProtocolError = disposeCurrentResponseOnProtocolError;
 
         if (initialResponse.Status == 200)
         {
             Id = string.Empty;
-            try
-            {
-                Complete(initialResponse);
-            }
-            catch
-            {
-                if (!_disposeCurrentResponseOnProtocolError)
-                {
-                    initialResponse.Dispose();
-                }
-                throw;
-            }
+            _writeSucceeded = true;
             return;
         }
 
@@ -105,6 +98,12 @@ internal sealed class OntologyModelOperation : Operation<OntologyModel>
             return _response;
         }
 
+        if (_writeSucceeded)
+        {
+            ReadExpandedModel(cancellationToken);
+            return _response;
+        }
+
         using Request request = CreateGetRequest(_pollUri);
         Response response = _pipeline.SendRequest(request, cancellationToken);
         ProcessPollResponse(response, cancellationToken);
@@ -115,6 +114,12 @@ internal sealed class OntologyModelOperation : Operation<OntologyModel>
     {
         if (HasCompleted)
         {
+            return _response;
+        }
+
+        if (_writeSucceeded)
+        {
+            await ReadExpandedModelAsync(cancellationToken).ConfigureAwait(false);
             return _response;
         }
 
@@ -149,11 +154,9 @@ internal sealed class OntologyModelOperation : Operation<OntologyModel>
 
         if (string.Equals(status, "Succeeded", StringComparison.OrdinalIgnoreCase))
         {
-            using Request resultRequest = CreateGetRequest(GetResultUri());
-            Response resultResponse = _pipeline.SendRequest(resultRequest, cancellationToken);
-            ReplaceResponse(resultResponse);
-            OntologyClient.ThrowIfError(resultResponse);
-            Complete(resultResponse);
+            _writeSucceeded = true;
+            _pollUri = null;
+            ReadExpandedModel(cancellationToken);
             return;
         }
 
@@ -196,12 +199,9 @@ internal sealed class OntologyModelOperation : Operation<OntologyModel>
 
         if (string.Equals(status, "Succeeded", StringComparison.OrdinalIgnoreCase))
         {
-            using Request resultRequest = CreateGetRequest(GetResultUri());
-            Response resultResponse =
-                await _pipeline.SendRequestAsync(resultRequest, cancellationToken).ConfigureAwait(false);
-            ReplaceResponse(resultResponse);
-            OntologyClient.ThrowIfError(resultResponse);
-            Complete(resultResponse);
+            _writeSucceeded = true;
+            _pollUri = null;
+            await ReadExpandedModelAsync(cancellationToken).ConfigureAwait(false);
             return;
         }
 
@@ -277,14 +277,92 @@ internal sealed class OntologyModelOperation : Operation<OntologyModel>
         return request;
     }
 
-    private Uri GetResultUri()
+    private void ReadExpandedModel(CancellationToken cancellationToken)
     {
-        Uri pollUri = _pollUri!;
-        var builder = new UriBuilder(pollUri)
+        try
         {
-            Path = pollUri.AbsolutePath.TrimEnd('/') + "/result"
-        };
-        return builder.Uri;
+            cancellationToken.ThrowIfCancellationRequested();
+            using Request request = CreateGetRequest(_expandedModelUri);
+            Response response = _pipeline.SendRequest(request, cancellationToken);
+            CompleteReadback(response);
+        }
+        catch (RequestFailedException error)
+        {
+            throw CreateReadbackFailure(error);
+        }
+        catch (JsonException error)
+        {
+            throw CreateReadbackFailure(error);
+        }
+        catch (OperationCanceledException error)
+        {
+            DisposeCurrentResponseOnProtocolError();
+            throw MarkCommitted(new OperationCanceledException(ReadbackFailureMessage, error, error.CancellationToken));
+        }
+    }
+
+    private async ValueTask ReadExpandedModelAsync(CancellationToken cancellationToken)
+    {
+        try
+        {
+            cancellationToken.ThrowIfCancellationRequested();
+            using Request request = CreateGetRequest(_expandedModelUri);
+            Response response = await _pipeline.SendRequestAsync(request, cancellationToken).ConfigureAwait(false);
+            CompleteReadback(response);
+        }
+        catch (RequestFailedException error)
+        {
+            throw CreateReadbackFailure(error);
+        }
+        catch (JsonException error)
+        {
+            throw CreateReadbackFailure(error);
+        }
+        catch (OperationCanceledException error)
+        {
+            DisposeCurrentResponseOnProtocolError();
+            throw MarkCommitted(new OperationCanceledException(ReadbackFailureMessage, error, error.CancellationToken));
+        }
+    }
+
+    private void CompleteReadback(Response response)
+    {
+        ReplaceResponse(response);
+        OntologyClient.ThrowIfError(response);
+        if (response.Status != 200)
+        {
+            throw new RequestFailedException(response);
+        }
+        Complete(response);
+    }
+
+    private const string ReadbackFailureMessage =
+        "The ontology model write succeeded, but expanded model readback did not complete. "
+        + "The write was not rolled back. Retry the expanded GET, not the write.";
+
+    private RequestFailedException CreateReadbackFailure(RequestFailedException error)
+    {
+        string message = ReadbackFailureMessage + Environment.NewLine + error.Message;
+        Response? response = error.GetRawResponse();
+        if (response is null)
+        {
+            DisposeCurrentResponseOnProtocolError();
+        }
+        return MarkCommitted(response is null
+            ? new RequestFailedException(error.Status, message, error.ErrorCode, error)
+            : OntologyClient.CreateRequestFailedException(
+                response, error.ErrorCode, message, error.Data["requestId"] as string, error));
+    }
+
+    private static JsonException CreateReadbackFailure(JsonException error) =>
+        MarkCommitted(new JsonException(
+            ReadbackFailureMessage + Environment.NewLine + error.Message,
+            error.Path, error.LineNumber, error.BytePositionInLine, error));
+
+    private static T MarkCommitted<T>(T error) where T : Exception
+    {
+        error.Data["OntologyModelWriteCommitted"] = true;
+        return error;
     }
 
     private void UpdatePollUri(Response response)

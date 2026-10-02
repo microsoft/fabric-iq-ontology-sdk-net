@@ -79,7 +79,7 @@ public class OntologyModelSerializerTests
         Assert.That(model.Tables, Has.Count.EqualTo(1));
         Assert.That(model.Entities, Has.Count.EqualTo(1));
         Assert.That(model.EntityRelationships, Has.Count.EqualTo(1));
-        Assert.That(model.Entities[0].DisplayNameProperty, Is.Null);
+        Assert.That(model.Entities[0].ToJsonObject()["displayNameProperty"], Is.InstanceOf<JsonObject>());
     }
 
     [Test]
@@ -195,15 +195,16 @@ public class OntologyModelSerializerTests
         OntologyModel model = OntologyModelSerializer.Deserialize(FullModel);
         OntologyEntity entity = model.Entities[0];
 
-        entity.DisplayNameProperty = null;
+        entity.BackingTable = null;
         entity.KeyProperties.Clear();
 
         JsonObject root = Parse(OntologyModelSerializer.Serialize(model));
         JsonObject serializedEntity = (JsonObject)root["model"]!["entities"]![0]!;
         Assert.Multiple(() =>
         {
-            Assert.That(serializedEntity.ContainsKey("displayNameProperty"), Is.True);
-            Assert.That(serializedEntity["displayNameProperty"], Is.Null);
+            Assert.That(serializedEntity.ContainsKey("backingTable"), Is.True);
+            Assert.That(serializedEntity["backingTable"], Is.Null);
+            Assert.That(serializedEntity["displayNameProperty"], Is.InstanceOf<JsonObject>());
             Assert.That((JsonArray)serializedEntity["keyProperties"]!, Has.Count.EqualTo(1));
             Assert.That(serializedEntity["keyProperties"]![0], Is.InstanceOf<JsonObject>());
         });
@@ -499,8 +500,6 @@ public class OntologyModelSerializerTests
             new OntologyQualifiedName("ops#west%", "Source#Entity");
         relationship.ToEntityQualifiedName =
             new OntologyQualifiedName("default", "Target Entity");
-        entity.DisplayNamePropertyQualifiedName =
-            new OntologyQualifiedName("default", "Display Property");
         entity.Name = "legacy-name";
 
         JsonObject root = OntologyModelSerializer.SerializeToJsonObject(model);
@@ -529,9 +528,6 @@ public class OntologyModelSerializerTests
             Assert.That(
                 serializedRelationship["toEntity"]!.GetValue<string>(),
                 Is.EqualTo("Target Entity"));
-            Assert.That(
-                serializedEntity["displayNameProperty"]!.GetValue<string>(),
-                Is.EqualTo("Display Property"));
         });
     }
 
@@ -803,7 +799,7 @@ public class OntologyModelSerializerTests
 
         model.CompatibilityLevel = null;
 
-        Assert.That(OntologyModelSerializer.Serialize(model), Is.EqualTo("{}"));
+        Assert.That(OntologyModelSerializer.Serialize(model), Is.EqualTo("""{"model":{}}"""));
     }
 
     [Test]

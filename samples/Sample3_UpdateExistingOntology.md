@@ -25,9 +25,12 @@ Operation<OntologyModel> update = await client.CreateOrReplaceOntologyModelAsync
     ontologyId,
     model);
 
-OntologyModel committed = update.Value;
+OntologyModel nextEdit = update.Value;
+nextEdit.Entities.Single(entity => entity.Name == "Equipment").Description =
+    "Installed and maintained equipment";
 ```
 
-The SDK retains unknown JSON on the edited entity. The operation returns the
-committed canonical model. Request `OntologyModelForm.Expanded` after the write
-when the next edit needs projected concepts.
+The SDK retains unknown JSON on the edited entity. Reads always request Expanded,
+and `update.Value` is an Expanded GET after the write succeeds. Use it directly
+for the next edit, then submit that edit with another create-or-replace call.
+This readback can include intervening writes and is not an atomic write snapshot.

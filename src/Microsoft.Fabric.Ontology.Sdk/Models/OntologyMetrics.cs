@@ -102,24 +102,14 @@ public abstract class OntologyMetric : JsonNodeBackedModel
     }
 
     /// <summary>
-    /// Gets or sets the source-measure reference. The current definition API uses
-    /// <see cref="OntologyMeasureReference.Table"/> and <see cref="OntologyMeasureReference.Measure"/>.
-    /// The current metamodel specification uses <see cref="OntologyMeasureReference.Name"/>.
+    /// Gets or sets the source-measure reference. Fabric requires both
+    /// <see cref="OntologyMeasureReference.Table"/> and <see cref="OntologyMeasureReference.Measure"/>
+    /// for enrichment and projected metrics.
     /// </summary>
     public virtual OntologyMeasureReference? BackingMeasure
     {
         get => GetObject(JsonPropertyNames.BackingMeasure, node => new OntologyMeasureReference(node));
         set => SetObject(JsonPropertyNames.BackingMeasure, value);
-    }
-
-    /// <summary>
-    /// Gets or sets the source table used by the metamodel enrichment and projected-metric shapes.
-    /// The current definition API carries the table inside <see cref="BackingMeasure"/> instead.
-    /// </summary>
-    public virtual string? BackingTable
-    {
-        get => GetString(JsonPropertyNames.BackingTable);
-        set => SetString(JsonPropertyNames.BackingTable, value);
     }
 
     /// <summary>
@@ -164,8 +154,7 @@ public sealed class OntologyExplicitMetric : OntologyMetric
 }
 
 /// <summary>
-/// Alternative terms attached to a table measure. The source can use a table and measure reference
-/// or a name reference with an optional <see cref="OntologyMetric.BackingTable"/>.
+/// Alternative terms attached to a table measure identified by its table and measure names.
 /// </summary>
 public sealed class OntologyEnrichmentMetric : OntologyMetric
 {
@@ -280,8 +269,7 @@ public class OntologyMetricTargetScope : JsonNodeBackedModel
 }
 
 /// <summary>
-/// Identifies a table measure. The current definition API uses table/measure fields; the current
-/// metamodel specification uses the composite name field.
+/// Identifies a table measure using the required table and measure names.
 /// </summary>
 public partial class OntologyMeasureReference : JsonNodeBackedModel
 {
@@ -292,13 +280,6 @@ public partial class OntologyMeasureReference : JsonNodeBackedModel
 
     internal OntologyMeasureReference(JsonObject node) : base(node)
     {
-    }
-
-    /// <summary>Gets or sets the composite measure name used by the current metamodel specification.</summary>
-    public virtual string? Name
-    {
-        get => GetString(JsonPropertyNames.Name);
-        set => SetString(JsonPropertyNames.Name, value);
     }
 
     /// <summary>Gets or sets the exact owning table name.</summary>
