@@ -11,38 +11,31 @@ namespace Microsoft.Fabric.Ontology.Sdk.Tests;
 public class OntologyReferenceAuthoringTests
 {
     [Test]
-    public void Measure_Reference_Writes_Only_The_Exact_Table_And_Measure_Names()
+    public void Metric_Binding_Uses_The_Exact_Measure_Name()
     {
         var measure = new OntologyMeasure { Name = " Revenue#%23 " };
-        var table = new OntologyTable { Name = " Sales%2f#raw ", Measures = { measure } };
-        var reference = new OntologyMeasureReference(table, measure);
-
-        AssertJson(reference, """{"table":" Sales%2f#raw ","measure":" Revenue#%23 "}""");
         var enrichment = new OntologyEnrichmentMetric
         {
-            BackingMeasure = reference,
+            Name = measure.Name,
             Synonyms = { "Revenue" }
         };
         AssertJson(enrichment, """
-            {"type":"enrichment","backingMeasure":{"table":" Sales%2f#raw ","measure":" Revenue#%23 "},"synonyms":["Revenue"]}
+            {"type":"enrichment","name":" Revenue#%23 ","synonyms":["Revenue"]}
             """);
     }
 
     [Test]
-    public void Measure_Reference_Requires_Measure_Ownership_And_Snapshots_Names()
+    public void Metric_Names_Do_Not_Track_Measure_Renames()
     {
         var measure = new OntologyMeasure { Name = "Revenue" };
         var table = new OntologyTable { Name = "Sales", Measures = { measure } };
-        var foreign = new OntologyMeasure { Name = "Revenue" };
-        var reference = new OntologyMeasureReference(table, measure);
+        var metric = new OntologyEnrichmentMetric { Name = measure.Name };
 
-        AssertArgument(() => _ = new OntologyMeasureReference(table, foreign), "measure");
         table.Name = "Renamed table";
         measure.Name = "Renamed measure";
         table.Measures.Clear();
 
-        Assert.That(reference.Table, Is.EqualTo("Sales"));
-        Assert.That(reference.Measure, Is.EqualTo("Revenue"));
+        Assert.That(metric.Name, Is.EqualTo("Revenue"));
     }
 
     [Test]
@@ -79,8 +72,8 @@ public class OntologyReferenceAuthoringTests
         pairs[1] = Pair();
 
         const string expected = """
-            {"compatibilityLevel":1000000,"model":{"relationships":[
-              {"name":"OrderCustomer","fromTable":"Orders","fromColumn":"CustomerId","toTable":"Customers","toColumn":"Id"},
+            {"model":{"relationships":[
+              {"type":"singleColumn","name":"OrderCustomer","fromTable":"Orders","fromColumn":"CustomerId","toTable":"Customers","toColumn":"Id"},
               {"type":"multiColumn","name":"Composite","fromTable":"Orders","toTable":"Customers","fromColumns":["Region","CustomerId"],"toColumns":["RegionKey","Id"]}
             ]}}
             """;
@@ -127,9 +120,9 @@ public class OntologyReferenceAuthoringTests
             {"type":"table","table":"Junction","fromRelationship":"OrderCustomer","toRelationship":"CustomerRegion"}
             """);
         Assert.That(OntologyModelSerializer.Serialize(model), Is.EqualTo(Compact("""
-            {"compatibilityLevel":1000000,"model":{"entityRelationships":[
-              {"name":"sales%23ops#Placed%25By","fromEntity":"sales#Order%23Detail","toEntity":"raw%2f#Customer#unchanged","backingConfiguration":{"type":"relationship","relationship":"OrderCustomer"}},
-              {"name":"sales%23ops#Placed%25By","fromEntity":"sales#Order%23Detail","toEntity":"raw%2f#Customer#unchanged","backingConfiguration":{"type":"table","table":"Junction","fromRelationship":"OrderCustomer","toRelationship":"CustomerRegion"}}
+            {"model":{"entityRelationships":[
+              {"name":"sales#ops#Placed%By","fromEntity":"sales#Order%23Detail","toEntity":"raw%2f#Customer#unchanged","backingConfiguration":{"type":"relationship","relationship":"OrderCustomer"}},
+              {"name":"sales#ops#Placed%By","fromEntity":"sales#Order%23Detail","toEntity":"raw%2f#Customer#unchanged","backingConfiguration":{"type":"table","table":"Junction","fromRelationship":"OrderCustomer","toRelationship":"CustomerRegion"}}
             ]}}
             """)));
     }
@@ -252,8 +245,6 @@ public class OntologyReferenceAuthoringTests
         {
             AssertNull(() => _ = new OntologyColumnReference(null!, column), "table");
             AssertNull(() => _ = new OntologyColumnReference(table, null!), "column");
-            AssertNull(() => _ = new OntologyMeasureReference(null!, new OntologyMeasure()), "table");
-            AssertNull(() => _ = new OntologyMeasureReference(table, null!), "measure");
             AssertNull(() => _ = new OntologyRelationshipColumnPair(null!, reference), "from");
             AssertNull(() => _ = new OntologyRelationshipColumnPair(reference, null!), "to");
             AssertNull(() => _ = new OntologyRelationshipColumnPair(null!, column, table, column), "fromTable");
@@ -463,7 +454,7 @@ public class OntologyReferenceAuthoringTests
         Assert.That(single.ToJsonObject().ToJsonString(), Is.EqualTo(singleJson));
         Assert.That(multi.ToJsonObject().ToJsonString(), Is.EqualTo(multiJson));
         AssertJson(OntologyTableRelationship.Create("StillValid", objectPair), """
-            {"name":"StillValid","fromTable":"From","fromColumn":"Id","toTable":"To","toColumn":"Key"}
+            {"type":"singleColumn","name":"StillValid","fromTable":"From","fromColumn":"Id","toTable":"To","toColumn":"Key"}
             """);
         Assert.That(OntologyMultiColumnRelationship.Create("StillValid", referencePair).FromColumns.Single(), Is.EqualTo("Id"));
         AssertArgument(() => _ = new OntologyColumnReference(fromTable, fromColumn), "column");
@@ -582,7 +573,7 @@ public class OntologyReferenceAuthoringTests
     public void Direct_Authoring_And_Factory_Results_Remain_Permissive()
     {
         AssertJson(new OntologyColumnReference(), "{}");
-        AssertJson(new OntologyTableRelationship(), "{}");
+        AssertJson(new OntologyTableRelationship(), """{"type":"singleColumn"}""");
         AssertJson(new OntologyMultiColumnRelationship(), """{"type":"multiColumn"}""");
         AssertJson(new OntologyEntityRelationship(), "{}");
         AssertJson(new OntologyEntityRelationshipBackingConfiguration(), "{}");
@@ -619,7 +610,7 @@ public class OntologyReferenceAuthoringTests
         model.EntityRelationships[0].Node["name"] = 42;
 
         AssertJson(reference, """{"table":null,"column":"NotInAnyTable"}""");
-        AssertJson(direct, """{"fromTable":"Missing","toColumn":null}""");
+        AssertJson(direct, """{"type":"singleColumn","fromTable":"Missing","toColumn":null}""");
         Assert.That(multi.FromColumns, Is.Empty);
         Assert.That(multi.ToColumns, Has.Count.EqualTo(2));
         string serialized = OntologyModelSerializer.Serialize(model);

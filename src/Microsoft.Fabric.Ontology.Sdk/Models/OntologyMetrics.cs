@@ -9,8 +9,8 @@ namespace Microsoft.Fabric.Ontology.Sdk.Models;
 /// An ontology metric. Use <see cref="OntologyExplicitMetric"/> for a calculation or intent and
 /// <see cref="OntologyEnrichmentMetric"/> for metadata attached to a table measure.
 /// The definition can contain <see cref="OntologyProjectedMetric"/> instances materialized from table
-/// measures. Whole-document updates can edit their annotations and synonyms. Fabric validates the
-/// remaining fields, source-measure agreement, and dialect applicability.
+/// measures. Enrichment and projected metrics bind to a measure by their complete name.
+/// Fabric validates name uniqueness, source-measure agreement, and dialect applicability.
 /// </summary>
 public abstract class OntologyMetric : JsonNodeBackedModel
 {
@@ -24,8 +24,7 @@ public abstract class OntologyMetric : JsonNodeBackedModel
     public string? Type => GetString(JsonPropertyNames.Type);
 
     /// <summary>
-    /// Gets or sets the composite metric name. Enrichments can identify their source with
-    /// <see cref="BackingMeasure"/> and omit this field. The SDK preserves both shapes.
+    /// Gets or sets the composite metric name, required for every metric kind.
     /// </summary>
     public virtual string? Name
     {
@@ -54,8 +53,7 @@ public abstract class OntologyMetric : JsonNodeBackedModel
     }
 
     /// <summary>
-    /// Gets or sets the source lineage tag. For a projected metric, Fabric can require it to match
-    /// the source table measure's lineage tag.
+    /// Gets or sets the source lineage tag. A projected metric mirrors its measure's source lineage tag.
     /// </summary>
     public virtual string? SourceLineageTag
     {
@@ -63,71 +61,7 @@ public abstract class OntologyMetric : JsonNodeBackedModel
         set => SetString(JsonPropertyNames.SourceLineageTag, value);
     }
 
-    /// <summary>Gets or sets the description. Keep a projected description consistent with its table measure.</summary>
-    public virtual string? Description
-    {
-        get => GetText(JsonPropertyNames.Description);
-        set => SetText(JsonPropertyNames.Description, value);
-    }
-
-    /// <summary>Gets or sets the service-defined return type carried by an explicit or projected metric.</summary>
-    public virtual string? DataType
-    {
-        get => GetString(JsonPropertyNames.DataType);
-        set => SetString(JsonPropertyNames.DataType, value);
-    }
-
-    /// <summary>
-    /// Gets or sets an explicit metric's expression. Omit it for an abstract metric.
-    /// DAX table measures use <see cref="OntologyMeasure.Expression"/>.
-    /// </summary>
-    public virtual OntologyMetricExpression? Expression
-    {
-        get => GetObject(JsonPropertyNames.Expression, node => new OntologyMetricExpression(node));
-        set => SetObject(JsonPropertyNames.Expression, value);
-    }
-
-    /// <summary>Gets or sets a static display format. Do not combine it with a dynamic format definition.</summary>
-    public virtual string? FormatString
-    {
-        get => GetString(JsonPropertyNames.FormatString);
-        set => SetString(JsonPropertyNames.FormatString, value);
-    }
-
-    /// <summary>Gets or sets a dynamic display format. Fabric validates exclusivity with <see cref="FormatString"/>.</summary>
-    public virtual OntologyFormatStringDefinition? FormatStringDefinition
-    {
-        get => GetObject(JsonPropertyNames.FormatStringDefinition, node => new OntologyFormatStringDefinition(node));
-        set => SetObject(JsonPropertyNames.FormatStringDefinition, value);
-    }
-
-    /// <summary>
-    /// Gets or sets the source-measure reference. Fabric requires both
-    /// <see cref="OntologyMeasureReference.Table"/> and <see cref="OntologyMeasureReference.Measure"/>
-    /// for enrichment and projected metrics.
-    /// </summary>
-    public virtual OntologyMeasureReference? BackingMeasure
-    {
-        get => GetObject(JsonPropertyNames.BackingMeasure, node => new OntologyMeasureReference(node));
-        set => SetObject(JsonPropertyNames.BackingMeasure, value);
-    }
-
-    /// <summary>
-    /// Gets the tables for which this metric is applicable. Fabric resolves these references.
-    /// </summary>
-    public virtual IList<OntologyMetricTargetScope> TargetScopes =>
-        CreateObjectList(JsonPropertyNames.TargetScopes, node => new OntologyMetricTargetScope(node));
-
-    /// <summary>
-    /// Gets metric annotations. On a projected metric these are authored decoration, independent
-    /// of annotations on the source table measure.
-    /// </summary>
-    public virtual IList<OntologyAnnotation> Annotations =>
-        CreateObjectList(JsonPropertyNames.Annotations, node => new OntologyAnnotation(node));
-
-    /// <summary>
-    /// Gets alternative terms. These values are independent of the source table measure.
-    /// </summary>
+    /// <summary>Gets alternative terms. These values are independent of the source table measure.</summary>
     public virtual IList<string> Synonyms => CreateStringList(JsonPropertyNames.Synonyms);
 
     internal static OntologyMetric Create(JsonObject node) =>
@@ -140,7 +74,7 @@ public abstract class OntologyMetric : JsonNodeBackedModel
         };
 }
 
-/// <summary>An ontology-authored metric with an optional expression and target scopes.</summary>
+/// <summary>An ontology-authored metric with an optional non-DAX expression.</summary>
 public sealed class OntologyExplicitMetric : OntologyMetric
 {
     /// <summary>Initializes an explicit metric. An absent expression denotes abstract intent.</summary>
@@ -151,10 +85,59 @@ public sealed class OntologyExplicitMetric : OntologyMetric
     internal OntologyExplicitMetric(JsonObject node) : base(node)
     {
     }
+
+    /// <summary>Gets or sets the metric description.</summary>
+    public string? Description
+    {
+        get => GetText(JsonPropertyNames.Description);
+        set => SetText(JsonPropertyNames.Description, value);
+    }
+
+    /// <summary>Gets or sets the metric's scalar return type.</summary>
+    public string? DataType
+    {
+        get => GetString(JsonPropertyNames.DataType);
+        set => SetString(JsonPropertyNames.DataType, value);
+    }
+
+    /// <summary>
+    /// Gets or sets an explicit metric's expression. Omit it for an abstract metric.
+    /// DAX table measures use <see cref="OntologyMeasure.Expression"/>.
+    /// </summary>
+    public OntologyMetricExpression? Expression
+    {
+        get => GetObject(JsonPropertyNames.Expression, node => new OntologyMetricExpression(node));
+        set => SetObject(JsonPropertyNames.Expression, value);
+    }
+
+    /// <summary>Gets or sets a static display format. Do not combine it with a dynamic format definition.</summary>
+    public string? FormatString
+    {
+        get => GetString(JsonPropertyNames.FormatString);
+        set => SetString(JsonPropertyNames.FormatString, value);
+    }
+
+    /// <summary>Gets or sets a dynamic display format. Fabric validates exclusivity with <see cref="FormatString"/>.</summary>
+    public OntologyFormatStringDefinition? FormatStringDefinition
+    {
+        get => GetObject(JsonPropertyNames.FormatStringDefinition, node => new OntologyFormatStringDefinition(node));
+        set => SetObject(JsonPropertyNames.FormatStringDefinition, value);
+    }
+
+    /// <summary>
+    /// Gets the tables for KQL, SQL, or NaturalLanguage expressions.
+    /// Abstract metrics and Generic expressions omit this collection.
+    /// </summary>
+    public IList<OntologyMetricTargetScope> TargetScopes =>
+        CreateObjectList(JsonPropertyNames.TargetScopes, node => new OntologyMetricTargetScope(node));
+
+    /// <summary>Gets metric annotations.</summary>
+    public IList<OntologyAnnotation> Annotations =>
+        CreateObjectList(JsonPropertyNames.Annotations, node => new OntologyAnnotation(node));
 }
 
 /// <summary>
-/// Alternative terms attached to a table measure identified by its table and measure names.
+/// Alternative terms attached to the table measure with the same complete name.
 /// </summary>
 public sealed class OntologyEnrichmentMetric : OntologyMetric
 {
@@ -169,8 +152,8 @@ public sealed class OntologyEnrichmentMetric : OntologyMetric
 }
 
 /// <summary>
-/// A metric materialized by Fabric from a visible table measure. Synonyms and annotations are
-/// editable enrichment. Fabric derives and validates the remaining projected fields.
+/// A metric materialized by Fabric from a visible table measure with the same complete name.
+/// Definition fields mirror the source measure. Synonyms provide additional enrichment.
 /// </summary>
 public sealed class OntologyProjectedMetric : OntologyMetric
 {
@@ -185,6 +168,46 @@ public sealed class OntologyProjectedMetric : OntologyMetric
     internal OntologyProjectedMetric(JsonObject node) : base(node)
     {
     }
+
+    /// <summary>Gets or sets the description, which must match the source measure.</summary>
+    public string? Description
+    {
+        get => GetText(JsonPropertyNames.Description);
+        set => SetText(JsonPropertyNames.Description, value);
+    }
+
+    /// <summary>
+    /// Gets or sets the source measure's return type. The current measure contract omits this field.
+    /// </summary>
+    public string? DataType
+    {
+        get => GetString(JsonPropertyNames.DataType);
+        set => SetString(JsonPropertyNames.DataType, value);
+    }
+
+    /// <summary>Gets or sets the static format, which must match the source measure.</summary>
+    public string? FormatString
+    {
+        get => GetString(JsonPropertyNames.FormatString);
+        set => SetString(JsonPropertyNames.FormatString, value);
+    }
+
+    /// <summary>
+    /// Gets or sets the source measure's dynamic format. The current measure contract omits this field.
+    /// </summary>
+    public OntologyFormatStringDefinition? FormatStringDefinition
+    {
+        get => GetObject(JsonPropertyNames.FormatStringDefinition, node => new OntologyFormatStringDefinition(node));
+        set => SetObject(JsonPropertyNames.FormatStringDefinition, value);
+    }
+
+    /// <summary>Gets the optional scope, which must identify the source measure's table when present.</summary>
+    public IList<OntologyMetricTargetScope> TargetScopes =>
+        CreateObjectList(JsonPropertyNames.TargetScopes, node => new OntologyMetricTargetScope(node));
+
+    /// <summary>Gets annotations, which must match the source measure by name and value.</summary>
+    public IList<OntologyAnnotation> Annotations =>
+        CreateObjectList(JsonPropertyNames.Annotations, node => new OntologyAnnotation(node));
 }
 
 /// <summary>
@@ -212,7 +235,7 @@ public class OntologyMetricExpression : JsonNodeBackedModel
 
     /// <summary>
     /// Gets or sets the dialect without normalizing its casing. Known values are DAX, KQL, SQL,
-    /// Generic and NaturalLanguage. The current definition API requires DAX calculations on table measures.
+    /// Generic and NaturalLanguage. The public model API requires DAX calculations on table measures.
     /// </summary>
     public virtual string? Dialect
     {
@@ -265,34 +288,5 @@ public class OntologyMetricTargetScope : JsonNodeBackedModel
     {
         get => GetString(JsonPropertyNames.Table);
         set => SetString(JsonPropertyNames.Table, value);
-    }
-}
-
-/// <summary>
-/// Identifies a table measure using the required table and measure names.
-/// </summary>
-public partial class OntologyMeasureReference : JsonNodeBackedModel
-{
-    /// <summary>Initializes an empty measure reference.</summary>
-    public OntologyMeasureReference()
-    {
-    }
-
-    internal OntologyMeasureReference(JsonObject node) : base(node)
-    {
-    }
-
-    /// <summary>Gets or sets the exact owning table name.</summary>
-    public virtual string? Table
-    {
-        get => GetString(JsonPropertyNames.Table);
-        set => SetString(JsonPropertyNames.Table, value);
-    }
-
-    /// <summary>Gets or sets the exact table-measure name.</summary>
-    public virtual string? Measure
-    {
-        get => GetString(JsonPropertyNames.Measure);
-        set => SetString(JsonPropertyNames.Measure, value);
     }
 }

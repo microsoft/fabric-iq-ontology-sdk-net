@@ -251,18 +251,18 @@ public partial class OntologyEntity
     /// <exception cref="ArgumentException"><paramref name="fieldName"/> is not a supported metadata field.</exception>
     public void RevertMetadataOverride(string fieldName) => RevertMetadataOverrideCore(fieldName);
 
-    /// <summary>Sets a local description and pins its inheritance override marker. Empty text is an explicit override.</summary>
+    /// <summary>Sets a local description and its override marker. Empty text removes the value but retains the marker.</summary>
     /// <param name="description">The local description, which may be empty.</param>
     /// <exception cref="ArgumentNullException"><paramref name="description"/> is null.</exception>
     public void OverrideDescription(string description) => OverrideDescriptionCore(description);
 
-    /// <summary>Replaces local annotations with a copy and pins their override marker. An empty sequence authors an explicit empty override.</summary>
+    /// <summary>Copies local annotations and sets their override marker. Empty input removes the value but retains the marker.</summary>
     /// <param name="annotations">The complete local annotation collection to copy.</param>
     /// <exception cref="ArgumentNullException"><paramref name="annotations"/> is null.</exception>
     /// <exception cref="ArgumentException">An annotation is null.</exception>
     public void OverrideAnnotations(IEnumerable<OntologyAnnotation> annotations) => OverrideAnnotationsCore(annotations);
 
-    /// <summary>Replaces local synonyms and pins their override marker. An empty sequence authors an explicit empty override.</summary>
+    /// <summary>Replaces local synonyms and sets their override marker. Empty input removes the value but retains the marker.</summary>
     /// <param name="synonyms">The complete local synonym collection.</param>
     /// <exception cref="ArgumentNullException"><paramref name="synonyms"/> is null.</exception>
     /// <exception cref="ArgumentException">A synonym is null.</exception>
@@ -307,18 +307,18 @@ public partial class OntologyEntityProperty
     /// <exception cref="ArgumentException"><paramref name="fieldName"/> is not a supported metadata field.</exception>
     public void RevertMetadataOverride(string fieldName) => RevertMetadataOverrideCore(fieldName);
 
-    /// <summary>Sets a local description and pins its inheritance/reuse override marker. Empty text is an explicit override.</summary>
+    /// <summary>Sets a local description and its override marker. Empty text removes the value but retains the marker.</summary>
     /// <param name="description">The local description, which may be empty.</param>
     /// <exception cref="ArgumentNullException"><paramref name="description"/> is null.</exception>
     public void OverrideDescription(string description) => OverrideDescriptionCore(description);
 
-    /// <summary>Replaces local annotations with a copy and pins their override marker. An empty sequence authors an explicit empty override.</summary>
+    /// <summary>Copies local annotations and sets their override marker. Empty input removes the value but retains the marker.</summary>
     /// <param name="annotations">The complete local annotation collection to copy.</param>
     /// <exception cref="ArgumentNullException"><paramref name="annotations"/> is null.</exception>
     /// <exception cref="ArgumentException">An annotation is null.</exception>
     public void OverrideAnnotations(IEnumerable<OntologyAnnotation> annotations) => OverrideAnnotationsCore(annotations);
 
-    /// <summary>Replaces local synonyms and pins their override marker. An empty sequence authors an explicit empty override.</summary>
+    /// <summary>Replaces local synonyms and sets their override marker. Empty input removes the value but retains the marker.</summary>
     /// <param name="synonyms">The complete local synonym collection.</param>
     /// <exception cref="ArgumentNullException"><paramref name="synonyms"/> is null.</exception>
     /// <exception cref="ArgumentException">A synonym is null.</exception>
@@ -336,13 +336,6 @@ public partial class OntologyEntityProperty
     }
 }
 
-public partial class OntologyAdditionalBackingTable
-{
-    /// <summary>Gets annotations on the additional table binding.</summary>
-    public virtual IList<OntologyAnnotation> Annotations =>
-        CreateObjectList(JsonPropertyNames.Annotations, node => new OntologyAnnotation(node));
-}
-
 public partial class OntologyEntityRelationship
 {
     /// <summary>Gets or sets the optional, non-unique relationship label.</summary>
@@ -355,10 +348,6 @@ public partial class OntologyEntityRelationship
 
 public partial class OntologyEntityRelationshipBackingConfiguration
 {
-    /// <summary>Gets annotations on this backing configuration.</summary>
-    public virtual IList<OntologyAnnotation> Annotations =>
-        CreateObjectList(JsonPropertyNames.Annotations, node => new OntologyAnnotation(node));
-
     internal static OntologyEntityRelationshipBackingConfiguration Create(JsonObject node) =>
         Discriminator.Read(node, JsonPropertyNames.Type) switch
         {

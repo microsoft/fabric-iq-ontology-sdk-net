@@ -53,7 +53,7 @@ try
     });
     model.AddEntity(entity);
 
-    Operation<OntologyModel> update = await client.CreateOrReplaceOntologyModelAsync(
+    Operation<OntologyModel> update = await client.ReplaceOntologyModelAsync(
         WaitUntil.Completed,
         workspaceId,
         item.Id,
@@ -83,6 +83,5 @@ ownership. Later renames or removals do not update the reference.
 name `EquipmentOntology` is item metadata. The server supplies the getter-only
 root `OntologyModel.Name`; model writes do not rename the item.
 
-`update.Value` is the Expanded server readback and can be used directly for the
-next edit. It is a separate GET after the write commits, so it may include an
-intervening writer's changes.
+`update.Value` is the Expanded model committed by this write. Use it directly for
+the next edit. The SDK uses the write response or LRO result, not a later model GET.

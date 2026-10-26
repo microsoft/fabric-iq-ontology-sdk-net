@@ -271,20 +271,20 @@ public class OntologyClient
     }
 
     /// <summary>
-    /// Creates or replaces an ontology model.
+    /// Replaces the complete model of an existing ontology.
     /// </summary>
     /// <param name="waitUntil">
-    /// <see cref="WaitUntil.Completed"/> waits for the write and expanded model readback.
+    /// <see cref="WaitUntil.Completed"/> waits for the committed expanded model result.
     /// <see cref="WaitUntil.Started"/> returns an unfinished operation only when the service
-    /// responds with <c>202 Accepted</c>. An immediate <c>200 OK</c> response is followed by
-    /// expanded readback before returning a completed operation.
+    /// responds with <c>202 Accepted</c>. An immediate <c>200 OK</c> response contains the
+    /// committed expanded model and returns a completed operation.
     /// </param>
     /// <param name="workspaceId">The workspace identifier.</param>
     /// <param name="ontologyId">The ontology item identifier.</param>
     /// <param name="model">The complete ontology model to write.</param>
     /// <param name="cancellationToken">The cancellation token.</param>
     /// <returns>
-    /// An operation whose value is the expanded ontology model read after the write. For an unfinished
+    /// An operation whose value is the expanded ontology model committed by this write. For an unfinished
     /// <c>202</c> operation, <see cref="Operation{T}.Value"/> is unavailable until polling completes.
     /// </returns>
     /// <exception cref="ArgumentNullException"><paramref name="model"/> is <see langword="null"/>.</exception>
@@ -292,15 +292,15 @@ public class OntologyClient
     /// The service rejected the request or reported a failed or cancelled operation.
     /// </exception>
     /// <remarks>
-    /// This operation replaces the complete model. Write requests are not retried automatically.
+    /// This operation does not create an ontology item. Write requests are not retried automatically.
     /// Qualified names are sent through their composite <c>name</c> values. Fabric validates
-    /// compatibility and the model, then completes and minimizes it.
-    /// The subsequent expanded GET may observe an intervening writer. Readback failure or cancellation
-    /// does not undo a successful write. Readback exceptions have
-    /// <c>Data["OntologyModelWriteCommitted"]</c> set to <c>true</c>; retry the GET, not the write.
+    /// the model, then completes and minimizes it. The returned model represents the exact committed
+    /// version, not a later read. Failure to read a committed result does not undo the write.
+    /// Result exceptions have <c>Data["OntologyModelWriteCommitted"]</c> set to <c>true</c>.
+    /// Retry retrieving an LRO result, not the write.
     /// The ontology must support the public model API and expanded reads.
     /// </remarks>
-    public virtual Operation<OntologyModel> CreateOrReplaceOntologyModel(
+    public virtual Operation<OntologyModel> ReplaceOntologyModel(
         WaitUntil waitUntil,
         Guid workspaceId,
         Guid ontologyId,
@@ -320,13 +320,8 @@ public class OntologyClient
         var operation = new OntologyModelOperation(
             _getPipeline,
             modelUri,
-            BuildExpandedModelUri(workspaceId, ontologyId),
             response,
             disposeCurrentResponseOnProtocolError: waitUntil == WaitUntil.Completed || response.Status == 200);
-        if (response.Status == 200)
-        {
-            operation.UpdateStatus(cancellationToken);
-        }
         if (waitUntil == WaitUntil.Completed && !operation.HasCompleted)
         {
             operation.WaitForCompletion(cancellationToken);
@@ -336,20 +331,20 @@ public class OntologyClient
     }
 
     /// <summary>
-    /// Creates or replaces an ontology model asynchronously.
+    /// Replaces the complete model of an existing ontology asynchronously.
     /// </summary>
     /// <param name="waitUntil">
-    /// <see cref="WaitUntil.Completed"/> waits for the write and expanded model readback.
+    /// <see cref="WaitUntil.Completed"/> waits for the committed expanded model result.
     /// <see cref="WaitUntil.Started"/> returns an unfinished operation only when the service
-    /// responds with <c>202 Accepted</c>. An immediate <c>200 OK</c> response is followed by
-    /// expanded readback before returning a completed operation.
+    /// responds with <c>202 Accepted</c>. An immediate <c>200 OK</c> response contains the
+    /// committed expanded model and returns a completed operation.
     /// </param>
     /// <param name="workspaceId">The workspace identifier.</param>
     /// <param name="ontologyId">The ontology item identifier.</param>
     /// <param name="model">The complete ontology model to write.</param>
     /// <param name="cancellationToken">The cancellation token.</param>
     /// <returns>
-    /// A task containing an operation whose value is the expanded ontology model read after the write. For
+    /// A task containing an operation whose value is the expanded ontology model committed by this write. For
     /// an unfinished <c>202</c> operation, <see cref="Operation{T}.Value"/> is unavailable until
     /// polling completes.
     /// </returns>
@@ -358,15 +353,15 @@ public class OntologyClient
     /// The service rejected the request or reported a failed or cancelled operation.
     /// </exception>
     /// <remarks>
-    /// This operation replaces the complete model. Write requests are not retried automatically.
+    /// This operation does not create an ontology item. Write requests are not retried automatically.
     /// Qualified names are sent through their composite <c>name</c> values. Fabric validates
-    /// compatibility and the model, then completes and minimizes it.
-    /// The subsequent expanded GET may observe an intervening writer. Readback failure or cancellation
-    /// does not undo a successful write. Readback exceptions have
-    /// <c>Data["OntologyModelWriteCommitted"]</c> set to <c>true</c>; retry the GET, not the write.
+    /// the model, then completes and minimizes it. The returned model represents the exact committed
+    /// version, not a later read. Failure to read a committed result does not undo the write.
+    /// Result exceptions have <c>Data["OntologyModelWriteCommitted"]</c> set to <c>true</c>.
+    /// Retry retrieving an LRO result, not the write.
     /// The ontology must support the public model API and expanded reads.
     /// </remarks>
-    public virtual async Task<Operation<OntologyModel>> CreateOrReplaceOntologyModelAsync(
+    public virtual async Task<Operation<OntologyModel>> ReplaceOntologyModelAsync(
         WaitUntil waitUntil,
         Guid workspaceId,
         Guid ontologyId,
@@ -386,13 +381,8 @@ public class OntologyClient
         var operation = new OntologyModelOperation(
             _getPipeline,
             modelUri,
-            BuildExpandedModelUri(workspaceId, ontologyId),
             response,
             disposeCurrentResponseOnProtocolError: waitUntil == WaitUntil.Completed || response.Status == 200);
-        if (response.Status == 200)
-        {
-            await operation.UpdateStatusAsync(cancellationToken).ConfigureAwait(false);
-        }
         if (waitUntil == WaitUntil.Completed && !operation.HasCompleted)
         {
             await operation.WaitForCompletionAsync(cancellationToken).ConfigureAwait(false);

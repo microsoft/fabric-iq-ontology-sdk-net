@@ -46,8 +46,9 @@ public class OntologySerializationBoundaryTests
             """{"model":{"entities":[{},{"name":null},{"name":7},{"name":"bad%"},{"name":"E"},42]}}""");
         Assert.That(model.Entities, Has.Count.EqualTo(5));
         Assert.That(model.Entities.Take(3).All(entity => entity.Name is null), Is.True);
-        Assert.That(model.Entities.Take(4).All(entity => entity.QualifiedName is null), Is.True);
-        Assert.That(model.Entities.Take(4).All(entity => entity.Namespace is null && entity.DisplayName is null), Is.True);
+        Assert.That(model.Entities.Take(3).All(entity => entity.QualifiedName is null), Is.True);
+        Assert.That(model.Entities.Take(3).All(entity => entity.Namespace is null && entity.DisplayName is null), Is.True);
+        Assert.That(model.Entities[3].DisplayName, Is.EqualTo("bad%"));
         model.Entities[0].Description = "Visible and editable";
         Assert.That(OntologyModelSerializer.SerializeToJsonObject(model)["model"]!["entities"]![0]!["description"]!.GetValue<string>(),
             Is.EqualTo("Visible and editable"));
@@ -57,22 +58,22 @@ public class OntologySerializationBoundaryTests
     public void Qualified_Name_Views_Are_Safe_For_Default_And_Malformed_Content()
     {
         Assert.That(default(OntologyQualifiedName).ToString(), Is.Empty);
-        var entity = new OntologyEntity { Name = "bad%" };
+        var entity = new OntologyEntity { Name = "" };
         Assert.That(entity.QualifiedName, Is.Null);
-        entity.KeyProperties.Add("bad%");
+        entity.KeyProperties.Add("");
         entity.KeyProperties.Add("Valid");
         Assert.That(entity.KeyPropertyQualifiedNames[0].IsEmpty, Is.True);
         Assert.That(entity.KeyPropertyQualifiedNames[1].DisplayName, Is.EqualTo("Valid"));
-        var relationship = new OntologyEntityRelationship { FromEntity = "bad%", ToEntity = "" };
+        var relationship = new OntologyEntityRelationship { FromEntity = null, ToEntity = "" };
         Assert.That(relationship.FromEntityQualifiedName, Is.Null);
         Assert.That(relationship.ToEntityQualifiedName, Is.Null);
-        var rule = new OntologyRule { Name = "bad%" };
+        var rule = new OntologyRule { Name = "" };
         Assert.That(rule.Namespace, Is.Null);
-        var metric = new OntologyExplicitMetric { Name = "bad%" };
+        var metric = new OntologyExplicitMetric { Name = "" };
         Assert.That(metric.DisplayName, Is.Null);
     }
 
-    [TestCase("""{"name":"bad%","namespace":"","displayName":""}""")]
+    [TestCase("""{"name":"","namespace":"","displayName":""}""")]
     [TestCase("""{"name":null,"namespace":{},"displayName":[]}""")]
     [TestCase("""{"name":{},"namespace":null,"displayName":null}""")]
     public void Malformed_Derived_Fields_Do_Not_Make_Entity_Getters_Throw(string entityJson)

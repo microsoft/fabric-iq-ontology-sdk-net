@@ -32,7 +32,7 @@ internal static class OntologyContractFixture
         {
             Name = "DatabaseQuery",
             Kind = "m",
-            Expression = "let\n    Source = Sql.Database(\"server\", \"database\")\nin\n    Source",
+            Expression = "let\n    Source = Sql.Database(\"contoso.datawarehouse.fabric.microsoft.com\", \"database\")\nin\n    Source",
             LineageTag = "expression-database",
             Description = "Fleet source",
             Annotations = { Annotation("environment", "Example") }
@@ -184,8 +184,7 @@ internal static class OntologyContractFixture
             {
                 new OntologyAdditionalBackingTable
                 {
-                    Table = "Telemetry", Relationship = "TruckTelemetry",
-                    Annotations = { Annotation("purpose", "Observations") }
+                    Table = "Telemetry", Relationship = "TruckTelemetry"
                 }
             },
             Properties =
@@ -211,7 +210,11 @@ internal static class OntologyContractFixture
                 },
                 new OntologyEntityProperty
                 {
-                    Name = "TemperatureHistory", LineageTag = "property-truck-temperature", DataType = "TimeSeries<double>",
+                    Name = "TemperatureHistory", LineageTag = "property-truck-temperature", DataType = "complex",
+                    ComplexDataType = new OntologyTimeSeriesDataType
+                    {
+                        ElementType = new OntologyPrimitiveDataType { DataType = "double" }
+                    },
                     BackingConfiguration = new OntologyTimeSeriesPropertyBackingConfiguration
                     {
                         ValueColumn = Reference("Telemetry", "Temperature"), OrderingColumn = Reference("Telemetry", "Ts")
@@ -284,8 +287,7 @@ internal static class OntologyContractFixture
             {
                 Table = "Assignments",
                 FromRelationship = "TruckAssignment",
-                ToRelationship = "DepotAssignment",
-                Annotations = { Annotation("role", "Junction") }
+                ToRelationship = "DepotAssignment"
             }
         });
         model.Rules.Add(new OntologyRule
@@ -308,7 +310,7 @@ internal static class OntologyContractFixture
         });
         model.Metrics.Add(new OntologyEnrichmentMetric
         {
-            BackingMeasure = new OntologyMeasureReference { Table = "Trucks", Measure = "Truck Count" },
+            Name = "Truck Count",
             Synonyms = { "Fleet size" }
         });
         model.Metrics.Add(new OntologyExplicitMetric

@@ -374,9 +374,6 @@ public class OntologyMeasure : JsonNodeBackedModel
         set => SetText(JsonPropertyNames.Expression, value);
     }
 
-    /// <summary>Gets the inferred return type. Change the expression to change its result type.</summary>
-    public virtual string? DataType => GetString(JsonPropertyNames.DataType);
-
     /// <summary>Gets or sets the measure description.</summary>
     public virtual string? Description
     {

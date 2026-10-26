@@ -16,7 +16,7 @@ OntologyModel model = (
     await client.GetOntologyModelAsync(workspaceId, ontologyId)).Value;
 model.Description = "Equipment and operating sites";
 
-Operation<OntologyModel> update = await client.CreateOrReplaceOntologyModelAsync(
+Operation<OntologyModel> update = await client.ReplaceOntologyModelAsync(
     WaitUntil.Completed,
     workspaceId,
     ontologyId,

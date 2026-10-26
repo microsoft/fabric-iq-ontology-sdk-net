@@ -15,7 +15,7 @@ var client = new OntologyClient(
 OntologyModel model = client.GetOntologyModel(workspaceId, ontologyId).Value;
 model.Description = "Equipment and operating sites";
 
-OntologyModel readback = client.CreateOrReplaceOntologyModel(
+OntologyModel readback = client.ReplaceOntologyModel(
     WaitUntil.Completed,
     workspaceId,
     ontologyId,

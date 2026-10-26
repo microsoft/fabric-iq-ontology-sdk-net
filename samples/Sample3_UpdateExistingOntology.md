@@ -19,7 +19,7 @@ OntologyEntity equipment =
     model.Entities.Single(entity => entity.Name == "Equipment");
 equipment.Description = "Installed equipment";
 
-Operation<OntologyModel> update = await client.CreateOrReplaceOntologyModelAsync(
+Operation<OntologyModel> update = await client.ReplaceOntologyModelAsync(
     WaitUntil.Completed,
     workspaceId,
     ontologyId,
@@ -31,6 +31,6 @@ nextEdit.Entities.Single(entity => entity.Name == "Equipment").Description =
 ```
 
 The SDK retains unknown JSON on the edited entity. Reads always request Expanded,
-and `update.Value` is an Expanded GET after the write succeeds. Use it directly
-for the next edit, then submit that edit with another create-or-replace call.
-This readback can include intervening writes and is not an atomic write snapshot.
+and `update.Value` contains the Expanded model committed by the write. Use it
+directly for the next edit, then submit that edit with another
+`ReplaceOntologyModelAsync` call. The result does not include intervening writes.

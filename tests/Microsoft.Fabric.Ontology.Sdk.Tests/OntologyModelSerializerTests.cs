@@ -67,6 +67,9 @@ public class OntologyModelSerializerTests
           }
         }
         """;
+    private static readonly string[] s_literalNamespaces = { "ops#west%" };
+    private static readonly string[] s_overlappingNamespaces = { "Sales#A", "Sales" };
+    private static readonly string[] s_comparisonNamespaces = { "Sales", "default" };
 
     [Test]
     public void RoundTrip_Preserves_Unknowns_And_Unexpected_Known_Shapes()
@@ -401,26 +404,27 @@ public class OntologyModelSerializerTests
     }
 
     [Test]
-    public void QualifiedName_Encodes_And_Decodes_Canonical_Wire_Names()
+    public void QualifiedName_Preserves_Literal_Characters_And_Uses_Declared_Namespaces()
     {
         var name = new OntologyQualifiedName("ops#west%", "Rate# Plan%/Δ");
 
         string wireName = name.ToString();
-        OntologyQualifiedName parsed = OntologyQualifiedName.Parse(wireName);
+        OntologyQualifiedName parsed = OntologyQualifiedName.Parse(wireName, s_literalNamespaces);
 
         Assert.Multiple(() =>
         {
-            Assert.That(wireName, Is.EqualTo("ops%23west%25#Rate%23 Plan%25/Δ"));
+            Assert.That(wireName, Is.EqualTo("ops#west%#Rate# Plan%/Δ"));
             Assert.That(parsed, Is.EqualTo(name));
+            Assert.That(parsed.Namespace, Is.EqualTo("ops#west%"));
+            Assert.That(parsed.DisplayName, Is.EqualTo("Rate# Plan%/Δ"));
             Assert.That(parsed.GetHashCode(), Is.EqualTo(name.GetHashCode()));
             Assert.That(
                 new OntologyQualifiedName("default", "Rate#Plan%").ToString(),
-                Is.EqualTo("Rate%23Plan%25"));
-            Assert.That(OntologyQualifiedName.Parse("%2523").DisplayName, Is.EqualTo("%23"));
+                Is.EqualTo("Rate#Plan%"));
+            Assert.That(OntologyQualifiedName.Parse("%2523").DisplayName, Is.EqualTo("%2523"));
         });
     }
 
-    [TestCase("")]
     [TestCase("a#b#c")]
     [TestCase("50% off")]
     [TestCase("%2")]
@@ -428,13 +432,87 @@ public class OntologyModelSerializerTests
     [TestCase("name%2f")]
     [TestCase("#name")]
     [TestCase("namespace#")]
-    public void QualifiedName_Rejects_Noncanonical_Wire_Names(string value)
+    public void QualifiedName_Without_Declarations_Keeps_The_Whole_Name(string value)
     {
         Assert.Multiple(() =>
         {
-            Assert.That(OntologyQualifiedName.TryParse(value, out _), Is.False);
-            Assert.Throws<FormatException>(() => OntologyQualifiedName.Parse(value));
+            Assert.That(OntologyQualifiedName.TryParse(value, out var name), Is.True);
+            Assert.That(name.Namespace, Is.EqualTo("default"));
+            Assert.That(name.DisplayName, Is.EqualTo(value));
+            Assert.That(name.ToString(), Is.EqualTo(value));
         });
+    }
+
+    [TestCase("sales#A%23B", "Sales", "A%23B")]
+    [TestCase("SALES#A#B", "Sales", "A#B")]
+    [TestCase("Unknown#A", "default", "Unknown#A")]
+    [TestCase("Sales#A%", "Sales", "A%")]
+    public void QualifiedName_Recognizes_The_Shortest_Declared_Prefix(
+        string wireName, string expectedNamespace, string expectedDisplayName)
+    {
+        var name = OntologyQualifiedName.Parse(wireName, s_overlappingNamespaces);
+
+        Assert.That(name.Namespace, Is.EqualTo(expectedNamespace));
+        Assert.That(name.DisplayName, Is.EqualTo(expectedDisplayName));
+        Assert.That(name.ToString(), Is.EqualTo(wireName));
+    }
+
+    [TestCase("Sales#Revenue", "sales#revenue", true)]
+    [TestCase("Sales#Revenue", "Revenue", false)]
+    [TestCase("Revenue", " Revenue", false)]
+    [TestCase("default#Revenue", "Revenue", false)]
+    [TestCase("A%23B", "A#B", false)]
+    [TestCase("I", "i", true)]
+    [SetCulture("tr-TR")]
+    public void QualifiedName_Equality_Uses_The_Complete_Name_Ordinally_Ignoring_Case(
+        string leftName, string rightName, bool equal)
+    {
+        var left = OntologyQualifiedName.Parse(leftName, s_comparisonNamespaces);
+        var right = OntologyQualifiedName.Parse(rightName);
+
+        Assert.That(left == right, Is.EqualTo(equal));
+        Assert.That(left != right, Is.EqualTo(!equal));
+        Assert.That(new HashSet<OntologyQualifiedName> { left }.Contains(right), Is.EqualTo(equal));
+        if (equal)
+        {
+            Assert.That(left.GetHashCode(), Is.EqualTo(right.GetHashCode()));
+        }
+    }
+
+    [Test]
+    public void QualifiedName_Views_Track_The_Owning_Models_Namespace_Declarations_Without_Rewriting_Json()
+    {
+        var entity = new OntologyEntity { Name = "sales#A#B" };
+        Assert.That(entity.Namespace, Is.EqualTo("default"));
+        Assert.That(entity.DisplayName, Is.EqualTo("sales#A#B"));
+        var model = new OntologyModel
+        {
+            Namespaces = { new OntologyNamespace { Name = "Sales#A" } },
+            Entities = { entity },
+            Rules =
+            {
+                new OntologyRule
+                {
+                    Name = "sales#A#Rule",
+                    ReferencedEntities = { new OntologyRuleEntityReference { Entity = entity.Name, PropertyScope = "none" } },
+                    ReferencedRelationships = { "sales#A#Rel" }
+                }
+            }
+        };
+        Assert.That(entity.Namespace, Is.EqualTo("Sales#A"));
+        Assert.That(entity.DisplayName, Is.EqualTo("B"));
+        model.Namespaces.Add(new OntologyNamespace { Name = "Sales" });
+        string beforeRead = OntologyModelSerializer.Serialize(model);
+
+        Assert.That(entity.Namespace, Is.EqualTo("Sales"));
+        Assert.That(entity.DisplayName, Is.EqualTo("A#B"));
+        Assert.That(model.Rules[0].ReferencedEntities[0].EntityQualifiedName!.Value.Namespace, Is.EqualTo("Sales"));
+        Assert.That(model.Rules[0].ReferencedRelationshipQualifiedNames[0].DisplayName, Is.EqualTo("A#Rel"));
+        Assert.That(OntologyModelSerializer.Serialize(model), Is.EqualTo(beforeRead));
+        OntologyModel clone = model.DeepClone();
+        clone.Namespaces.Clear();
+        Assert.That(clone.Entities[0].DisplayName, Is.EqualTo("sales#A#B"));
+        Assert.That(model.Entities[0].DisplayName, Is.EqualTo("A#B"));
     }
 
     [Test]
@@ -448,6 +526,10 @@ public class OntologyModelSerializerTests
             Assert.That(value.ToString(), Is.Empty);
             Assert.Throws<ArgumentException>(() => new OntologyQualifiedName("", "Name"));
             Assert.Throws<ArgumentException>(() => new OntologyQualifiedName("default", ""));
+            Assert.That(OntologyQualifiedName.TryParse("", out _), Is.False);
+            Assert.That(OntologyQualifiedName.TryParse(null, out _), Is.False);
+            Assert.Throws<FormatException>(() => OntologyQualifiedName.Parse(""));
+            Assert.Throws<ArgumentNullException>(() => OntologyQualifiedName.Parse(null!));
         });
     }
 
@@ -458,6 +540,7 @@ public class OntologyModelSerializerTests
             {
               "compatibilityLevel": 1000000,
               "model": {
+                "namespaces": [{"name":"wire"}],
                 "entities": [
                   {
                     "name": "wire#Entity",
@@ -488,7 +571,7 @@ public class OntologyModelSerializerTests
                 Is.EqualTo(new OntologyQualifiedName("wire", "Entity")));
             Assert.That(
                 property.QualifiedName,
-                Is.EqualTo(new OntologyQualifiedName("default", "wire#Property")));
+                Is.EqualTo(new OntologyQualifiedName("default", "wire%23Property")));
             Assert.That(
                 relationship.QualifiedName,
                 Is.EqualTo(new OntologyQualifiedName("wire", "Relationship")));
@@ -514,7 +597,7 @@ public class OntologyModelSerializerTests
             Assert.That(serializedEntity.ContainsKey("displayName"), Is.False);
             Assert.That(
                 serializedProperty["name"]!.GetValue<string>(),
-                Is.EqualTo("ops%23west%25#Rate%23Plan%25"));
+                Is.EqualTo("ops#west%#Rate#Plan%"));
             Assert.That(serializedProperty.ContainsKey("namespace"), Is.False);
             Assert.That(serializedProperty.ContainsKey("displayName"), Is.False);
             Assert.That(
@@ -524,7 +607,7 @@ public class OntologyModelSerializerTests
             Assert.That(serializedRelationship.ContainsKey("displayName"), Is.False);
             Assert.That(
                 serializedRelationship["fromEntity"]!.GetValue<string>(),
-                Is.EqualTo("ops%23west%25#Source%23Entity"));
+                Is.EqualTo("ops#west%#Source#Entity"));
             Assert.That(
                 serializedRelationship["toEntity"]!.GetValue<string>(),
                 Is.EqualTo("Target Entity"));
@@ -771,35 +854,14 @@ public class OntologyModelSerializerTests
 
         Assert.Multiple(() =>
         {
-            Assert.That(absent.CompatibilityLevel, Is.Null);
-            Assert.That(supported.CompatibilityLevel, Is.EqualTo(
-                OntologyModelSerializer.MinimumSupportedCompatibilityLevel));
+            Assert.That(OntologyModelSerializer.Serialize(absent), Is.EqualTo("""{"model":{}}"""));
+            Assert.That(OntologyModelSerializer.Serialize(supported),
+                Is.EqualTo("""{"compatibilityLevel":1700,"model":{}}"""));
             Assert.That(
-                OntologyModelSerializer.Deserialize(objectInput).CompatibilityLevel,
-                Is.EqualTo(OntologyModelSerializer.MinimumSupportedCompatibilityLevel));
-            Assert.That(future.CompatibilityLevel, Is.EqualTo(1701));
+                OntologyModelSerializer.Serialize(OntologyModelSerializer.Deserialize(objectInput)),
+                Is.EqualTo("""{"compatibilityLevel":1700}"""));
             Assert.That(OntologyModelSerializer.Serialize(future), Is.EqualTo(futureJson));
-            Assert.That(OntologyModelSerializer.Deserialize("""{"compatibilityLevel":1699}""").CompatibilityLevel, Is.EqualTo(1699));
-            Assert.That(OntologyModelSerializer.Deserialize("""{"compatibilityLevel":-1700}""").CompatibilityLevel, Is.EqualTo(-1700));
         });
-    }
-
-    [Test]
-    public void Compatibility_Property_Stores_Editing_Values_And_Null_Removes_The_Field()
-    {
-        var model = new OntologyModel
-        {
-            CompatibilityLevel = OntologyModelSerializer.MinimumSupportedCompatibilityLevel
-        };
-
-        model.CompatibilityLevel = 1699;
-        Assert.That(model.CompatibilityLevel, Is.EqualTo(1699));
-        model.CompatibilityLevel = 1701;
-        Assert.That(model.CompatibilityLevel, Is.EqualTo(1701));
-
-        model.CompatibilityLevel = null;
-
-        Assert.That(OntologyModelSerializer.Serialize(model), Is.EqualTo("""{"model":{}}"""));
     }
 
     [Test]

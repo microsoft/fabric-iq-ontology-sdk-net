@@ -1,7 +1,6 @@
 // Copyright (c) Microsoft Corporation. All rights reserved.
 // Licensed under the MIT License.
 
-using System.Text;
 using System.Text.Json.Nodes;
 
 namespace Microsoft.Fabric.Ontology.Sdk.Models;
@@ -13,6 +12,7 @@ public readonly struct OntologyQualifiedName : IEquatable<OntologyQualifiedName>
 {
     private readonly string? _namespace;
     private readonly string? _displayName;
+    private readonly string? _wireName;
 
     /// <summary>
     /// The namespace used when the wire name has no namespace prefix.
@@ -22,8 +22,8 @@ public readonly struct OntologyQualifiedName : IEquatable<OntologyQualifiedName>
     /// <summary>
     /// Initializes a qualified name.
     /// </summary>
-    /// <param name="namespace">The unencoded namespace.</param>
-    /// <param name="displayName">The unencoded display name.</param>
+    /// <param name="namespace">The namespace to declare in the model.</param>
+    /// <param name="displayName">The literal display name.</param>
     /// <exception cref="ArgumentNullException">
     /// <paramref name="namespace"/> or <paramref name="displayName"/> is <see langword="null"/>.
     /// </exception>
@@ -52,17 +52,26 @@ public readonly struct OntologyQualifiedName : IEquatable<OntologyQualifiedName>
             throw new ArgumentException("The display name cannot be empty.", nameof(displayName));
         }
 
+        _namespace = string.Equals(@namespace, DefaultNamespace, StringComparison.OrdinalIgnoreCase)
+            ? DefaultNamespace : @namespace;
+        _displayName = displayName;
+        _wireName = _namespace == DefaultNamespace ? displayName : $"{@namespace}#{displayName}";
+    }
+
+    private OntologyQualifiedName(string @namespace, string displayName, string wireName)
+    {
         _namespace = @namespace;
         _displayName = displayName;
+        _wireName = wireName;
     }
 
     /// <summary>
-    /// Gets the unencoded namespace.
+    /// Gets the recognized namespace using the declaration's spelling.
     /// </summary>
     public string Namespace => _namespace ?? DefaultNamespace;
 
     /// <summary>
-    /// Gets the unencoded display name.
+    /// Gets the literal display name.
     /// </summary>
     public string DisplayName => _displayName ?? string.Empty;
 
@@ -72,69 +81,87 @@ public readonly struct OntologyQualifiedName : IEquatable<OntologyQualifiedName>
     public bool IsEmpty => _displayName is null;
 
     /// <summary>
-    /// Parses a canonical wire name.
+    /// Parses a name without namespace declarations. The entire name belongs to the default namespace.
     /// </summary>
-    /// <param name="name">The encoded wire name to parse.</param>
+    /// <param name="name">The literal wire name.</param>
     /// <returns>The parsed qualified name.</returns>
     /// <exception cref="ArgumentNullException"><paramref name="name"/> is <see langword="null"/>.</exception>
-    /// <exception cref="FormatException"><paramref name="name"/> is not a canonical qualified name.</exception>
-    public static OntologyQualifiedName Parse(string name)
+    /// <exception cref="FormatException"><paramref name="name"/> is empty.</exception>
+    public static OntologyQualifiedName Parse(string name) => Parse(name, Array.Empty<string>());
+
+    /// <summary>Parses a name using the shortest matching declared namespace prefix.</summary>
+    /// <param name="name">The literal wire name.</param>
+    /// <param name="declaredNamespaces">Namespace names, matched ordinally without case sensitivity.</param>
+    /// <returns>The recognized namespace and display name, retaining the complete wire name.</returns>
+    /// <exception cref="ArgumentNullException">An argument is null.</exception>
+    /// <exception cref="FormatException"><paramref name="name"/> is empty.</exception>
+    public static OntologyQualifiedName Parse(string name, IEnumerable<string> declaredNamespaces)
     {
         if (name is null)
         {
             throw new ArgumentNullException(nameof(name));
         }
 
-        if (!TryParse(name, out OntologyQualifiedName result))
+        if (!TryParse(name, declaredNamespaces, out OntologyQualifiedName result))
         {
-            throw new FormatException($"'{name}' is not a canonical ontology qualified name.");
+            throw new FormatException("The ontology name cannot be empty.");
         }
 
         return result;
     }
 
     /// <summary>
-    /// Attempts to parse a canonical wire name.
+    /// Attempts to parse a name without namespace declarations.
     /// </summary>
-    /// <param name="name">The encoded wire name to parse.</param>
+    /// <param name="name">The literal wire name.</param>
     /// <param name="result">
     /// The parsed qualified name when this method returns <see langword="true"/>; otherwise,
     /// the default value.
     /// </param>
     /// <returns><see langword="true"/> when the name was parsed; otherwise, <see langword="false"/>.</returns>
-    public static bool TryParse(string? name, out OntologyQualifiedName result)
+    public static bool TryParse(string? name, out OntologyQualifiedName result) =>
+        TryParse(name, Array.Empty<string>(), out result);
+
+    /// <summary>Attempts to recognize a declared namespace prefix without changing the wire name.</summary>
+    /// <param name="name">The literal wire name.</param>
+    /// <param name="declaredNamespaces">Namespace names, matched ordinally without case sensitivity.</param>
+    /// <param name="result">The parsed name, or the default value for a null or empty name.</param>
+    /// <returns>Whether the name is nonempty.</returns>
+    /// <exception cref="ArgumentNullException"><paramref name="declaredNamespaces"/> is null.</exception>
+    public static bool TryParse(string? name, IEnumerable<string> declaredNamespaces, out OntologyQualifiedName result)
     {
+        if (declaredNamespaces is null)
+        {
+            throw new ArgumentNullException(nameof(declaredNamespaces));
+        }
+
         result = default;
         if (name is null || name.Length == 0)
         {
             return false;
         }
 
-        int separator = name.IndexOf('#');
-        if (separator >= 0 && name.IndexOf('#', separator + 1) >= 0)
+        string[] namespaces = declaredNamespaces.ToArray();
+        for (int separator = name.IndexOf('#'); separator >= 0; separator = name.IndexOf('#', separator + 1))
         {
-            return false;
+            string prefix = name.Substring(0, separator);
+            string? declared = namespaces.FirstOrDefault(candidate =>
+                string.Equals(candidate, prefix, StringComparison.OrdinalIgnoreCase));
+            if (declared is not null)
+            {
+                result = new OntologyQualifiedName(declared, name.Substring(separator + 1), name);
+                return true;
+            }
         }
 
-        string encodedNamespace = separator < 0 ? DefaultNamespace : name.Substring(0, separator);
-        string encodedDisplayName = separator < 0 ? name : name.Substring(separator + 1);
-        if (!TryDecode(encodedNamespace, out string @namespace)
-            || !TryDecode(encodedDisplayName, out string displayName)
-            || @namespace.Length == 0
-            || displayName.Length == 0)
-        {
-            return false;
-        }
-
-        result = new OntologyQualifiedName(@namespace, displayName);
+        result = new OntologyQualifiedName(DefaultNamespace, name, name);
         return true;
     }
 
     /// <inheritdoc />
     public bool Equals(OntologyQualifiedName other)
     {
-        return string.Equals(Namespace, other.Namespace, StringComparison.Ordinal)
-            && string.Equals(DisplayName, other.DisplayName, StringComparison.Ordinal);
+        return StringComparer.OrdinalIgnoreCase.Equals(ToString(), other.ToString());
     }
 
     /// <inheritdoc />
@@ -142,32 +169,14 @@ public readonly struct OntologyQualifiedName : IEquatable<OntologyQualifiedName>
         obj is OntologyQualifiedName other && Equals(other);
 
     /// <inheritdoc />
-    public override int GetHashCode()
-    {
-        unchecked
-        {
-            return (StringComparer.Ordinal.GetHashCode(Namespace) * 397)
-                ^ StringComparer.Ordinal.GetHashCode(DisplayName);
-        }
-    }
+    public override int GetHashCode() => StringComparer.OrdinalIgnoreCase.GetHashCode(ToString());
 
-    /// <summary>Returns the canonical wire name, or an empty string for the default value.</summary>
-    /// <returns>The encoded wire name, or an empty string when <see cref="IsEmpty"/> is true.</returns>
-    public override string ToString()
-    {
-        if (IsEmpty)
-        {
-            return string.Empty;
-        }
-
-        string encodedDisplayName = Encode(DisplayName);
-        return Namespace == DefaultNamespace
-            ? encodedDisplayName
-            : $"{Encode(Namespace)}#{encodedDisplayName}";
-    }
+    /// <summary>Returns the literal wire name, or an empty string for the default value.</summary>
+    /// <returns>The complete name without percent encoding or decoding.</returns>
+    public override string ToString() => _wireName ?? string.Empty;
 
     /// <summary>
-    /// Compares two qualified names.
+    /// Compares complete names ordinally without case sensitivity.
     /// </summary>
     /// <param name="left">The left qualified name.</param>
     /// <param name="right">The right qualified name.</param>
@@ -176,56 +185,13 @@ public readonly struct OntologyQualifiedName : IEquatable<OntologyQualifiedName>
         left.Equals(right);
 
     /// <summary>
-    /// Compares two qualified names.
+    /// Compares complete names ordinally without case sensitivity.
     /// </summary>
     /// <param name="left">The left qualified name.</param>
     /// <param name="right">The right qualified name.</param>
     /// <returns><see langword="true"/> when the names differ; otherwise, <see langword="false"/>.</returns>
     public static bool operator !=(OntologyQualifiedName left, OntologyQualifiedName right) =>
         !left.Equals(right);
-
-    private static string Encode(string value) =>
-        value.Replace("%", "%25").Replace("#", "%23");
-
-    private static bool TryDecode(string value, out string result)
-    {
-        var decoded = new StringBuilder(value.Length);
-        for (int index = 0; index < value.Length; index++)
-        {
-            char character = value[index];
-            if (character != '%')
-            {
-                decoded.Append(character);
-                continue;
-            }
-
-            if (index + 2 >= value.Length)
-            {
-                result = string.Empty;
-                return false;
-            }
-
-            string escape = value.Substring(index, 3);
-            if (escape == "%23")
-            {
-                decoded.Append('#');
-            }
-            else if (escape == "%25")
-            {
-                decoded.Append('%');
-            }
-            else
-            {
-                result = string.Empty;
-                return false;
-            }
-
-            index += 2;
-        }
-
-        result = decoded.ToString();
-        return true;
-    }
 }
 
 /// <summary>
@@ -443,10 +409,11 @@ public partial class OntologyPartition : JsonNodeBackedModel
 public partial class OntologyTableRelationship : JsonNodeBackedModel
 {
     /// <summary>
-    /// Initializes an empty table relationship.
+    /// Initializes a single-column table relationship.
     /// </summary>
     public OntologyTableRelationship()
     {
+        Type = "singleColumn";
     }
 
     internal OntologyTableRelationship(JsonObject node)
@@ -666,7 +633,8 @@ public partial class OntologyEntityProperty : JsonNodeBackedModel
     }
 
     /// <summary>
-    /// Gets or sets the service-defined data type.
+    /// Gets or sets the exact logical type spelling: a scalar type, <c>Any</c>, or <c>complex</c>.
+    /// Time series use <c>complex</c> with an <see cref="OntologyTimeSeriesDataType"/>.
     /// </summary>
     public virtual string? DataType
     {

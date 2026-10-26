@@ -20,5 +20,5 @@ updates use the public Ontology `/model` resource.
 
 Model operations require a Gen2 ontology with the public model API and Expanded
 projection enabled. Every SDK model read requests Expanded. Successful updates
-return an Expanded server readback in `Operation.Value`, ready for the next edit.
-The readback can include intervening writes, so it is not an atomic snapshot.
+return the committed Expanded model in `Operation.Value`, ready for the next edit.
+The result represents that write's version, not a later independent read.

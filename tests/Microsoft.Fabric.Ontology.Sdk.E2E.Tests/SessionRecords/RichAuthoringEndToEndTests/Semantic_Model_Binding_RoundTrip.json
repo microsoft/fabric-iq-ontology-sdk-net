@@ -160,7 +160,6 @@
       },
       "ResponseBody": {
         "description": "Semantic model binding E2E",
-        "compatibilityLevel": 1000000,
         "model": {
           "expressions": [],
           "tables": [],
@@ -187,7 +186,6 @@
       "RequestMethod": "POST",
       "RequestHeaders": {
         "Authorization": "Sanitized",
-        "Content-Length": "1592",
         "Content-Type": "application/json",
         "User-Agent": "azsdk-net-Microsoft.Fabric.Ontology.Sdk/1.0.0-beta.6 (.NET 8.0.31; Microsoft Windows 10.0.26200)",
         "x-ms-client-request-id": "00000000-0000-0000-0000-000000000000",
@@ -195,7 +193,6 @@
       },
       "RequestBody": {
         "description": "Semantic model binding E2E",
-        "compatibilityLevel": 1000000,
         "model": {
           "expressions": [
             {
@@ -248,9 +245,9 @@
                   "type": "FabricItem",
                   "description": "Source semantic model",
                   "item": {
-                    "type": "Direct",
                     "workspaceId": "10000000-0000-0040-8000-000000000000",
-                    "itemId": "10000003-0000-0040-8000-000000000000"
+                    "itemId": "10000003-0000-0040-8000-000000000000",
+                    "referenceType": "ById"
                   }
                 }
               ],
@@ -309,154 +306,6 @@
       },
       "ResponseBody": {
         "description": "Semantic model binding E2E",
-        "compatibilityLevel": 1000000,
-        "model": {
-          "expressions": [
-            {
-              "lineageTag": "a3863d79-6f8b-4741-9990-b124a41821d9",
-              "name": "SemanticModelSource",
-              "kind": "m",
-              "expression": "let Source = AnalysisServices.Database(\"powerbi://api.powerbi.com/v1.0/myorg/E2EWorkspace\", \"E2ESemanticModel\"), Cubes = Table.Combine(Source[Data]), Cube = Cubes{[Id=\"Model\", Kind=\"Cube\"]}[Data] in Cube",
-              "annotations": []
-            }
-          ],
-          "tables": [
-            {
-              "lineageTag": "9c920db1-c05f-4368-8480-a9bebc62bf16",
-              "name": "Company",
-              "columns": [
-                {
-                  "name": "Company_ID",
-                  "lineageTag": "566f2d54-2574-478d-bccb-885c2f12adf5",
-                  "dataType": "int64",
-                  "sourceColumn": "Company_ID",
-                  "isKey": true,
-                  "annotations": []
-                },
-                {
-                  "name": "Company",
-                  "lineageTag": "7a73cc45-11e8-49be-9ef0-f3a6a12e818e",
-                  "dataType": "int64",
-                  "sourceColumn": "Company",
-                  "annotations": []
-                }
-              ],
-              "partitions": [
-                {
-                  "name": "Company",
-                  "mode": "directQuery",
-                  "source": {
-                    "type": "entity",
-                    "expressionSource": "SemanticModelSource",
-                    "entityName": "Company"
-                  },
-                  "annotations": []
-                }
-              ],
-              "measures": [],
-              "annotations": []
-            }
-          ],
-          "relationships": [],
-          "entityRelationships": [],
-          "entities": [
-            {
-              "lineageTag": "entity-company",
-              "name": "Company",
-              "backingTable": "Company",
-              "overriddenMetadataFields": [],
-              "keyProperties": [
-                "Company_ID"
-              ],
-              "additionalBackingTables": [],
-              "properties": [
-                {
-                  "name": "Company_ID",
-                  "lineageTag": "property-company_id",
-                  "dataType": "int64",
-                  "backingConfiguration": {
-                    "type": "default",
-                    "valueColumn": {
-                      "table": "Company",
-                      "column": "Company_ID"
-                    }
-                  },
-                  "overriddenMetadataFields": [],
-                  "synonyms": [],
-                  "annotations": []
-                },
-                {
-                  "name": "Company",
-                  "lineageTag": "property-company",
-                  "dataType": "int64",
-                  "backingConfiguration": {
-                    "type": "default",
-                    "valueColumn": {
-                      "table": "Company",
-                      "column": "Company"
-                    }
-                  },
-                  "overriddenMetadataFields": [],
-                  "synonyms": [],
-                  "annotations": []
-                }
-              ],
-              "synonyms": [],
-              "annotations": [],
-              "resourceLinks": [
-                {
-                  "type": "FabricItem",
-                  "item": {
-                    "type": "Direct",
-                    "workspaceId": "10000000-0000-0040-8000-000000000000",
-                    "itemId": "10000003-0000-0040-8000-000000000000"
-                  },
-                  "description": "Source semantic model",
-                  "annotations": [],
-                  "synonyms": []
-                }
-              ]
-            }
-          ],
-          "namespaces": [
-            {
-              "lineageTag": "default",
-              "name": "default",
-              "annotations": []
-            }
-          ],
-          "rules": [],
-          "metrics": [],
-          "reusableProperties": [],
-          "annotations": []
-        },
-        "name": "semantic_binding_sdk_75e9d4e5529140f4beac330fa7a84a92"
-      }
-    },
-    {
-      "RequestUri": "https://Sanitized.fabric.microsoft.com/v1/workspaces/10000000-0000-0040-8000-000000000000/ontologies/00000001-0000-0040-8000-000000000000/model?form=Expanded",
-      "RequestMethod": "GET",
-      "RequestHeaders": {
-        "Authorization": "Sanitized",
-        "User-Agent": "azsdk-net-Microsoft.Fabric.Ontology.Sdk/1.0.0-beta.6 (.NET 8.0.31; Microsoft Windows 10.0.26200)",
-        "x-ms-client-request-id": "00000000-0000-0000-0000-000000000000",
-        "x-ms-return-client-request-id": "true"
-      },
-      "RequestBody": null,
-      "StatusCode": 200,
-      "ResponseHeaders": {
-        "Access-Control-Expose-Headers": "RequestId,Date",
-        "Content-Type": "application/json; charset=utf-8",
-        "Date": "Mon, 01 Jan 2001 00:00:00 GMT",
-        "RequestId": "00000000-0000-0000-0000-000000000000",
-        "Strict-Transport-Security": "max-age=31536000; includeSubDomains",
-        "Transfer-Encoding": "chunked",
-        "X-Content-Type-Options": "nosniff",
-        "X-Frame-Options": "deny"
-      },
-      "ResponseBody": {
-        "description": "Semantic model binding E2E",
-        "compatibilityLevel": 1000000,
         "model": {
           "expressions": [
             {
@@ -554,9 +403,9 @@
                 {
                   "type": "FabricItem",
                   "item": {
-                    "type": "Direct",
                     "workspaceId": "10000000-0000-0040-8000-000000000000",
-                    "itemId": "10000003-0000-0040-8000-000000000000"
+                    "itemId": "10000003-0000-0040-8000-000000000000",
+                    "referenceType": "ById"
                   },
                   "description": "Source semantic model",
                   "annotations": [],

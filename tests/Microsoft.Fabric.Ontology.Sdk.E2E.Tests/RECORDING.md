@@ -5,8 +5,9 @@ configured service and writes session files. Playback mode replays committed
 session files without service access.
 
 The item-lifecycle recording is a genuine capture of public `v1` item operations.
-The three model fixtures are **adapted Daily legacy captures, not evidence that
-the public `/model` route works live**. All four scenarios run in playback;
+The three model fixtures are **synthetic public-contract fixtures derived from
+Daily legacy captures, not evidence that the public `/model` route works live**.
+All four scenarios run in playback;
 missing recordings fail rather than skip.
 
 ## Current fixture provenance
@@ -18,25 +19,32 @@ real Expanded GET. Item creation, polling, reads, deletion, source bindings,
 projected metrics, and the projected-metric synonym edit were captured live.
 The temporary Lakehouse, KQL table, and ontology items were removed afterward.
 
-The model fixtures have three explicitly authorized contract adaptations:
+The October 2 adaptation changed private routes to `/model?form=Expanded`, added
+the item display name as root `name`, and restored derived metric name fields in
+one request. Those fixtures are preserved in commit `bac0d67`.
 
-1. Replace `__private/definition` with `model` and `expand=true` with
-   `form=Expanded`. This changes 13 request URIs across the three fixtures.
-2. Add the created item's display name as the root `name` in every model response
-   and read-modify-write request. Daily omitted it. These 18 added fields encode
-   the target contract; they were not observed live.
-3. Restore `displayName` and `namespace` on the two metrics in the rich scenario's
-   second POST, copied from its preceding Expanded response. Daily returned
-   these projections but rejected them on input, so the live test temporarily
-   removed them. The target DTO contract ignores them on input. This four-field
-   request adaptation is synthetic and does not prove Daily accepts that body.
+The October 26 refresh starts from that commit and makes these further changes:
 
-No request/response entries were added or removed, and no status codes were changed.
-Status codes, response payloads other than root `name`, and request payloads
-other than the fields listed above are unchanged from the successful captures.
-Earlier failed attempts were not used. The item-lifecycle fixture is unchanged
-from its sanitized capture. Original sanitized captures and the deterministic
-conversion script are retained in the recording session's artifacts.
+1. Remove root `compatibilityLevel` from model requests and responses.
+2. Replace metric `backingMeasure` with its measure name in `name`. Remove metric
+   `namespace` and `displayName`, and remove empty definition collections from
+   enrichment metrics.
+3. Replace each immediate model POST's response body with its following Expanded
+   GET body, then remove that GET entry. This consolidates five POST/GET pairs
+   across the three model fixtures. It models the new committed-result contract;
+   it does not prove the captured backend returned an Expanded write result or
+   that the historical GET observed the exact committed version.
+4. Remove stale content-length headers from the adapted model POST entries.
+5. Replace resource-link item `type: Direct` with the common item-reference
+   discriminator `referenceType: ById`.
+6. Add the required `type: singleColumn` discriminator to single-column table
+   relationships.
+
+No status codes change. The item-lifecycle fixture remains unchanged from its
+sanitized capture. Original captures are retained in the recording session's
+artifacts. The deterministic October 26 conversion and comparison script is
+`refresh-contract-fixtures.py` in alignment session
+`4309be06-ec51-45a2-845b-ba61f741666f`.
 
 Source SHA-256 values before adaptation:
 
@@ -73,7 +81,7 @@ For test-proxy concepts and troubleshooting, see:
 3. Obtain access to an existing workspace and capacity with Gen2 ontologies,
    the public Ontology model API, and Expanded projection enabled. A tenant
    without Expanded support returns `ExpandNotSupported`; do not switch to
-   canonical or private routes to make a recording pass.
+   Minimized or private routes to make a recording pass.
 4. Copy `e2e.record.runsettings` and configure the service and authentication
    values. Do not commit credentials or tenant-specific settings.
 
@@ -105,10 +113,13 @@ failed run.
 
 Review the sanitized sessions before committing. They must contain genuine
 public `/v1/workspaces/.../ontologies/.../model?form=Expanded` GETs, a
-server-owned root `name` matching the created item's display name, and an
-Expanded GET after every successful write. For `202`, the GET follows terminal
-`Succeeded`. Rich scenarios must include projected content such as table-backed
-metrics. Do not repeat the legacy adaptation for a routine refresh. Replay the new sessions
+server-owned root `name` matching the created item's display name, and the
+committed Expanded document in each successful write response. For `202`,
+retrieve the result from the terminal status response's `Location`. Do not use
+a later model GET as the write result. Model documents must omit
+`compatibilityLevel`, use name-bound metrics, and omit derived metric name fields.
+Rich scenarios must include projected content such as table-backed metrics.
+Do not repeat the legacy adaptation for a routine refresh. Replay the new sessions
 with the command below and confirm that all four tests pass without skips.
 
 Configured workspace and data-source values are replaced with stable public

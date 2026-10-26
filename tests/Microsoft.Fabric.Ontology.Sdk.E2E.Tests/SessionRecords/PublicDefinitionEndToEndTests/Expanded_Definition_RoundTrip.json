@@ -160,7 +160,6 @@
       },
       "ResponseBody": {
         "description": "Definition SDK E2E",
-        "compatibilityLevel": 1000000,
         "model": {
           "expressions": [],
           "tables": [],
@@ -187,7 +186,6 @@
       "RequestMethod": "POST",
       "RequestHeaders": {
         "Authorization": "Sanitized",
-        "Content-Length": "299",
         "Content-Type": "application/json",
         "User-Agent": "azsdk-net-Microsoft.Fabric.Ontology.Sdk/1.0.0-beta.6 (.NET 8.0.31; Microsoft Windows 10.0.26200)",
         "x-ms-client-request-id": "00000000-0000-0000-0000-000000000000",
@@ -195,7 +193,6 @@
       },
       "RequestBody": {
         "description": "First SDK update",
-        "compatibilityLevel": 1000000,
         "model": {
           "expressions": [],
           "tables": [],
@@ -229,52 +226,6 @@
       },
       "ResponseBody": {
         "description": "First SDK update",
-        "compatibilityLevel": 1000000,
-        "model": {
-          "expressions": [],
-          "tables": [],
-          "relationships": [],
-          "entityRelationships": [],
-          "entities": [],
-          "namespaces": [
-            {
-              "lineageTag": "default",
-              "name": "default",
-              "annotations": []
-            }
-          ],
-          "rules": [],
-          "metrics": [],
-          "reusableProperties": [],
-          "annotations": []
-        },
-        "name": "definition_sdk_2a22be247ba24ebc9da1f3727792f232"
-      }
-    },
-    {
-      "RequestUri": "https://Sanitized.fabric.microsoft.com/v1/workspaces/10000000-0000-0040-8000-000000000000/ontologies/00000001-0000-0040-8000-000000000000/model?form=Expanded",
-      "RequestMethod": "GET",
-      "RequestHeaders": {
-        "Authorization": "Sanitized",
-        "User-Agent": "azsdk-net-Microsoft.Fabric.Ontology.Sdk/1.0.0-beta.6 (.NET 8.0.31; Microsoft Windows 10.0.26200)",
-        "x-ms-client-request-id": "00000000-0000-0000-0000-000000000000",
-        "x-ms-return-client-request-id": "true"
-      },
-      "RequestBody": null,
-      "StatusCode": 200,
-      "ResponseHeaders": {
-        "Access-Control-Expose-Headers": "RequestId,Date",
-        "Content-Type": "application/json; charset=utf-8",
-        "Date": "Mon, 01 Jan 2001 00:00:00 GMT",
-        "RequestId": "00000000-0000-0000-0000-000000000000",
-        "Strict-Transport-Security": "max-age=31536000; includeSubDomains",
-        "Transfer-Encoding": "chunked",
-        "X-Content-Type-Options": "nosniff",
-        "X-Frame-Options": "deny"
-      },
-      "ResponseBody": {
-        "description": "First SDK update",
-        "compatibilityLevel": 1000000,
         "model": {
           "expressions": [],
           "tables": [],
@@ -301,7 +252,6 @@
       "RequestMethod": "POST",
       "RequestHeaders": {
         "Authorization": "Sanitized",
-        "Content-Length": "300",
         "Content-Type": "application/json",
         "User-Agent": "azsdk-net-Microsoft.Fabric.Ontology.Sdk/1.0.0-beta.6 (.NET 8.0.31; Microsoft Windows 10.0.26200)",
         "x-ms-client-request-id": "00000000-0000-0000-0000-000000000000",
@@ -309,7 +259,6 @@
       },
       "RequestBody": {
         "description": "Second SDK update",
-        "compatibilityLevel": 1000000,
         "model": {
           "expressions": [],
           "tables": [],
@@ -343,52 +292,6 @@
       },
       "ResponseBody": {
         "description": "Second SDK update",
-        "compatibilityLevel": 1000000,
-        "model": {
-          "expressions": [],
-          "tables": [],
-          "relationships": [],
-          "entityRelationships": [],
-          "entities": [],
-          "namespaces": [
-            {
-              "lineageTag": "default",
-              "name": "default",
-              "annotations": []
-            }
-          ],
-          "rules": [],
-          "metrics": [],
-          "reusableProperties": [],
-          "annotations": []
-        },
-        "name": "definition_sdk_2a22be247ba24ebc9da1f3727792f232"
-      }
-    },
-    {
-      "RequestUri": "https://Sanitized.fabric.microsoft.com/v1/workspaces/10000000-0000-0040-8000-000000000000/ontologies/00000001-0000-0040-8000-000000000000/model?form=Expanded",
-      "RequestMethod": "GET",
-      "RequestHeaders": {
-        "Authorization": "Sanitized",
-        "User-Agent": "azsdk-net-Microsoft.Fabric.Ontology.Sdk/1.0.0-beta.6 (.NET 8.0.31; Microsoft Windows 10.0.26200)",
-        "x-ms-client-request-id": "00000000-0000-0000-0000-000000000000",
-        "x-ms-return-client-request-id": "true"
-      },
-      "RequestBody": null,
-      "StatusCode": 200,
-      "ResponseHeaders": {
-        "Access-Control-Expose-Headers": "RequestId,Date",
-        "Content-Type": "application/json; charset=utf-8",
-        "Date": "Mon, 01 Jan 2001 00:00:00 GMT",
-        "RequestId": "00000000-0000-0000-0000-000000000000",
-        "Strict-Transport-Security": "max-age=31536000; includeSubDomains",
-        "Transfer-Encoding": "chunked",
-        "X-Content-Type-Options": "nosniff",
-        "X-Frame-Options": "deny"
-      },
-      "ResponseBody": {
-        "description": "Second SDK update",
-        "compatibilityLevel": 1000000,
         "model": {
           "expressions": [],
           "tables": [],

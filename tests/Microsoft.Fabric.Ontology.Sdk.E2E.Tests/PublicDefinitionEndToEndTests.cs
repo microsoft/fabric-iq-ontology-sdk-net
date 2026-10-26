@@ -89,7 +89,7 @@ public class PublicDefinitionEndToEndTests
             Assert.That(firstEdit.Name, Is.EqualTo(displayName));
             firstEdit.Description = "First SDK update";
 
-            Operation<OntologyModel> firstUpdate = await client.CreateOrReplaceOntologyModelAsync(
+            Operation<OntologyModel> firstUpdate = await client.ReplaceOntologyModelAsync(
                 WaitUntil.Completed,
                 workspaceId,
                 ontologyId,
@@ -102,7 +102,7 @@ public class PublicDefinitionEndToEndTests
             OntologyModel secondEdit = firstUpdate.Value;
             secondEdit.Description = "Second SDK update";
 
-            Operation<OntologyModel> secondUpdate = await client.CreateOrReplaceOntologyModelAsync(
+            Operation<OntologyModel> secondUpdate = await client.ReplaceOntologyModelAsync(
                 WaitUntil.Completed,
                 workspaceId,
                 ontologyId,

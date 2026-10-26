@@ -48,7 +48,7 @@ public class RichAuthoringEndToEndTests
                 kqlQueryServiceUri,
                 kqlTableName);
 
-            Operation<OntologyModel> update = await client.CreateOrReplaceOntologyModelAsync(
+            Operation<OntologyModel> update = await client.ReplaceOntologyModelAsync(
                 WaitUntil.Completed,
                 workspaceId,
                 created.Value.Id,
@@ -57,10 +57,10 @@ public class RichAuthoringEndToEndTests
             Assert.That(readback.Name, Is.EqualTo(displayName));
             OntologyProjectedMetric projectedMetric = readback.Metrics
                 .OfType<OntologyProjectedMetric>()
-                .Single(metric => metric.BackingMeasure?.Measure == "Equipment Count");
+                .Single(metric => metric.Name == "Equipment Count");
             projectedMetric.Synonyms.Add("Equipment total");
 
-            Operation<OntologyModel> enrichmentUpdate = await client.CreateOrReplaceOntologyModelAsync(
+            Operation<OntologyModel> enrichmentUpdate = await client.ReplaceOntologyModelAsync(
                 WaitUntil.Completed,
                 workspaceId,
                 created.Value.Id,
@@ -79,7 +79,7 @@ public class RichAuthoringEndToEndTests
                 Assert.That(
                     enrichedReadback.Metrics
                         .OfType<OntologyProjectedMetric>()
-                        .Single(metric => metric.BackingMeasure?.Measure == "Equipment Count")
+                        .Single(metric => metric.Name == "Equipment Count")
                         .Synonyms,
                     Does.Contain("Equipment total"));
                 Assert.That(
@@ -203,7 +203,7 @@ public class RichAuthoringEndToEndTests
                 }
             });
 
-            Operation<OntologyModel> update = await client.CreateOrReplaceOntologyModelAsync(
+            Operation<OntologyModel> update = await client.ReplaceOntologyModelAsync(
                 WaitUntil.Completed,
                 workspaceId,
                 created.Value.Id,
@@ -410,7 +410,7 @@ public class RichAuthoringEndToEndTests
         });
         model.Metrics.Add(new OntologyEnrichmentMetric
         {
-            BackingMeasure = new OntologyMeasureReference(equipment, equipment.Measures[0]),
+            Name = equipment.Measures[0].Name,
             Synonyms = { "Asset count" }
         });
         model.Metrics.Add(new OntologyExplicitMetric

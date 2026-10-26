@@ -70,24 +70,25 @@ public sealed class OntologyUnknownResourceLink : OntologyResourceLink
 
 /// <summary>
 /// A Fabric item reference nested inside a FabricItem resource link. The known wire variants
-/// are <c>Direct</c> and <c>Variable</c>; no Fabric service client is required to author either.
+/// are <c>ById</c> and <c>ByVariable</c>; no Fabric service client is required to author either.
 /// </summary>
 public abstract class OntologyFabricItemReference : JsonNodeBackedModel
 {
-    private protected OntologyFabricItemReference(string type) => SetString(JsonPropertyNames.Type, type);
+    private protected OntologyFabricItemReference(string referenceType) =>
+        SetString(JsonPropertyNames.ReferenceType, referenceType);
 
     private protected OntologyFabricItemReference(JsonObject node) : base(node)
     {
     }
 
     /// <summary>Gets the exact, open wire discriminator.</summary>
-    public string? Type => GetString(JsonPropertyNames.Type);
+    public string? ReferenceType => GetString(JsonPropertyNames.ReferenceType);
 
     internal static OntologyFabricItemReference Create(JsonObject node) =>
-        Discriminator.Read(node, JsonPropertyNames.Type) switch
+        Discriminator.Read(node, JsonPropertyNames.ReferenceType) switch
         {
-            "Direct" => new OntologyFabricItemDirectReference(node),
-            "Variable" => new OntologyFabricItemVariableReference(node),
+            "ById" => new OntologyFabricItemDirectReference(node),
+            "ByVariable" => new OntologyFabricItemVariableReference(node),
             _ => new OntologyUnknownFabricItemReference(node)
         };
 }
@@ -96,7 +97,7 @@ public abstract class OntologyFabricItemReference : JsonNodeBackedModel
 public sealed class OntologyFabricItemDirectReference : OntologyFabricItemReference
 {
     /// <summary>Initializes a direct reference for in-memory authoring. Fabric validates the identifiers on update.</summary>
-    public OntologyFabricItemDirectReference() : base("Direct")
+    public OntologyFabricItemDirectReference() : base("ById")
     {
     }
 
@@ -132,7 +133,7 @@ public sealed class OntologyFabricItemDirectReference : OntologyFabricItemRefere
 public sealed class OntologyFabricItemVariableReference : OntologyFabricItemReference
 {
     /// <summary>Initializes a variable-backed reference.</summary>
-    public OntologyFabricItemVariableReference() : base("Variable")
+    public OntologyFabricItemVariableReference() : base("ByVariable")
     {
     }
 
