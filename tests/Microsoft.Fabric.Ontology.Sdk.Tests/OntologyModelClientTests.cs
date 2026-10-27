@@ -952,6 +952,39 @@ public class OntologyModelClientTests
         });
     }
 
+    [TestCase(204, false)]
+    [TestCase(204, true)]
+    [TestCase(206, false)]
+    [TestCase(206, true)]
+    public void Unexpected_Operation_Result_Status_Explains_Expected_Status(int status, bool async)
+    {
+        var response = new MockPipelineResponse(status);
+        var transport = new MockPipelineTransport(
+            Accepted("https://example.test/v1/operations/op-1"),
+            new MockPipelineResponse(200, """{"status":"Succeeded"}"""),
+            response);
+        OntologyClient client = CreateClient(transport);
+
+        RequestFailedException? error = async
+            ? Assert.ThrowsAsync<RequestFailedException>(async () => await client.ReplaceOntologyModelAsync(
+                WaitUntil.Completed, s_workspaceId, s_ontologyId, new OntologyModel()))
+            : Assert.Throws<RequestFailedException>(() => client.ReplaceOntologyModel(
+                WaitUntil.Completed, s_workspaceId, s_ontologyId, new OntologyModel()));
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(error!.Message, Does.Contain(
+                $"The committed ontology model result returned unexpected status {status}; expected 200."));
+            Assert.That(error.Message, Does.Contain("Do not repeat the write."));
+            Assert.That(error.Status, Is.EqualTo(status));
+            Assert.That(error.ErrorCode, Is.Null);
+            Assert.That(error.Data["OntologyModelWriteCommitted"], Is.True);
+            Assert.That(error.GetRawResponse(), Is.SameAs(response));
+            Assert.That(response.IsDisposed, Is.False);
+            Assert.That(transport.Requests, Has.Count.EqualTo(3));
+        });
+    }
+
     [TestCase(false)]
     [TestCase(true)]
     public async Task Operation_Result_Retries_Get_Not_Post(bool async)

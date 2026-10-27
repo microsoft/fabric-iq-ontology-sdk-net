@@ -335,7 +335,12 @@ internal sealed class OntologyModelOperation : Operation<OntologyModel>
         OntologyClient.ThrowIfError(response);
         if (response.Status != 200)
         {
-            throw new RequestFailedException(response);
+            throw OntologyClient.CreateRequestFailedException(
+                response,
+                code: null,
+                message: "The committed ontology model result returned unexpected status "
+                    + response.Status.ToString(CultureInfo.InvariantCulture) + "; expected 200.",
+                requestId: null);
         }
         Complete(response);
     }
