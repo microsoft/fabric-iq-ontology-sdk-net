@@ -217,6 +217,38 @@ public class OntologyModelClientTests
         Assert.That(transport.Requests[0].Content, Is.EqualTo(JsonNode.Parse(json)!.ToJsonString()));
     }
 
+    [TestCase(false)]
+    [TestCase(true)]
+    public async Task Replace_Omits_ReadOnly_Name_Projections_Without_Mutating_Model(bool async)
+    {
+        const string json = """
+            {"model":{"namespaces":[{"name":"Ops"}],
+            "entities":[{"name":"Ops#E","namespace":"Ops","displayName":"E"}],
+            "entityRelationships":[{"name":"R","namespace":"default","displayName":"R"}],
+            "rules":[{"name":"Ops#Q","namespace":"Ops","displayName":"Q"}],
+            "metrics":[{"name":"M","namespace":"default","displayName":"M"}]}}
+            """;
+        const string expected = """
+            {"model":{"namespaces":[{"name":"Ops"}],
+            "entities":[{"name":"Ops#E"}],"entityRelationships":[{"name":"R"}],
+            "rules":[{"name":"Ops#Q"}],"metrics":[{"name":"M"}]}}
+            """;
+        OntologyModel model = OntologyModelSerializer.Deserialize(json);
+        var transport = SuccessfulImmediateUpdate();
+        OntologyClient client = CreateClient(transport);
+        if (async)
+        {
+            await client.ReplaceOntologyModelAsync(WaitUntil.Completed, s_workspaceId, s_ontologyId, model);
+        }
+        else
+        {
+            client.ReplaceOntologyModel(WaitUntil.Completed, s_workspaceId, s_ontologyId, model);
+        }
+
+        Assert.That(transport.Requests[0].Content, Is.EqualTo(JsonNode.Parse(expected)!.ToJsonString()));
+        Assert.That(OntologyModelSerializer.Serialize(model), Is.EqualTo(JsonNode.Parse(json)!.ToJsonString()));
+    }
+
     [Test]
     public void Get_Requests_An_Expanded_Model()
     {

@@ -3,6 +3,7 @@
 
 using System.Runtime.CompilerServices;
 using System.Text.Json;
+using System.Text.Json.Nodes;
 using Azure;
 using Azure.Core;
 using Azure.Core.Pipeline;
@@ -315,7 +316,7 @@ public class OntologyClient
         Uri modelUri = BuildModelUri(workspaceId, ontologyId);
         Response response = SendPost(
             modelUri,
-            OntologyModelSerializer.Serialize(model),
+            SerializeReplaceRequest(model),
             cancellationToken);
         var operation = new OntologyModelOperation(
             _getPipeline,
@@ -376,7 +377,7 @@ public class OntologyClient
         Uri modelUri = BuildModelUri(workspaceId, ontologyId);
         Response response = await SendPostAsync(
             modelUri,
-            OntologyModelSerializer.Serialize(model),
+            SerializeReplaceRequest(model),
             cancellationToken).ConfigureAwait(false);
         var operation = new OntologyModelOperation(
             _getPipeline,
@@ -389,6 +390,30 @@ public class OntologyClient
         }
 
         return operation;
+    }
+
+    // namespace and displayName are read-only projections of name; the service ignores them on write.
+    private static string SerializeReplaceRequest(OntologyModel model)
+    {
+        JsonObject root = OntologyModelSerializer.SerializeToJsonObject(model);
+        if (root["model"] is JsonObject definition)
+        {
+            foreach (string collection in new[] { "entities", "entityRelationships", "rules", "metrics" })
+            {
+                if (definition[collection] is not JsonArray items)
+                {
+                    continue;
+                }
+
+                foreach (JsonObject item in items.OfType<JsonObject>())
+                {
+                    item.Remove(JsonPropertyNames.Namespace);
+                    item.Remove(JsonPropertyNames.DisplayName);
+                }
+            }
+        }
+
+        return root.ToJsonString(JsonNodeBackedModel.JsonOptions);
     }
 
     private static HttpPipeline BuildDefinitionPipeline(
