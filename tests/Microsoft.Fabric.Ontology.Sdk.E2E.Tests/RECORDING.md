@@ -10,6 +10,12 @@ Daily legacy captures, not evidence that the public `/model` route works live**.
 All four scenarios run in playback;
 missing recordings fail rather than skip.
 
+The model fixtures predate the latest response contract. They omit read-only
+`namespace` and `displayName` fields now required on entity types, entity
+relationships, rules, and metrics. Keep the recordings unchanged until the
+matching backend implementation is available for genuine public-route captures.
+Do not manually adapt them to simulate later specification revisions.
+
 ## Current fixture provenance
 
 On 2026-10-02, all four scenarios passed live in Daily. Model requests used
@@ -23,7 +29,8 @@ The October 2 adaptation changed private routes to `/model?form=Expanded`, added
 the item display name as root `name`, and restored derived metric name fields in
 one request. Those fixtures are preserved in commit `bac0d67`.
 
-The October 26 refresh starts from that commit and makes these further changes:
+The October 26 refresh started from that commit and made these further changes
+to match the contract at that time:
 
 1. Remove root `compatibilityLevel` from model requests and responses.
 2. Replace metric `backingMeasure` with its measure name in `name`. Remove metric
@@ -57,17 +64,19 @@ Source SHA-256 values before adaptation:
 
 Recording session: `cb122747-37bc-4adf-a6ee-5c1397182ec8`.
 
-The SDK and test code use only the public route and target-contract assertions.
+The SDK and test code use only the public route.
 Playback compares request bodies; it does not hide these differences with a
-bodiless matcher. These fixtures cover client behavior against the expected
-contract, not public-route deployment or service acceptance of the adapted
-fields. Model writes returned immediate `200` during capture; model-write `202`
-completion remains covered by unit tests, not these live captures.
+bodiless matcher. These fixtures cover client behavior against the earlier
+contract, not conformance to the latest specification, public-route deployment,
+or service acceptance of the adapted fields. Model writes returned immediate
+`200` during capture. Model-write `202` completion remains covered by unit tests,
+not these live captures.
 
 Replace the adapted model fixtures with genuine public-route captures when
-that route becomes available. Access to item metadata or legacy endpoints
-alone does not establish public model availability. Keep environment-specific
-record settings outside the repository.
+the matching backend becomes available. Live verification is deferred until
+then. Access to item metadata or legacy endpoints alone does not establish public
+model availability. Keep environment-specific record settings outside the
+repository.
 
 For test-proxy concepts and troubleshooting, see:
 
@@ -94,7 +103,8 @@ capacity, source items, or backend deployments.
 
 ## Record a test
 
-Use record mode only when you need to create or refresh a session file.
+Wait for the matching public model backend before creating or refreshing model
+recordings. Use record mode only against that backend.
 The fixture registers repository sanitizers before the first service request.
 It removes default sanitizers `AZSDK2003`, `AZSDK3423`, and `AZSDK3493` because
 they erase operation Locations, partition sources, and model names. Credential
@@ -117,10 +127,14 @@ server-owned root `name` matching the created item's display name, and the
 committed Expanded document in each successful write response. For `202`,
 retrieve the result from the terminal status response's `Location`. Do not use
 a later model GET as the write result. Model documents must omit
-`compatibilityLevel`, use name-bound metrics, and omit derived metric name fields.
+`compatibilityLevel` and use name-bound metrics. GET and Replace responses must
+include read-only `namespace` and `displayName` on entity types, entity
+relationships, rules, and every metric kind. Preserve those response fields in
+the recordings. The SDK omits them from replacement requests.
 Rich scenarios must include projected content such as table-backed metrics.
-Do not repeat the legacy adaptation for a routine refresh. Replay the new sessions
-with the command below and confirm that all four tests pass without skips.
+Do not edit recorded responses to make them match the expected contract. Replay
+the new sessions with the command below and confirm that all four tests pass
+without skips.
 
 Configured workspace and data-source values are replaced with stable public
 placeholders in request URIs, bodies, headers, and playback variables. Add new

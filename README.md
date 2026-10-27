@@ -124,20 +124,39 @@ separate model GET that could observe another writer's changes.
 If the write succeeds but its result cannot be read, the exception retains its
 category and sets `Data["OntologyModelWriteCommitted"]` to `true`. This includes
 invalid result JSON and cancellation during LRO result retrieval. Do not replay
-the POST. Retain the operation and retry `UpdateStatus` to retrieve an LRO result,
-or read the current model separately if the operation is unavailable.
+the POST. Retain the operation and retry `UpdateStatus` to retrieve an LRO result.
+If only the acceptance `Location` was retained, poll it to a terminal state and,
+on success, retrieve the result from the terminal response's `Location`.
+
+Replace is not idempotent and has no idempotency key or exactly-once recovery.
+If an interrupted request's outcome cannot be recovered, a later GET shows only
+current state. It cannot establish whether that request completed. Reconcile the
+intended change against that state before any new Replace, retaining the returned
+lineage tags. Do not replay the original request automatically.
 
 Qualified names remain composite `name` values on the wire; the SDK exposes their
-namespace and display name separately. Fabric stores the minimized canonical form.
+namespace and display name separately. GET and Replace responses also include
+read-only `namespace` and `displayName` on entity types, entity relationships,
+rules, and every metric kind. Fabric recomputes these fields from `name` and the
+namespace declarations. Minimized responses also include these fields.
+Fabric accepts but ignores them on write and does not store them. The SDK omits
+these fields from replacement requests without mutating the caller's model.
 
 ## Compatibility behavior
 
 The model is backed by the original JSON tree. Editing a known property changes its original JSON object, so unrelated unknown properties and unknown collection entries survive serialization. Service-defined string values remain open rather than closed C# enums.
 
+Local preservation does not guarantee service round-trip preservation. Fabric
+ignores properties outside the service contract on write and does not return
+them. Unknown members on a `PropertyBackingConfiguration` or `ComplexDataType`
+object, or a struct field in either, instead return `InvalidOntologyModel`.
+The SDK leaves those validation rules to Fabric.
+
 Compatibility levels are internal service metadata, not part of the public model
 contract. The SDK does not expose or synthesize `compatibilityLevel`. General
 parsing and serialization still preserve that property if it arrives as unknown
-JSON, just like other unknown content.
+JSON, just like other unknown content. Fabric ignores it on input and does not
+return it.
 
 New models include an empty `model: {}` body. Deserialization preserves an
 incoming document as-is, including a missing model body. `OntologyModel.Name`
@@ -167,6 +186,9 @@ Service failures use `RequestFailedException`. The SDK recognizes Fabric's flat
 `errorCode`/`message` envelope as well as standard Azure errors, preserving the
 HTTP status, service code, request ID, and original response. Unknown or non-JSON
 errors keep Azure.Core's fallback behavior.
+Validation detail codes and rule identifiers in `moreDetails` are informational,
+not stable discriminators. Classify validation failures by the top-level
+`InvalidOntologyModel` code.
 
 The serializer supports offline persistence and inspection, but it is not the
 primary authoring workflow. Read models through `OntologyClient`, edit the object
@@ -184,15 +206,22 @@ New `OntologyEntity` and `OntologyEntityProperty` instances mint one stable
 offline lineage tag. Fabric still owns lineage completion and persistence.
 New relationships do not mint a tag.
 
+Fabric assigns missing lineage tags for each request, not from the previously
+stored model. Repeated replacements can therefore assign new tags, including to
+objects added during completion. Derived tags follow their source. Reuse the
+committed result and retain its lineage tags for subsequent edits. Metric
+projection has additional lineage rules described below.
+
 Collections adopt unowned objects and copy already owned ones. Reading an absent
 collection does not create it; clearing an absent collection is a no-op. Clearing
 an existing collection retains opaque entries. Text APIs also read TMSL string-line arrays and retain
 that representation when edited. `ToJsonObject()` returns an independent inspection
 snapshot. Neither snapshots nor the general serializer validate service requests.
 
-`Namespace` and `DisplayName` are SDK views over the composite `name`, not
-additional wire fields. Setting `QualifiedName` writes only `name`. Property
-column bindings use `backingConfiguration.type` and
+`Namespace` and `DisplayName` are getter-only SDK views over the composite `name`
+and the owning model's namespace declarations. Setting `QualifiedName` writes
+`name` and clears stale name-projection fields. Property column bindings use
+`backingConfiguration.type` and
 `backingConfiguration.valueColumn`; relationship bindings use
 `backingConfiguration.type` and `backingConfiguration.relationship`:
 
@@ -357,6 +386,12 @@ Tables expose data columns, measures, annotations, and typed M/entity partition
 sources. `OntologyNamedExpression` supplies shared M expressions.
 `OntologyMultiColumnRelationship` authors positional composite joins.
 
+Omitted `isHidden` on tables, columns, and measures means `false`. Omitted column
+`isKey` and `isUnique` also mean `false`. Omitted column `isNullable` and
+relationship `isActive` mean `true`. An omitted column `dataType` stays unset and
+is not returned. SDK nullable properties preserve omission rather than inserting
+these service defaults.
+
 Use `OntologyTableSourceBinding` for ordinary table-source authoring. Its
 source-specific factories select the compatible partition mode, build canonical M,
 and return the exact low-level partition, optional named expression, and optional
@@ -429,6 +464,12 @@ on Expanded reads. Their definition fields mirror the source measure; edit
 synonyms on the metric, but edit annotations and other definition metadata on the
 measure and keep the projected entry consistent. Renames must update both names
 in the same replacement document.
+
+Explicit metric lineage tags are preserved. A projected metric uses the lineage
+tag derived from its source measure. An enrichment's tag is not carried onto the
+merged projected metric, so a distinct enrichment tag does not survive an
+Expanded round trip even though its synonyms do. An arbitrary authored metric
+is not guaranteed to return field-for-field in the Expanded result.
 
 Typed properties follow the wire DTO names, with convenience typing for names,
 references, and bindings. Entity display-name-property fields and table-measure

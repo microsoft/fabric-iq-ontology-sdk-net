@@ -31,9 +31,13 @@ catch (RequestFailedException ex) when (ex.Status == 409)
 
 An LRO poll can return HTTP 200 with a terminal `Failed` or `Cancelled` status.
 The SDK preserves that poll response, so classify model failures by
-`ErrorCode`. An actual write conflict still has HTTP status 409.
+the top-level `ErrorCode`. Validation detail codes in `moreDetails` are not stable
+discriminators. An actual write conflict still has HTTP status 409.
 
-The SDK does not retry whole-document POST requests. The service contract does not yet provide a conditional-write token, so callers should avoid concurrent read-modify-write sessions against the same ontology.
+Replace is not idempotent. Neither the SDK nor the service automatically retries
+the write. The contract provides no idempotency key, conditional-write token, or
+exactly-once recovery. Avoid concurrent read-modify-write sessions against the
+same ontology.
 
 A successful write returns its committed Expanded model. If the result cannot
 be read, the SDK preserves the exception category and sets
@@ -41,5 +45,13 @@ be read, the SDK preserves the exception category and sets
 classifying ordinary write failures. It also covers LRO result cancellation and
 JSON errors, not just `RequestFailedException`. If you retained an operation from
 `WaitUntil.Started`, retry `UpdateStatusAsync` to retrieve its result without
-repeating the write. Otherwise, read the current model separately. The SDK does
-not replay the POST.
+repeating the write. If only the acceptance `Location` was retained, poll that
+location to a terminal state and retrieve a successful operation's result from
+the terminal response's `Location`.
+
+An interrupted request without a recoverable outcome must be treated as unknown,
+not as a confirmed failure. Absence of the committed-write marker does not prove
+that nothing was written. A later GET returns current state, not proof that the
+original Replace completed. Reconcile the intended change against that read
+before any new Replace, keeping the lineage tags it returns. Do not automatically
+replay the original request.

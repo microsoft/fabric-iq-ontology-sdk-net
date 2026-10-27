@@ -27,9 +27,14 @@ The repository includes an explicit real-service E2E test suite in:
 
 - `tests/Microsoft.Fabric.Ontology.Sdk.E2E.Tests`
 
-Committed recordings cover `v1` item lifecycle behavior and the Ontology model
-operations. Contributors with model API access can refresh them
-when service behavior changes.
+The item-lifecycle recording is a genuine capture of public `v1` operations.
+Model recordings are synthetic adaptations of legacy captures and predate the
+latest response contract. Playback checks client behavior against those fixtures,
+not conformance to the latest spec or live backend behavior.
+
+Leave model recordings unchanged until the matching public model backend is
+available. Then replace them with genuine captures. Do not manually adapt
+recordings to simulate new specification revisions.
 
 Use the runsettings template to configure workspace, endpoint, and authentication
 values:
@@ -42,7 +47,8 @@ dotnet tool restore
 
 The E2E fixture also attempts a best-effort `dotnet tool restore` before starting test-proxy, but this explicit step is recommended for first-time setup.
 
-2. Run record mode when you need to create or refresh a session recording:
+2. Once the matching public model backend is available, use record mode to
+   replace the model recordings:
 
 ```bash
 dotnet test tests/Microsoft.Fabric.Ontology.Sdk.E2E.Tests/Microsoft.Fabric.Ontology.Sdk.E2E.Tests.csproj --settings tests/Microsoft.Fabric.Ontology.Sdk.E2E.Tests/e2e.record.runsettings
