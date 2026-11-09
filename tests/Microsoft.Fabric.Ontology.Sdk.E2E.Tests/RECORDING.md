@@ -4,79 +4,55 @@ The E2E project uses the Azure SDK test proxy. Record mode sends requests to the
 configured service and writes session files. Playback mode replays committed
 session files without service access.
 
-The item-lifecycle recording is a genuine capture of public `v1` item operations.
-The three model fixtures are **synthetic public-contract fixtures derived from
-Daily legacy captures, not evidence that the public `/model` route works live**.
-All four scenarios run in playback;
-missing recordings fail rather than skip.
-
-The model fixtures predate the latest response contract. They omit read-only
-`namespace` and `displayName` fields now required on entity types, entity
-relationships, rules, and metrics. Keep the recordings unchanged until the
-matching backend implementation is available for genuine public-route captures.
-Do not manually adapt them to simulate later specification revisions.
+All four recordings are genuine November 9, 2026 Daily captures. Model calls
+use the public `/model` route. The test proxy sanitizes credentials and configured
+environment values without changing response contracts. All four scenarios run
+in playback; missing recordings fail rather than skip.
 
 ## Current fixture provenance
 
-On 2026-10-02, all four scenarios passed live in Daily. Model requests used
-`__private/definition?expand=true` because `/model` returned
-`404 EndpointOrResourceNotFound`. Each successful model write was followed by a
-real Expanded GET. Item creation, polling, reads, deletion, source bindings,
-projected metrics, and the projected-metric synonym edit were captured live.
-The temporary Lakehouse, KQL table, and ontology items were removed afterward.
+The captures exercised SDK commit
+`f87d4795803e6bb477418d6147d42f5526b47a72`, built locally as
+`1.0.0-beta.6`, against `https://dailyapi.fabric.microsoft.com`.
+Request-correlated workload telemetry confirmed DigitalOperations
+`2026.11.5.5-alt`. No private route or response adaptation was used.
 
-The October 2 adaptation changed private routes to `/model?form=Expanded`, added
-the item display name as root `name`, and restored derived metric name fields in
-one request. Those fixtures are preserved in commit `bac0d67`.
+The three model scenarios each contain two successful replacements and an
+independent Expanded GET after each replacement. Assertions compare the complete
+committed result with the persisted document. Rich scenarios verify read-only
+`namespace` and `displayName` fields on entity types, entity relationships, rules,
+and metrics. Those fields are absent from replacement requests.
 
-The October 26 refresh started from that commit and made these further changes
-to match the contract at that time:
+The Lakehouse/Eventhouse scenario includes source bindings, a single-column
+relationship, explicit and projected metrics, and a projected-metric synonym
+edit. The Semantic Model scenario includes a `ById` resource reference and a
+second edit from the committed result. All scenarios verify that their deleted
+ontology returns 404.
 
-1. Remove root `compatibilityLevel` from model requests and responses.
-2. Replace metric `backingMeasure` with its measure name in `name`. Remove metric
-   `namespace` and `displayName`, and remove empty definition collections from
-   enrichment metrics.
-3. Replace each immediate model POST's response body with its following Expanded
-   GET body, then remove that GET entry. This consolidates five POST/GET pairs
-   across the three model fixtures. It models the new committed-result contract;
-   it does not prove the captured backend returned an Expanded write result or
-   that the historical GET observed the exact committed version.
-4. Remove stale content-length headers from the adapted model POST entries.
-5. Replace resource-link item `type: Direct` with the common item-reference
-   discriminator `referenceType: ById`.
-6. Add the required `type: singleColumn` discriminator to single-column table
-   relationships.
+Recording used a disposable workspace and run-owned Lakehouse/Eventhouse
+fixtures. The existing Semantic Model source was read-only. The temporary source
+items and workspace were deleted after validation; the existing capacity was
+retained.
 
-No status codes change. The item-lifecycle fixture remains unchanged from its
-sanitized capture. Original captures are retained in the recording session's
-artifacts. The deterministic October 26 conversion and comparison script is
-`refresh-contract-fixtures.py` in alignment session
-`4309be06-ec51-45a2-845b-ba61f741666f`.
+The publication audit found that the original sanitizers missed
+`relatedResource.resourceId` in operation-status responses. Each capture's one
+remaining item ID was replaced with the same stable placeholder used for item
+IDs elsewhere. The sanitizer now covers that field for future recordings.
+Comparison with the retained original captures confirmed that these four scalar
+replacements were the only additional content changes. Status codes, response
+structure, and model content are unchanged.
 
-Source SHA-256 values before adaptation:
+These captures replace the synthetic model fixtures in commit `f87d479`, which
+were adaptations of October 2 legacy-route traffic. That historical traffic
+did not establish public-route availability.
 
-| Scenario | Source SHA-256 |
-| --- | --- |
-| Expanded definition | `10EF1C0BAD4D7278B61E58FD233DF5A056A2F0C5542F811C599C5A2A878C6540` |
-| Item lifecycle | `AE2A69704EF8D97D1C81FE68F9652D2A1E00F7721D723AEA1AECF5286BFC3372` |
-| Lakehouse and Eventhouse | `85371FD86C5605C435ADB8A139BB2DA9DA6BA88F7BD899C26B1C3585B7578FA0` |
-| Semantic model binding | `6C7693F47A8406B4CC58AF7FEFCBF15733338926A79197CA7A94B9404D1DA525` |
-
-Recording session: `cb122747-37bc-4adf-a6ee-5c1397182ec8`.
-
-The SDK and test code use only the public route.
-Playback compares request bodies; it does not hide these differences with a
-bodiless matcher. These fixtures cover client behavior against the earlier
-contract, not conformance to the latest specification, public-route deployment,
-or service acceptance of the adapted fields. Model writes returned immediate
-`200` during capture. Model-write `202` completion remains covered by unit tests,
-not these live captures.
-
-Replace the adapted model fixtures with genuine public-route captures when
-the matching backend becomes available. Live verification is deferred until
-then. Access to item metadata or legacy endpoints alone does not establish public
-model availability. Keep environment-specific record settings outside the
-repository.
+Playback compares request bodies rather than using a bodiless matcher. All model
+writes returned immediate `200`; model-write `202` completion and cancellation
+remain unit-only coverage. Separate live negative probes found `400 UnknownError`
+without the documented validation details. These successful recordings do not
+establish conformance of the error contract. No disabled-flight behavior was
+tested. Concurrent-writer isolation and source-query execution were not tested.
+Keep environment-specific settings and diagnostic evidence outside the repository.
 
 For test-proxy concepts and troubleshooting, see:
 
@@ -103,13 +79,13 @@ capacity, source items, or backend deployments.
 
 ## Record a test
 
-Wait for the matching public model backend before creating or refreshing model
-recordings. Use record mode only against that backend.
+Use record mode only against a backend that supports the current public model
+contract.
 The fixture registers repository sanitizers before the first service request.
 It removes default sanitizers `AZSDK2003`, `AZSDK3423`, and `AZSDK3493` because
 they erase operation Locations, partition sources, and model names. Credential
-sanitizers remain enabled. New live captures do not require contract adaptation;
-the exception above applies only to the current legacy-derived fixtures.
+sanitizers remain enabled. Live captures must not be adapted to a different
+contract.
 
 ```powershell
 dotnet test tests\Microsoft.Fabric.Ontology.Sdk.E2E.Tests\Microsoft.Fabric.Ontology.Sdk.E2E.Tests.csproj --settings .\e2e.local.record.runsettings --filter "TestCategory=PublicModel"
@@ -144,8 +120,8 @@ tests inherit the same zero-friction recording behavior.
 ## Play back a test
 
 Playback uses the committed session files and does not require service access.
-All four scenarios must pass without skips. Passing the three adapted model
-fixtures is not a substitute for public-route live verification.
+All four scenarios must pass without skips. Playback validates the captured
+contract; it does not prove the current availability of a live environment.
 
 ```powershell
 dotnet test tests\Microsoft.Fabric.Ontology.Sdk.E2E.Tests\Microsoft.Fabric.Ontology.Sdk.E2E.Tests.csproj --settings tests\Microsoft.Fabric.Ontology.Sdk.E2E.Tests\e2e.playback.runsettings

@@ -54,6 +54,8 @@ public class RichAuthoringEndToEndTests
                 created.Value.Id,
                 authored).ConfigureAwait(false);
             OntologyModel readback = update.Value;
+            await ModelContractAssertions.AssertPersistedAsync(
+                client, workspaceId, created.Value.Id, readback).ConfigureAwait(false);
             Assert.That(readback.Name, Is.EqualTo(displayName));
             OntologyProjectedMetric projectedMetric = readback.Metrics
                 .OfType<OntologyProjectedMetric>()
@@ -66,6 +68,8 @@ public class RichAuthoringEndToEndTests
                 created.Value.Id,
                 readback).ConfigureAwait(false);
             OntologyModel enrichedReadback = enrichmentUpdate.Value;
+            await ModelContractAssertions.AssertPersistedAsync(
+                client, workspaceId, created.Value.Id, enrichedReadback).ConfigureAwait(false);
 
             Assert.Multiple(() =>
             {
@@ -97,6 +101,7 @@ public class RichAuthoringEndToEndTests
         finally
         {
             await client.DeleteOntologyAsync(workspaceId, created.Value.Id).ConfigureAwait(false);
+            await ModelContractAssertions.AssertDeletedAsync(client, workspaceId, created.Value.Id).ConfigureAwait(false);
         }
     }
 
@@ -209,6 +214,8 @@ public class RichAuthoringEndToEndTests
                 created.Value.Id,
                 model).ConfigureAwait(false);
             OntologyModel readback = update.Value;
+            await ModelContractAssertions.AssertPersistedAsync(
+                client, workspaceId, created.Value.Id, readback).ConfigureAwait(false);
 
             Assert.Multiple(() =>
             {
@@ -228,10 +235,18 @@ public class RichAuthoringEndToEndTests
                         .Select(partition => partition.EntityName),
                     Does.Contain(semanticModelTable));
             });
+            readback.Entities.Single().Description = "Second edit from committed semantic model binding";
+            Operation<OntologyModel> secondUpdate = await client.ReplaceOntologyModelAsync(
+                WaitUntil.Completed, workspaceId, created.Value.Id, readback).ConfigureAwait(false);
+            Assert.That(secondUpdate.Value.Entities.Single().Description,
+                Is.EqualTo("Second edit from committed semantic model binding"));
+            await ModelContractAssertions.AssertPersistedAsync(
+                client, workspaceId, created.Value.Id, secondUpdate.Value).ConfigureAwait(false);
         }
         finally
         {
             await client.DeleteOntologyAsync(workspaceId, created.Value.Id).ConfigureAwait(false);
+            await ModelContractAssertions.AssertDeletedAsync(client, workspaceId, created.Value.Id).ConfigureAwait(false);
         }
     }
 

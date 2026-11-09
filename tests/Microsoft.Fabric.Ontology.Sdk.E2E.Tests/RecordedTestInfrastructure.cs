@@ -15,6 +15,13 @@ internal enum RecordedTestMode
     Playback
 }
 
+[SetUpFixture]
+public sealed class RecordedTestAssembly
+{
+    [OneTimeTearDown]
+    public static void StopTestProxy() => TestProxyProcessManager.StopOwnedProcess();
+}
+
 internal static class RecordedTestModeResolver
 {
     public static RecordedTestMode Resolve()
@@ -178,6 +185,7 @@ internal sealed partial class RecordedTestSession : IAsyncDisposable
         var bodyKeyReplacements = new (string jsonPath, string value)[]
         {
             ("$..id", "00000001-0000-0040-8000-000000000000"),
+            ("$..relatedResource.resourceId", "00000001-0000-0040-8000-000000000000"),
             ("$..workspaceId", "10000000-0000-0040-8000-000000000000"),
             ("$..folderId", "00000000-0000-0000-0000-000000000000"),
             ("$..sensitivityLabelId", "00000000-0000-0000-0000-000000000000"),

@@ -8,12 +8,12 @@
         "Authorization": "Sanitized",
         "Content-Length": "107",
         "Content-Type": "application/json",
-        "User-Agent": "azsdk-net-Microsoft.Fabric.Api/2.4.0 (.NET 8.0.31; Microsoft Windows 10.0.26200)",
+        "User-Agent": "azsdk-net-Microsoft.Fabric.Api/2.4.0 (.NET 8.0.33; Microsoft Windows 10.0.26300)",
         "x-ms-client-request-id": "00000000-0000-0000-0000-000000000000",
         "x-ms-return-client-request-id": "true"
       },
       "RequestBody": {
-        "displayName": "lifecycle_sdk_092eac5d4b4b4788bb7a608a6d079582",
+        "displayName": "lifecycle_sdk_c680fa04d1474a25998a509f5ab0816c",
         "description": "Ontology SDK lifecycle E2E"
       },
       "StatusCode": 202,
@@ -40,7 +40,7 @@
       "RequestMethod": "GET",
       "RequestHeaders": {
         "Authorization": "Sanitized",
-        "User-Agent": "azsdk-net-Microsoft.Fabric.Api/2.4.0 (.NET 8.0.31; Microsoft Windows 10.0.26200)",
+        "User-Agent": "azsdk-net-Microsoft.Fabric.Api/2.4.0 (.NET 8.0.33; Microsoft Windows 10.0.26300)",
         "x-ms-client-request-id": "00000000-0000-0000-0000-000000000000",
         "x-ms-return-client-request-id": "true"
       },
@@ -76,7 +76,7 @@
       "RequestMethod": "GET",
       "RequestHeaders": {
         "Authorization": "Sanitized",
-        "User-Agent": "azsdk-net-Microsoft.Fabric.Api/2.4.0 (.NET 8.0.31; Microsoft Windows 10.0.26200) azsdk-net-Microsoft.Fabric.Api/2.4.0 (.NET 8.0.31; Microsoft Windows 10.0.26200)",
+        "User-Agent": "azsdk-net-Microsoft.Fabric.Api/2.4.0 (.NET 8.0.33; Microsoft Windows 10.0.26300) azsdk-net-Microsoft.Fabric.Api/2.4.0 (.NET 8.0.33; Microsoft Windows 10.0.26300)",
         "x-ms-client-request-id": "00000000-0000-0000-0000-000000000000",
         "x-ms-return-client-request-id": "true"
       },
@@ -111,7 +111,7 @@
       "RequestMethod": "GET",
       "RequestHeaders": {
         "Authorization": "Sanitized",
-        "User-Agent": "azsdk-net-Microsoft.Fabric.Api/2.4.0 (.NET 8.0.31; Microsoft Windows 10.0.26200)",
+        "User-Agent": "azsdk-net-Microsoft.Fabric.Api/2.4.0 (.NET 8.0.33; Microsoft Windows 10.0.26300)",
         "x-ms-client-request-id": "00000000-0000-0000-0000-000000000000",
         "x-ms-return-client-request-id": "true"
       },
@@ -132,7 +132,7 @@
       "ResponseBody": {
         "id": "00000001-0000-0040-8000-000000000000",
         "type": "Ontology",
-        "displayName": "lifecycle_sdk_092eac5d4b4b4788bb7a608a6d079582",
+        "displayName": "lifecycle_sdk_c680fa04d1474a25998a509f5ab0816c",
         "description": "Ontology SDK lifecycle E2E",
         "workspaceId": "10000000-0000-0040-8000-000000000000"
       }
@@ -143,7 +143,7 @@
       "RequestHeaders": {
         "Accept": "application/json",
         "Authorization": "Sanitized",
-        "User-Agent": "azsdk-net-Microsoft.Fabric.Api/2.4.0 (.NET 8.0.31; Microsoft Windows 10.0.26200)",
+        "User-Agent": "azsdk-net-Microsoft.Fabric.Api/2.4.0 (.NET 8.0.33; Microsoft Windows 10.0.26300)",
         "x-ms-client-request-id": "00000000-0000-0000-0000-000000000000",
         "x-ms-return-client-request-id": "true"
       },
@@ -165,7 +165,7 @@
       "ResponseBody": {
         "id": "00000001-0000-0040-8000-000000000000",
         "type": "Ontology",
-        "displayName": "lifecycle_sdk_092eac5d4b4b4788bb7a608a6d079582",
+        "displayName": "lifecycle_sdk_c680fa04d1474a25998a509f5ab0816c",
         "description": "Ontology SDK lifecycle E2E",
         "workspaceId": "10000000-0000-0040-8000-000000000000",
         "logicalId": null,
@@ -184,7 +184,7 @@
       "RequestHeaders": {
         "Accept": "application/json",
         "Authorization": "Sanitized",
-        "User-Agent": "azsdk-net-Microsoft.Fabric.Api/2.4.0 (.NET 8.0.31; Microsoft Windows 10.0.26200)",
+        "User-Agent": "azsdk-net-Microsoft.Fabric.Api/2.4.0 (.NET 8.0.33; Microsoft Windows 10.0.26300)",
         "x-ms-client-request-id": "00000000-0000-0000-0000-000000000000",
         "x-ms-return-client-request-id": "true"
       },
@@ -203,10 +203,46 @@
         "X-Frame-Options": "deny"
       },
       "ResponseBody": null
+    },
+    {
+      "RequestUri": "https://Sanitized.fabric.microsoft.com/v1/workspaces/10000000-0000-0040-8000-000000000000/ontologies/00000001-0000-0040-8000-000000000000",
+      "RequestMethod": "GET",
+      "RequestHeaders": {
+        "Accept": "application/json",
+        "Authorization": "Sanitized",
+        "User-Agent": "azsdk-net-Microsoft.Fabric.Api/2.4.0 (.NET 8.0.33; Microsoft Windows 10.0.26300)",
+        "x-ms-client-request-id": "00000000-0000-0000-0000-000000000000",
+        "x-ms-return-client-request-id": "true"
+      },
+      "RequestBody": null,
+      "StatusCode": 404,
+      "ResponseHeaders": {
+        "Access-Control-Expose-Headers": "RequestId,Date",
+        "Cache-Control": "no-store, must-revalidate, no-cache",
+        "Content-Type": "application/json; charset=utf-8",
+        "Date": "Mon, 01 Jan 2001 00:00:00 GMT",
+        "Pragma": "no-cache",
+        "RequestId": "00000000-0000-0000-0000-000000000000",
+        "Strict-Transport-Security": "max-age=31536000; includeSubDomains",
+        "Transfer-Encoding": "chunked",
+        "X-Content-Type-Options": "nosniff",
+        "X-Frame-Options": "deny",
+        "x-ms-public-api-error-code": "EntityNotFound"
+      },
+      "ResponseBody": {
+        "requestId": "00000000-0000-0000-0000-000000000000",
+        "errorCode": "EntityNotFound",
+        "message": "The requested resource could not be found",
+        "isRetriable": false,
+        "relatedResource": {
+          "resourceId": "00000001-0000-0040-8000-000000000000",
+          "resourceType": "Item"
+        }
+      }
     }
   ],
   "Variables": {
-    "id:lifecycle_sdk": "lifecycle_sdk_092eac5d4b4b4788bb7a608a6d079582",
+    "id:lifecycle_sdk": "lifecycle_sdk_c680fa04d1474a25998a509f5ab0816c",
     "KqlDatabaseId": "10000002-0000-0040-8000-000000000000",
     "KqlDatabaseName": "E2EKqlDatabase",
     "KqlQueryServiceUri": "https://example.kusto.fabric.microsoft.com",

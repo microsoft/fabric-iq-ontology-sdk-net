@@ -52,6 +52,7 @@ public class PublicDefinitionEndToEndTests
         finally
         {
             await client.DeleteOntologyAsync(workspaceId, ontologyId).ConfigureAwait(false);
+            await ModelContractAssertions.AssertDeletedAsync(client, workspaceId, ontologyId).ConfigureAwait(false);
         }
     }
 
@@ -99,6 +100,8 @@ public class PublicDefinitionEndToEndTests
                 Assert.That(firstUpdate.Value.Name, Is.EqualTo(displayName));
                 Assert.That(firstUpdate.Value.Description, Is.EqualTo("First SDK update"));
             });
+            await ModelContractAssertions.AssertPersistedAsync(
+                client, workspaceId, ontologyId, firstUpdate.Value).ConfigureAwait(false);
             OntologyModel secondEdit = firstUpdate.Value;
             secondEdit.Description = "Second SDK update";
 
@@ -112,10 +115,13 @@ public class PublicDefinitionEndToEndTests
                 Assert.That(secondUpdate.Value.Name, Is.EqualTo(displayName));
                 Assert.That(secondUpdate.Value.Description, Is.EqualTo("Second SDK update"));
             });
+            await ModelContractAssertions.AssertPersistedAsync(
+                client, workspaceId, ontologyId, secondUpdate.Value).ConfigureAwait(false);
         }
         finally
         {
             await client.DeleteOntologyAsync(workspaceId, ontologyId).ConfigureAwait(false);
+            await ModelContractAssertions.AssertDeletedAsync(client, workspaceId, ontologyId).ConfigureAwait(false);
         }
     }
 }
