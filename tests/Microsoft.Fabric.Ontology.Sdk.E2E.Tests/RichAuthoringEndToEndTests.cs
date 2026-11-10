@@ -8,6 +8,7 @@ using Microsoft.Fabric.Ontology.Sdk.Models;
 namespace Microsoft.Fabric.Ontology.Sdk.E2E.Tests;
 
 [TestFixture]
+[Category("PublicModel")]
 public class RichAuthoringEndToEndTests
 {
     [Test]
@@ -36,6 +37,7 @@ public class RichAuthoringEndToEndTests
             Response<OntologyModel> initial = await client.GetOntologyModelAsync(
                 workspaceId,
                 created.Value.Id).ConfigureAwait(false);
+            Assert.That(initial.Value.Name, Is.EqualTo(displayName));
             OntologyModel authored = BuildCrossSourceModel(
                 initial.Value,
                 workspaceId,
@@ -46,26 +48,32 @@ public class RichAuthoringEndToEndTests
                 kqlQueryServiceUri,
                 kqlTableName);
 
-            Operation<OntologyModel> update = await client.UpdateOntologyModelAsync(
+            Operation<OntologyModel> update = await client.ReplaceOntologyModelAsync(
                 WaitUntil.Completed,
                 workspaceId,
                 created.Value.Id,
                 authored).ConfigureAwait(false);
             OntologyModel readback = update.Value;
+            await ModelContractAssertions.AssertPersistedAsync(
+                client, workspaceId, created.Value.Id, readback).ConfigureAwait(false);
+            Assert.That(readback.Name, Is.EqualTo(displayName));
             OntologyProjectedMetric projectedMetric = readback.Metrics
                 .OfType<OntologyProjectedMetric>()
-                .Single(metric => metric.BackingMeasure?.Measure == "Equipment Count");
+                .Single(metric => metric.Name == "Equipment Count");
             projectedMetric.Synonyms.Add("Equipment total");
 
-            Operation<OntologyModel> enrichmentUpdate = await client.UpdateOntologyModelAsync(
+            Operation<OntologyModel> enrichmentUpdate = await client.ReplaceOntologyModelAsync(
                 WaitUntil.Completed,
                 workspaceId,
                 created.Value.Id,
                 readback).ConfigureAwait(false);
             OntologyModel enrichedReadback = enrichmentUpdate.Value;
+            await ModelContractAssertions.AssertPersistedAsync(
+                client, workspaceId, created.Value.Id, enrichedReadback).ConfigureAwait(false);
 
             Assert.Multiple(() =>
             {
+                Assert.That(enrichedReadback.Name, Is.EqualTo(displayName));
                 Assert.That(enrichedReadback.Tables, Has.Count.EqualTo(2));
                 Assert.That(enrichedReadback.Relationships, Has.Count.EqualTo(1));
                 Assert.That(enrichedReadback.Entities, Has.Count.EqualTo(2));
@@ -75,7 +83,7 @@ public class RichAuthoringEndToEndTests
                 Assert.That(
                     enrichedReadback.Metrics
                         .OfType<OntologyProjectedMetric>()
-                        .Single(metric => metric.BackingMeasure?.Measure == "Equipment Count")
+                        .Single(metric => metric.Name == "Equipment Count")
                         .Synonyms,
                     Does.Contain("Equipment total"));
                 Assert.That(
@@ -93,6 +101,7 @@ public class RichAuthoringEndToEndTests
         finally
         {
             await client.DeleteOntologyAsync(workspaceId, created.Value.Id).ConfigureAwait(false);
+            await ModelContractAssertions.AssertDeletedAsync(client, workspaceId, created.Value.Id).ConfigureAwait(false);
         }
     }
 
@@ -131,6 +140,7 @@ public class RichAuthoringEndToEndTests
                 workspaceId,
                 created.Value.Id).ConfigureAwait(false);
             OntologyModel model = initial.Value;
+            Assert.That(model.Name, Is.EqualTo(displayName));
             model.Description = "Semantic model binding E2E";
             var source = new OntologyNamedExpression
             {
@@ -198,15 +208,18 @@ public class RichAuthoringEndToEndTests
                 }
             });
 
-            Operation<OntologyModel> update = await client.UpdateOntologyModelAsync(
+            Operation<OntologyModel> update = await client.ReplaceOntologyModelAsync(
                 WaitUntil.Completed,
                 workspaceId,
                 created.Value.Id,
                 model).ConfigureAwait(false);
             OntologyModel readback = update.Value;
+            await ModelContractAssertions.AssertPersistedAsync(
+                client, workspaceId, created.Value.Id, readback).ConfigureAwait(false);
 
             Assert.Multiple(() =>
             {
+                Assert.That(readback.Name, Is.EqualTo(displayName));
                 Assert.That(readback.Expressions, Has.Count.EqualTo(1));
                 Assert.That(readback.Tables, Has.Count.EqualTo(1));
                 Assert.That(readback.Entities, Has.Count.EqualTo(1));
@@ -222,10 +235,18 @@ public class RichAuthoringEndToEndTests
                         .Select(partition => partition.EntityName),
                     Does.Contain(semanticModelTable));
             });
+            readback.Entities.Single().Description = "Second edit from committed semantic model binding";
+            Operation<OntologyModel> secondUpdate = await client.ReplaceOntologyModelAsync(
+                WaitUntil.Completed, workspaceId, created.Value.Id, readback).ConfigureAwait(false);
+            Assert.That(secondUpdate.Value.Entities.Single().Description,
+                Is.EqualTo("Second edit from committed semantic model binding"));
+            await ModelContractAssertions.AssertPersistedAsync(
+                client, workspaceId, created.Value.Id, secondUpdate.Value).ConfigureAwait(false);
         }
         finally
         {
             await client.DeleteOntologyAsync(workspaceId, created.Value.Id).ConfigureAwait(false);
+            await ModelContractAssertions.AssertDeletedAsync(client, workspaceId, created.Value.Id).ConfigureAwait(false);
         }
     }
 
@@ -341,7 +362,6 @@ public class RichAuthoringEndToEndTests
             Name = "Equipment",
             LineageTag = "entity-equipment",
             BackingTable = equipment.Name,
-            DisplayNameProperty = "Name",
             KeyProperties = { "EquipmentId" },
             Properties =
             {
@@ -405,7 +425,7 @@ public class RichAuthoringEndToEndTests
         });
         model.Metrics.Add(new OntologyEnrichmentMetric
         {
-            BackingMeasure = new OntologyMeasureReference(equipment, equipment.Measures[0]),
+            Name = equipment.Measures[0].Name,
             Synonyms = { "Asset count" }
         });
         model.Metrics.Add(new OntologyExplicitMetric

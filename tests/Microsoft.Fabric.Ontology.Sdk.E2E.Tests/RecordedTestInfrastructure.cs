@@ -1,9 +1,7 @@
 using System.Diagnostics;
-using System.Globalization;
 using System.Net;
 using System.Net.Http.Headers;
 using System.Net.Sockets;
-using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
 using Azure.Core;
@@ -15,6 +13,13 @@ internal enum RecordedTestMode
 {
     Record,
     Playback
+}
+
+[SetUpFixture]
+public sealed class RecordedTestAssembly
+{
+    [OneTimeTearDown]
+    public static void StopTestProxy() => TestProxyProcessManager.StopOwnedProcess();
 }
 
 internal static class RecordedTestModeResolver
@@ -54,12 +59,13 @@ internal sealed partial class RecordedTestSession : IAsyncDisposable
     public static async Task<RecordedTestSession> StartAsync()
     {
         var mode = RecordedTestModeResolver.Resolve();
+        var recordingFile = BuildRecordingFilePath();
         var repoRoot = FindRepositoryRoot() ?? Directory.GetCurrentDirectory();
         var proxyUri = await TestProxyProcessManager.EnsureStartedAsync(repoRoot).ConfigureAwait(false);
 
         using var client = CreateProxyHttpClient(proxyUri);
+        await PreserveModelFieldsAndOperationLocationsAsync(client).ConfigureAwait(false);
 
-        var recordingFile = BuildRecordingFilePath();
         TestContext.Progress.WriteLine($"Recording file path: {recordingFile}");
         var payload = new Dictionary<string, string>
         {
@@ -92,7 +98,10 @@ internal sealed partial class RecordedTestSession : IAsyncDisposable
 
         var session = new RecordedTestSession(mode, proxyUri, recordingId, recordingFile);
 
-        await ConfigureRequestMatcherAsync(client, recordingId).ConfigureAwait(false);
+        if (mode == RecordedTestMode.Playback)
+        {
+            await ConfigureRequestMatcherAsync(client, recordingId).ConfigureAwait(false);
+        }
 
         await ConfigureRepositorySanitizersAsync(client, recordingId).ConfigureAwait(false);
 
@@ -112,6 +121,20 @@ internal sealed partial class RecordedTestSession : IAsyncDisposable
         }
 
         return session;
+    }
+
+    private static async Task PreserveModelFieldsAndOperationLocationsAsync(HttpClient client)
+    {
+        // These defaults erase model names, partition sources, and the URLs needed for LRO polling.
+        using var request = new HttpRequestMessage(HttpMethod.Post, "/Admin/RemoveSanitizers")
+        {
+            Content = new StringContent(
+                """{"Sanitizers":["AZSDK2003","AZSDK3423","AZSDK3493"]}""",
+                Encoding.UTF8,
+                "application/json")
+        };
+        using var response = await client.SendAsync(request).ConfigureAwait(false);
+        response.EnsureSuccessStatusCode();
     }
 
     private static async Task ConfigureRepositorySanitizersAsync(HttpClient client, string recordingId)
@@ -162,6 +185,7 @@ internal sealed partial class RecordedTestSession : IAsyncDisposable
         var bodyKeyReplacements = new (string jsonPath, string value)[]
         {
             ("$..id", "00000001-0000-0040-8000-000000000000"),
+            ("$..relatedResource.resourceId", "00000001-0000-0040-8000-000000000000"),
             ("$..workspaceId", "10000000-0000-0040-8000-000000000000"),
             ("$..folderId", "00000000-0000-0000-0000-000000000000"),
             ("$..sensitivityLabelId", "00000000-0000-0000-0000-000000000000"),
@@ -240,38 +264,22 @@ internal sealed partial class RecordedTestSession : IAsyncDisposable
 
     private static async Task ConfigureRequestMatcherAsync(HttpClient client, string recordingId)
     {
-        var endpoints = new[]
+        using var request = new HttpRequestMessage(HttpMethod.Post, "/Admin/SetMatcher")
         {
-            "/Admin/AddMatcher",
-            "/Admin/SetMatcher",
-            "/Admin/AddBodilessMatcher"
+            Content = new StringContent(
+                """{"compareBodies":true,"excludedHeaders":"User-Agent,Content-Length"}""",
+                Encoding.UTF8,
+                "application/json")
         };
-
-        foreach (var endpoint in endpoints)
+        request.Headers.Add("x-recording-id", recordingId);
+        request.Headers.Add("x-abstraction-identifier", "CustomDefaultMatcher");
+        using var response = await client.SendAsync(request).ConfigureAwait(false);
+        if (!response.IsSuccessStatusCode)
         {
-            try
-            {
-                using var request = new HttpRequestMessage(HttpMethod.Post, endpoint)
-                {
-                    Content = new StringContent("{}", Encoding.UTF8, "application/json")
-                };
-
-                request.Headers.Add("x-recording-id", recordingId);
-                request.Headers.Add("x-abstraction-identifier", "BodilessMatcher");
-
-                using var response = await client.SendAsync(request).ConfigureAwait(false);
-                if (response.IsSuccessStatusCode)
-                {
-                    return;
-                }
-            }
-            catch
-            {
-                // Try the next known endpoint variant.
-            }
+            throw new HttpRequestException(
+                "Test-proxy matcher configuration failed: " +
+                await response.Content.ReadAsStringAsync().ConfigureAwait(false));
         }
-
-        TestContext.Progress.WriteLine("Matcher configuration skipped: no compatible matcher endpoint found.");
     }
 
     public HttpPipelineTransport CreateTransport(HttpPipelineTransport? fallbackTransport = null)
@@ -292,16 +300,9 @@ internal sealed partial class RecordedTestSession : IAsyncDisposable
             return existing;
         }
 
-        var generated = $"{prefix}_{ComputeStableNumericSuffix(prefix)}";
+        var generated = $"{prefix}_{Guid.NewGuid():N}";
         _variables[$"id:{prefix}"] = generated;
         return generated;
-    }
-
-    private static string ComputeStableNumericSuffix(string value)
-    {
-        var bytes = SHA256.HashData(Encoding.UTF8.GetBytes(value));
-        var number = BitConverter.ToUInt32(bytes, 0);
-        return number.ToString(CultureInfo.InvariantCulture);
     }
 
     public void SetVariable(string key, string value)
@@ -632,8 +633,6 @@ internal sealed class TestProxyTransport : HttpPipelineTransport
     private readonly Uri _proxyBaseUri;
     private readonly string _recordingId;
     private readonly string _mode;
-    private string? _lastOperationId;
-    private int _rootPollCountForOperation;
 
     public TestProxyTransport(HttpPipelineTransport inner, Uri proxyBaseUri, string recordingId, string mode)
     {
@@ -654,7 +653,6 @@ internal sealed class TestProxyTransport : HttpPipelineTransport
         try
         {
             _inner.Process(message);
-            CaptureOperationId(message);
         }
         finally
         {
@@ -676,7 +674,6 @@ internal sealed class TestProxyTransport : HttpPipelineTransport
         try
         {
             await _inner.ProcessAsync(message).ConfigureAwait(false);
-            CaptureOperationId(message);
         }
         finally
         {
@@ -687,7 +684,6 @@ internal sealed class TestProxyTransport : HttpPipelineTransport
     private void RedirectToTestProxy(HttpMessage message)
     {
         var request = message.Request;
-        NormalizeOperationPollRequest(request);
         var upstreamBaseUri = ResolveUpstreamBaseUri(message, request);
 
         request.Headers.SetValue("x-recording-id", _recordingId);
@@ -697,36 +693,6 @@ internal sealed class TestProxyTransport : HttpPipelineTransport
         request.Uri.Scheme = _proxyBaseUri.Scheme;
         request.Uri.Host = _proxyBaseUri.Host;
         request.Uri.Port = _proxyBaseUri.Port;
-    }
-
-    private void NormalizeOperationPollRequest(Request request)
-    {
-        if (request.Method != RequestMethod.Get)
-        {
-            return;
-        }
-
-        var path = request.Uri.Path;
-        if (!string.Equals(path, "/", StringComparison.Ordinal))
-        {
-            return;
-        }
-
-        if (string.IsNullOrWhiteSpace(_lastOperationId))
-        {
-            return;
-        }
-
-        if (_rootPollCountForOperation == 0)
-        {
-            request.Uri.Path = $"/v1/operations/{_lastOperationId}";
-        }
-        else
-        {
-            request.Uri.Path = $"/v1/operations/{_lastOperationId}/result";
-        }
-
-        _rootPollCountForOperation++;
     }
 
     private static string ResolveUpstreamBaseUri(HttpMessage message, Request request)
@@ -755,17 +721,4 @@ internal sealed class TestProxyTransport : HttpPipelineTransport
         request.Uri.Port = baseUri.Port;
     }
 
-    private void CaptureOperationId(HttpMessage message)
-    {
-        if (message.Response.Headers.TryGetValue("x-ms-operation-id", out var operationId)
-            && !string.IsNullOrWhiteSpace(operationId))
-        {
-            if (!string.Equals(_lastOperationId, operationId, StringComparison.OrdinalIgnoreCase))
-            {
-                _rootPollCountForOperation = 0;
-            }
-
-            _lastOperationId = operationId;
-        }
-    }
 }

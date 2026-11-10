@@ -11,42 +11,89 @@ namespace Microsoft.Fabric.Ontology.Sdk.Tests;
 public class OntologyPublicContractTests
 {
     [Test]
-    public void Fresh_Model_Uses_The_Ontology_Compatibility_Level()
+    public void Fresh_Model_Has_A_Required_Empty_Model_Body()
+    {
+        var model = new OntologyModel();
+
+        Assert.That(OntologyModelSerializer.Serialize(model),
+            Is.EqualTo("""{"model":{}}"""));
+    }
+
+    [Test]
+    public void Clearing_Absent_Collections_Preserves_The_Fresh_Model_Envelope()
+    {
+        var model = new OntologyModel();
+
+        model.Entities.Clear();
+        model.Tables.Clear();
+        model.Relationships.Clear();
+        model.EntityRelationships.Clear();
+        model.Namespaces.Clear();
+        model.ReusableProperties.Clear();
+        model.Rules.Clear();
+        model.Metrics.Clear();
+        model.Expressions.Clear();
+        model.Annotations.Clear();
+
+        Assert.That(OntologyModelSerializer.Serialize(model),
+            Is.EqualTo("""{"model":{}}"""));
+    }
+
+    [TestCase("{}")]
+    [TestCase("""{"compatibilityLevel":1000000}""")]
+    [TestCase("""{"compatibilityLevel":"future","model":null}""")]
+    [TestCase("""{"model":42}""")]
+    [TestCase("""{"model":[]}""")]
+    public void Deserialization_Does_Not_Repair_Missing_Or_Malformed_Envelope_Fields(string json)
+    {
+        OntologyModel model = OntologyModelSerializer.Deserialize(json);
+        Assert.That(model.Entities, Is.Empty);
+        model.Entities.Clear();
+
+        Assert.That(OntologyModelSerializer.Serialize(model), Is.EqualTo(json));
+        Assert.That(OntologyModelSerializer.Serialize(model.DeepClone()), Is.EqualTo(json));
+    }
+
+    [TestCase("""{"name":"Server name","model":{}}""", "Server name")]
+    [TestCase("""{"name":null,"model":{}}""", null)]
+    [TestCase("""{"name":{"future":true},"model":{}}""", null)]
+    public void Server_Owned_Document_Name_Remains_Lossless(string json, string? expectedName)
+    {
+        OntologyModel model = OntologyModelSerializer.Deserialize(json);
+
+        Assert.That(model.Name, Is.EqualTo(expectedName));
+        Assert.That(OntologyModelSerializer.Serialize(model), Is.EqualTo(json));
+    }
+
+    [Test]
+    public void Adding_An_Entity_Does_Not_Add_Compatibility_Metadata()
     {
         var model = new OntologyModel();
         model.AddEntity(new OntologyEntity { Name = "MyNewEntity" });
 
-        Assert.That(
-            OntologyModelSerializer.SerializeToJsonObject(model)["compatibilityLevel"]!.GetValue<int>(),
-            Is.EqualTo(OntologyModelSerializer.OntologyCompatibilityLevel));
+        JsonObject document = OntologyModelSerializer.SerializeToJsonObject(model);
+        Assert.That(document.ContainsKey("compatibilityLevel"), Is.False);
+        Assert.That(document["model"]!["entities"]![0]!["name"]!.GetValue<string>(), Is.EqualTo("MyNewEntity"));
     }
 
-    [TestCase("""{"model":{"tables":[]}}""")]
-    [TestCase("""{"compatibilityLevel":1700,"model":{"tables":[]}}""")]
-    public void Deserialized_Model_Gains_Ontology_Compatibility_When_Ontology_Content_Is_Added(
-        string json)
+    [TestCase("1700")]
+    [TestCase("1000000")]
+    [TestCase("2147483648")]
+    [TestCase("null")]
+    [TestCase("\"future\"")]
+    [TestCase("""{"future":[null,1.00]}""")]
+    public void Adding_Ontology_Content_Preserves_Opaque_Compatibility_Metadata(string metadata)
     {
+        string json = $$$"""{"compatibilityLevel":{{{metadata}}},"model":{}}""";
         OntologyModel model = OntologyModelSerializer.Deserialize(json);
 
-        model.Entities.Add(new OntologyEntity { Name = "Order" });
-
-        JsonObject serialized = OntologyModelSerializer.SerializeToJsonObject(model);
-        Assert.That(
-            serialized["compatibilityLevel"]!.GetValue<int>(),
-            Is.EqualTo(OntologyModelSerializer.OntologyCompatibilityLevel));
-    }
-
-    [Test]
-    public void First_Entity_Relationship_Write_Uses_Ontology_Compatibility()
-    {
-        OntologyModel model = OntologyModelSerializer.Deserialize(
-            """{"compatibilityLevel":1700,"model":{"tables":[]}}""");
-
+        model.Entities.Add(new OntologyEntity { Name = "Order", LineageTag = "entity-order" });
         model.EntityRelationships.Add(new OntologyEntityRelationship { Name = "PlacedBy" });
 
-        Assert.That(
-            OntologyModelSerializer.SerializeToJsonObject(model)["compatibilityLevel"]!.GetValue<int>(),
-            Is.EqualTo(OntologyModelSerializer.OntologyCompatibilityLevel));
+        string expected = $$$"""{"compatibilityLevel":{{{metadata}}},"model":{"entities":[{"lineageTag":"entity-order","name":"Order"}],"entityRelationships":[{"name":"PlacedBy"}]}}""";
+        Assert.That(OntologyModelSerializer.Serialize(model), Is.EqualTo(expected));
+        Assert.That(OntologyModelSerializer.Serialize(model.DeepClone()), Is.EqualTo(expected));
+        Assert.That(OntologyModelSerializer.Serialize(OntologyModelSerializer.Deserialize(expected)), Is.EqualTo(expected));
     }
 
     [TestCase(1700)]
@@ -57,7 +104,6 @@ public class OntologyPublicContractTests
             $"{{\"compatibilityLevel\":{compatibilityLevel},\"model\":{{\"entities\":[{{\"name\":\"Order\"}}]}}}}";
 
         OntologyModel model = OntologyModelSerializer.Deserialize(json);
-        Assert.That(model.CompatibilityLevel, Is.EqualTo(compatibilityLevel));
         Assert.That(OntologyModelSerializer.Serialize(model), Is.EqualTo(json));
     }
 
@@ -67,7 +113,8 @@ public class OntologyPublicContractTests
         OntologyModel model = OntologyModelSerializer.Deserialize(
             """{"compatibilityLevel":2147483647,"model":{"entities":[{"name":"Order"}]}}""");
 
-        Assert.That(model.CompatibilityLevel, Is.EqualTo(int.MaxValue));
+        Assert.That(OntologyModelSerializer.SerializeToJsonObject(model)["compatibilityLevel"]!.GetValue<int>(),
+            Is.EqualTo(int.MaxValue));
     }
 
     [Test]
@@ -202,7 +249,7 @@ public class OntologyPublicContractTests
     }
 
     [Test]
-    public void Duplicate_Entity_Names_Remain_Lossless_When_Preparing_An_Update()
+    public void Duplicate_Entity_Names_Remain_Lossless_When_Serialized()
     {
         var model = new OntologyModel();
         model.Entities.Add(new OntologyEntity { Name = "Order" });
@@ -210,7 +257,6 @@ public class OntologyPublicContractTests
         model.Entities.Add(new OntologyEntity { Name = "Order" });
         Assert.That(model.Entities, Has.Count.EqualTo(2));
         string json = OntologyModelSerializer.Serialize(model);
-        Assert.That(OntologyModelSerializer.Serialize(OntologyUpdateRequest.Prepare(model)), Is.EqualTo(json));
         Assert.That(OntologyModelSerializer.Serialize(model), Is.EqualTo(json));
     }
 
@@ -232,7 +278,7 @@ public class OntologyPublicContractTests
     }
 
     [Test]
-    public void Update_Preparation_Preserves_PostAttach_Duplicate_And_Missing_Entity_Names()
+    public void Serialization_Preserves_PostAttach_Duplicate_And_Missing_Entity_Names()
     {
         var duplicateModel = new OntologyModel();
         duplicateModel.Entities.Add(new OntologyEntity { Name = "Order" });
@@ -250,28 +296,9 @@ public class OntologyPublicContractTests
 
         Assert.Multiple(() =>
         {
-            Assert.That(
-                OntologyModelSerializer.Serialize(OntologyUpdateRequest.Prepare(duplicateModel)),
-                Is.EqualTo(duplicateJson));
-            Assert.That(
-                OntologyModelSerializer.Serialize(OntologyUpdateRequest.Prepare(missingNameModel)),
-                Is.EqualTo(missingJson));
             Assert.That(OntologyModelSerializer.Serialize(duplicateModel), Is.EqualTo(duplicateJson));
             Assert.That(OntologyModelSerializer.Serialize(missingNameModel), Is.EqualTo(missingJson));
         });
-    }
-
-    [Test]
-    public void Update_Preparation_Rejects_Downgraded_Compatibility_With_Ontology_Content()
-    {
-        var model = new OntologyModel();
-        model.Entities.Add(new OntologyEntity { Name = "Order" });
-        model.CompatibilityLevel = 1700;
-
-        NotSupportedException? error = Assert.Throws<NotSupportedException>(() =>
-            OntologyUpdateRequest.Prepare(model));
-
-        Assert.That(error!.Message, Does.Contain("1000000"));
     }
 
     [Test]
@@ -302,16 +329,14 @@ public class OntologyPublicContractTests
     }
 
     [Test]
-    public void Malformed_Entity_Names_Remain_Visible_Through_Update_Preparation()
+    public void Literal_Percent_Characters_Remain_Visible_Through_Serialization()
     {
         var model = new OntologyModel();
 
         model.Entities.Add(new OntologyEntity { Name = "bad%name" });
         Assert.That(model.Entities[0].Name, Is.EqualTo("bad%name"));
-        Assert.That(model.Entities[0].QualifiedName, Is.Null);
-        Assert.That(
-            OntologyModelSerializer.Serialize(OntologyUpdateRequest.Prepare(model)),
-            Is.EqualTo(OntologyModelSerializer.Serialize(model)));
+        Assert.That(model.Entities[0].QualifiedName!.Value.DisplayName, Is.EqualTo("bad%name"));
+        Assert.DoesNotThrow(() => OntologyModelSerializer.Serialize(model));
     }
 
     [Test]
@@ -319,7 +344,6 @@ public class OntologyPublicContractTests
     {
         const string json = """{"compatibilityLevel":2147483648}""";
         OntologyModel model = OntologyModelSerializer.Deserialize(json);
-        Assert.That(model.CompatibilityLevel, Is.Null);
         Assert.That(OntologyModelSerializer.Serialize(model), Is.EqualTo(json));
     }
 
@@ -354,7 +378,7 @@ public class OntologyPublicContractTests
         OntologyModel model = OntologyModelSerializer.Deserialize(json);
         Assert.That(model.Entities, Has.Count.EqualTo(1));
         Assert.That(model.Entities[0].Name, Is.Null);
-        Assert.That(model.Entities[0].DisplayName, Is.EqualTo("Ghost"));
+        Assert.That(model.Entities[0].DisplayName, Is.Null);
         Assert.That(OntologyModelSerializer.Serialize(model), Is.EqualTo(json));
     }
 
@@ -400,6 +424,12 @@ public class OntologyPublicContractTests
         Assert.Multiple(() =>
         {
             Assert.That(publicMethods, Is.SupersetOf(lifecycleMethods));
+            Assert.That(publicMethods, Does.Contain("ReplaceOntologyModel"));
+            Assert.That(publicMethods, Does.Contain("ReplaceOntologyModelAsync"));
+            Assert.That(publicMethods, Does.Not.Contain("CreateOrReplaceOntologyModel"));
+            Assert.That(publicMethods, Does.Not.Contain("CreateOrReplaceOntologyModelAsync"));
+            Assert.That(publicMethods, Does.Not.Contain("UpdateOntologyModel"));
+            Assert.That(publicMethods, Does.Not.Contain("UpdateOntologyModelAsync"));
             Assert.That(lifecycleMethodInfos, Has.Length.EqualTo(lifecycleMethods.Length));
             Assert.That(lifecycleMethodInfos, Has.All.Property("IsVirtual").True);
             Assert.That(referencedAssemblies, Does.Contain("Microsoft.Fabric.Api"));

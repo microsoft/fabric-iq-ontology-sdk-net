@@ -52,10 +52,12 @@ public class PublicDefinitionEndToEndTests
         finally
         {
             await client.DeleteOntologyAsync(workspaceId, ontologyId).ConfigureAwait(false);
+            await ModelContractAssertions.AssertDeletedAsync(client, workspaceId, ontologyId).ConfigureAwait(false);
         }
     }
 
     [Test]
+    [Category("PublicModel")]
     public async Task Expanded_Definition_RoundTrip()
     {
         await using RecordedTestSession session = await RecordedTestSession.StartAsync().ConfigureAwait(false);
@@ -85,35 +87,41 @@ public class PublicDefinitionEndToEndTests
                 workspaceId,
                 ontologyId).ConfigureAwait(false);
             OntologyModel firstEdit = initialResponse.Value;
+            Assert.That(firstEdit.Name, Is.EqualTo(displayName));
             firstEdit.Description = "First SDK update";
 
-            Operation<OntologyModel> firstUpdate = await client.UpdateOntologyModelAsync(
+            Operation<OntologyModel> firstUpdate = await client.ReplaceOntologyModelAsync(
                 WaitUntil.Completed,
                 workspaceId,
                 ontologyId,
                 firstEdit).ConfigureAwait(false);
+            Assert.Multiple(() =>
+            {
+                Assert.That(firstUpdate.Value.Name, Is.EqualTo(displayName));
+                Assert.That(firstUpdate.Value.Description, Is.EqualTo("First SDK update"));
+            });
+            await ModelContractAssertions.AssertPersistedAsync(
+                client, workspaceId, ontologyId, firstUpdate.Value).ConfigureAwait(false);
             OntologyModel secondEdit = firstUpdate.Value;
             secondEdit.Description = "Second SDK update";
 
-            Operation<OntologyModel> secondUpdate = await client.UpdateOntologyModelAsync(
+            Operation<OntologyModel> secondUpdate = await client.ReplaceOntologyModelAsync(
                 WaitUntil.Completed,
                 workspaceId,
                 ontologyId,
                 secondEdit).ConfigureAwait(false);
-            Response<OntologyModel> finalResponse = await client.GetOntologyModelAsync(
-                workspaceId,
-                ontologyId).ConfigureAwait(false);
-
             Assert.Multiple(() =>
             {
+                Assert.That(secondUpdate.Value.Name, Is.EqualTo(displayName));
                 Assert.That(secondUpdate.Value.Description, Is.EqualTo("Second SDK update"));
-                Assert.That(finalResponse.Value.Description, Is.EqualTo("Second SDK update"));
-                Assert.That(initialResponse.Value, Is.Not.Null);
             });
+            await ModelContractAssertions.AssertPersistedAsync(
+                client, workspaceId, ontologyId, secondUpdate.Value).ConfigureAwait(false);
         }
         finally
         {
             await client.DeleteOntologyAsync(workspaceId, ontologyId).ConfigureAwait(false);
+            await ModelContractAssertions.AssertDeletedAsync(client, workspaceId, ontologyId).ConfigureAwait(false);
         }
     }
 }

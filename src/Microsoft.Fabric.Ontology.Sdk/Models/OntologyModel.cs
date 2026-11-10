@@ -18,8 +18,7 @@ public partial class OntologyModel : JsonNodeBackedModel
     public OntologyModel()
         : this(new JsonObject
         {
-            [JsonPropertyNames.CompatibilityLevel] =
-                JsonValue.Create(OntologyModelSerializer.OntologyCompatibilityLevel)
+            [JsonPropertyNames.Model] = new JsonObject()
         })
     {
     }
@@ -33,13 +32,9 @@ public partial class OntologyModel : JsonNodeBackedModel
     internal JsonObject Root => _root;
 
     /// <summary>
-    /// Gets or sets the TMSL++ document name.
+    /// Gets the server-owned TMSL++ document name. General serialization preserves the incoming value.
     /// </summary>
-    public virtual string? Name
-    {
-        get => GetRootString(JsonPropertyNames.Name);
-        set => _root[JsonPropertyNames.Name] = value is null ? null : JsonValue.Create(value);
-    }
+    public virtual string? Name => GetRootString(JsonPropertyNames.Name);
 
     /// <summary>
     /// Gets or sets the TMSL++ document description.
@@ -48,25 +43,6 @@ public partial class OntologyModel : JsonNodeBackedModel
     {
         get => GetText(JsonPropertyNames.Description);
         set => SetText(JsonPropertyNames.Description, value);
-    }
-
-    /// <summary>
-    /// Gets or sets the TMSL++ compatibility level. Incoming non-integer values read as null but
-    /// remain in the owned JSON until edited. Outgoing updates, not general serialization, check compatibility.
-    /// </summary>
-    public virtual int? CompatibilityLevel
-    {
-        get => GetRootInt32(JsonPropertyNames.CompatibilityLevel);
-        set
-        {
-            if (!value.HasValue)
-            {
-                _root.Remove(JsonPropertyNames.CompatibilityLevel);
-                return;
-            }
-
-            _root[JsonPropertyNames.CompatibilityLevel] = JsonValue.Create(value.Value);
-        }
     }
 
     /// <summary>
@@ -82,7 +58,7 @@ public partial class OntologyModel : JsonNodeBackedModel
 
     /// <summary>
     /// Gets every entity JSON object, including objects with absent or malformed names.
-    /// Names remain lossless through serialization and update preparation; Fabric validates them.
+    /// Names remain lossless through general serialization. Fabric validates them on write.
     /// </summary>
     public virtual IList<OntologyEntity> Entities => CreateModelList(JsonPropertyNames.Entities, node => new OntologyEntity(node));
 
@@ -105,7 +81,7 @@ public partial class OntologyModel : JsonNodeBackedModel
         CreateModelList(JsonPropertyNames.Rules, node => new OntologyRule(node));
 
     /// <summary>
-    /// Gets all metric variants, including nameless enrichments and unknown variants.
+    /// Gets all metric variants, including incomplete entries and unknown variants.
     /// Network reads include <see cref="OntologyProjectedMetric"/> instances materialized by Fabric
     /// from visible table measures. The SDK does not synthesize metrics or rewrite references.
     /// </summary>
@@ -209,42 +185,7 @@ public partial class OntologyModel : JsonNodeBackedModel
             },
             node => node is JsonObject,
             node => factory((JsonObject)node),
-            value => value.Node,
-            onItemAdded: value =>
-            {
-                if (IsOntologyCollection(propertyName)
-                    || propertyName == JsonPropertyNames.Relationships
-                        && Discriminator.Read(value.Node, JsonPropertyNames.Type) == "multiColumn")
-                {
-                    EnsureOntologyCompatibilityLevel();
-                }
-            });
-    }
-
-    internal static bool IsOntologyCollection(string propertyName) =>
-        propertyName == JsonPropertyNames.Entities
-        || propertyName == JsonPropertyNames.EntityRelationships
-        || propertyName == JsonPropertyNames.Namespaces
-        || propertyName == JsonPropertyNames.ReusableProperties
-        || propertyName == JsonPropertyNames.Rules
-        || propertyName == JsonPropertyNames.Metrics;
-
-    private void EnsureOntologyCompatibilityLevel()
-    {
-        int? compatibilityLevel = GetRootInt32(JsonPropertyNames.CompatibilityLevel);
-        if (!compatibilityLevel.HasValue
-            || compatibilityLevel.Value < OntologyModelSerializer.OntologyCompatibilityLevel)
-        {
-            _root[JsonPropertyNames.CompatibilityLevel] =
-                JsonValue.Create(OntologyModelSerializer.OntologyCompatibilityLevel);
-        }
-    }
-
-    private int? GetRootInt32(string propertyName)
-    {
-        return _root[propertyName] is JsonValue value && value.TryGetValue(out int result)
-            ? result
-            : null;
+            value => value.Node);
     }
 
     private string? GetRootString(string propertyName)

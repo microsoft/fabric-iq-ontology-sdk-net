@@ -6,14 +6,14 @@
       "RequestHeaders": {
         "Accept": "application/json",
         "Authorization": "Sanitized",
-        "Content-Length": "87",
+        "Content-Length": "109",
         "Content-Type": "application/json",
-        "User-Agent": "azsdk-net-Microsoft.Fabric.Api/2.4.0 (.NET 8.0.31; Microsoft Windows 10.0.26200)",
+        "User-Agent": "azsdk-net-Microsoft.Fabric.Api/2.4.0 (.NET 8.0.33; Microsoft Windows 10.0.26300)",
         "x-ms-client-request-id": "00000000-0000-0000-0000-000000000000",
         "x-ms-return-client-request-id": "true"
       },
       "RequestBody": {
-        "displayName": "rich_sources_sdk_2098592854",
+        "displayName": "rich_sources_sdk_f2022830fee346dc97d7819ad98fdcee",
         "description": "Rich source authoring E2E"
       },
       "StatusCode": 202,
@@ -23,7 +23,7 @@
         "Content-Type": "application/json; charset=utf-8",
         "Date": "Mon, 01 Jan 2001 00:00:00 GMT",
         "ETag": "\"\"",
-        "Location": "https://example.com",
+        "Location": "https://api.fabric.microsoft.com/v1/operations/00000001-0000-0040-8000-000000000000",
         "Pragma": "no-cache",
         "RequestId": "00000000-0000-0000-0000-000000000000",
         "Retry-After": "20",
@@ -40,7 +40,7 @@
       "RequestMethod": "GET",
       "RequestHeaders": {
         "Authorization": "Sanitized",
-        "User-Agent": "azsdk-net-Microsoft.Fabric.Api/2.4.0 (.NET 8.0.31; Microsoft Windows 10.0.26200)",
+        "User-Agent": "azsdk-net-Microsoft.Fabric.Api/2.4.0 (.NET 8.0.33; Microsoft Windows 10.0.26300)",
         "x-ms-client-request-id": "00000000-0000-0000-0000-000000000000",
         "x-ms-return-client-request-id": "true"
       },
@@ -51,7 +51,7 @@
         "Cache-Control": "no-store, must-revalidate, no-cache",
         "Content-Type": "application/json; charset=utf-8",
         "Date": "Mon, 01 Jan 2001 00:00:00 GMT",
-        "Location": "https://example.com",
+        "Location": "https://api.fabric.microsoft.com/v1/operations/00000001-0000-0040-8000-000000000000",
         "Pragma": "no-cache",
         "RequestId": "00000000-0000-0000-0000-000000000000",
         "Retry-After": "20",
@@ -76,7 +76,7 @@
       "RequestMethod": "GET",
       "RequestHeaders": {
         "Authorization": "Sanitized",
-        "User-Agent": "azsdk-net-Microsoft.Fabric.Api/2.4.0 (.NET 8.0.31; Microsoft Windows 10.0.26200) azsdk-net-Microsoft.Fabric.Api/2.4.0 (.NET 8.0.31; Microsoft Windows 10.0.26200)",
+        "User-Agent": "azsdk-net-Microsoft.Fabric.Api/2.4.0 (.NET 8.0.33; Microsoft Windows 10.0.26300) azsdk-net-Microsoft.Fabric.Api/2.4.0 (.NET 8.0.33; Microsoft Windows 10.0.26300)",
         "x-ms-client-request-id": "00000000-0000-0000-0000-000000000000",
         "x-ms-return-client-request-id": "true"
       },
@@ -87,7 +87,7 @@
         "Cache-Control": "no-store, must-revalidate, no-cache",
         "Content-Type": "application/json; charset=utf-8",
         "Date": "Mon, 01 Jan 2001 00:00:00 GMT",
-        "Location": "https://example.com",
+        "Location": "https://api.fabric.microsoft.com/v1/operations/00000001-0000-0040-8000-000000000000/result",
         "Pragma": "no-cache",
         "RequestId": "00000000-0000-0000-0000-000000000000",
         "Strict-Transport-Security": "max-age=31536000; includeSubDomains",
@@ -111,7 +111,7 @@
       "RequestMethod": "GET",
       "RequestHeaders": {
         "Authorization": "Sanitized",
-        "User-Agent": "azsdk-net-Microsoft.Fabric.Api/2.4.0 (.NET 8.0.31; Microsoft Windows 10.0.26200)",
+        "User-Agent": "azsdk-net-Microsoft.Fabric.Api/2.4.0 (.NET 8.0.33; Microsoft Windows 10.0.26300)",
         "x-ms-client-request-id": "00000000-0000-0000-0000-000000000000",
         "x-ms-return-client-request-id": "true"
       },
@@ -132,17 +132,17 @@
       "ResponseBody": {
         "id": "00000001-0000-0040-8000-000000000000",
         "type": "Ontology",
-        "displayName": "rich_sources_sdk_2098592854",
+        "displayName": "rich_sources_sdk_f2022830fee346dc97d7819ad98fdcee",
         "description": "Rich source authoring E2E",
         "workspaceId": "10000000-0000-0040-8000-000000000000"
       }
     },
     {
-      "RequestUri": "https://Sanitized.fabric.microsoft.com/v1/workspaces/10000000-0000-0040-8000-000000000000/ontologies/00000001-0000-0040-8000-000000000000/__private/definition?expand=true",
+      "RequestUri": "https://Sanitized.fabric.microsoft.com/v1/workspaces/10000000-0000-0040-8000-000000000000/ontologies/00000001-0000-0040-8000-000000000000/model?form=Expanded",
       "RequestMethod": "GET",
       "RequestHeaders": {
         "Authorization": "Sanitized",
-        "User-Agent": "azsdk-net-Microsoft.Fabric.Ontology.Sdk/1.0.0-beta.5 (.NET 8.0.31; Microsoft Windows 10.0.26200)",
+        "User-Agent": "azsdk-net-Microsoft.Fabric.Ontology.Sdk/1.0.0-beta.6 (.NET 8.0.33; Microsoft Windows 10.0.26300)",
         "x-ms-client-request-id": "00000000-0000-0000-0000-000000000000",
         "x-ms-return-client-request-id": "true"
       },
@@ -159,8 +159,8 @@
         "X-Frame-Options": "deny"
       },
       "ResponseBody": {
+        "name": "rich_sources_sdk_f2022830fee346dc97d7819ad98fdcee",
         "description": "Rich source authoring E2E",
-        "compatibilityLevel": 1000000,
         "model": {
           "expressions": [],
           "tables": [],
@@ -170,7 +170,7 @@
           "namespaces": [
             {
               "lineageTag": "default",
-              "name": "Sanitized",
+              "name": "default",
               "annotations": []
             }
           ],
@@ -182,51 +182,51 @@
       }
     },
     {
-      "RequestUri": "https://Sanitized.fabric.microsoft.com/v1/workspaces/10000000-0000-0040-8000-000000000000/ontologies/00000001-0000-0040-8000-000000000000/__private/definition",
+      "RequestUri": "https://Sanitized.fabric.microsoft.com/v1/workspaces/10000000-0000-0040-8000-000000000000/ontologies/00000001-0000-0040-8000-000000000000/model",
       "RequestMethod": "POST",
       "RequestHeaders": {
         "Authorization": "Sanitized",
-        "Content-Length": "4228",
+        "Content-Length": "4293",
         "Content-Type": "application/json",
-        "User-Agent": "azsdk-net-Microsoft.Fabric.Ontology.Sdk/1.0.0-beta.5 (.NET 8.0.31; Microsoft Windows 10.0.26200)",
+        "User-Agent": "azsdk-net-Microsoft.Fabric.Ontology.Sdk/1.0.0-beta.6 (.NET 8.0.33; Microsoft Windows 10.0.26300)",
         "x-ms-client-request-id": "00000000-0000-0000-0000-000000000000",
         "x-ms-return-client-request-id": "true"
       },
       "RequestBody": {
+        "name": "rich_sources_sdk_f2022830fee346dc97d7819ad98fdcee",
         "description": "Equipment and telemetry ontology",
-        "compatibilityLevel": 1000000,
         "model": {
           "expressions": [
             {
-              "name": "Sanitized",
+              "name": "LakehouseSource",
               "kind": "m",
               "expression": "let Source = AzureStorage.DataLake(\"https://onelake.dfs.fabric.microsoft.com/10000000-0000-0040-8000-000000000000/10000001-0000-0040-8000-000000000000\", [HierarchicalNavigation=true]) in Source"
             }
           ],
           "tables": [
             {
-              "name": "Sanitized",
+              "name": "Equipment",
               "columns": [
                 {
-                  "name": "Sanitized",
+                  "name": "EquipmentId",
                   "dataType": "string",
                   "sourceColumn": "EquipmentId",
                   "isKey": true
                 },
                 {
-                  "name": "Sanitized",
+                  "name": "Name",
                   "dataType": "string",
                   "sourceColumn": "Name",
                   "isKey": false
                 },
                 {
-                  "name": "Sanitized",
+                  "name": "Site",
                   "dataType": "string",
                   "sourceColumn": "Site",
                   "isKey": false
                 },
                 {
-                  "name": "Sanitized",
+                  "name": "Temperature",
                   "dataType": "double",
                   "sourceColumn": "Temperature",
                   "isKey": false
@@ -234,7 +234,7 @@
               ],
               "partitions": [
                 {
-                  "name": "Sanitized",
+                  "name": "Equipment",
                   "mode": "directLake",
                   "source": {
                     "type": "entity",
@@ -246,29 +246,29 @@
               ],
               "measures": [
                 {
-                  "name": "Sanitized",
+                  "name": "Equipment Count",
                   "expression": "COUNTROWS(Equipment)",
                   "formatString": "0"
                 }
               ]
             },
             {
-              "name": "Sanitized",
+              "name": "Telemetry",
               "columns": [
                 {
-                  "name": "Sanitized",
+                  "name": "EquipmentId",
                   "dataType": "string",
                   "sourceColumn": "EquipmentId",
                   "isKey": false
                 },
                 {
-                  "name": "Sanitized",
+                  "name": "Timestamp",
                   "dataType": "dateTime",
                   "sourceColumn": "Timestamp",
                   "isKey": false
                 },
                 {
-                  "name": "Sanitized",
+                  "name": "Temperature",
                   "dataType": "double",
                   "sourceColumn": "Temperature",
                   "isKey": false
@@ -276,7 +276,7 @@
               ],
               "partitions": [
                 {
-                  "name": "Sanitized",
+                  "name": "Telemetry",
                   "mode": "directQuery",
                   "source": {
                     "type": "m",
@@ -288,7 +288,8 @@
           ],
           "relationships": [
             {
-              "name": "Sanitized",
+              "type": "singleColumn",
+              "name": "TelemetryEquipment",
               "fromTable": "Telemetry",
               "fromColumn": "EquipmentId",
               "toTable": "Equipment",
@@ -297,7 +298,7 @@
           ],
           "entityRelationships": [
             {
-              "name": "Sanitized",
+              "name": "ObservedFor",
               "fromEntity": "TelemetryObservation",
               "toEntity": "Equipment",
               "backingConfiguration": {
@@ -309,16 +310,15 @@
           "entities": [
             {
               "lineageTag": "entity-equipment",
-              "name": "Sanitized",
+              "name": "Equipment",
               "backingTable": "Equipment",
-              "displayNameProperty": "Name",
               "keyProperties": [
                 "EquipmentId"
               ],
               "properties": [
                 {
                   "lineageTag": "property-equipmentid",
-                  "name": "Sanitized",
+                  "name": "EquipmentId",
                   "dataType": "string",
                   "backingConfiguration": {
                     "type": "default",
@@ -330,7 +330,7 @@
                 },
                 {
                   "lineageTag": "property-equipment-name",
-                  "name": "Sanitized",
+                  "name": "Name",
                   "dataType": "string",
                   "reusableProperty": "Name",
                   "backingConfiguration": {
@@ -343,7 +343,7 @@
                 },
                 {
                   "lineageTag": "property-site",
-                  "name": "Sanitized",
+                  "name": "Site",
                   "dataType": "string",
                   "backingConfiguration": {
                     "type": "default",
@@ -355,7 +355,7 @@
                 },
                 {
                   "lineageTag": "property-currenttemperature",
-                  "name": "Sanitized",
+                  "name": "CurrentTemperature",
                   "dataType": "double",
                   "backingConfiguration": {
                     "type": "default",
@@ -369,7 +369,7 @@
             },
             {
               "lineageTag": "entity-observation",
-              "name": "Sanitized",
+              "name": "TelemetryObservation",
               "backingTable": "Telemetry",
               "keyProperties": [
                 "EquipmentId",
@@ -378,7 +378,7 @@
               "properties": [
                 {
                   "lineageTag": "property-equipmentid",
-                  "name": "Sanitized",
+                  "name": "EquipmentId",
                   "dataType": "string",
                   "backingConfiguration": {
                     "type": "default",
@@ -390,7 +390,7 @@
                 },
                 {
                   "lineageTag": "property-timestamp",
-                  "name": "Sanitized",
+                  "name": "Timestamp",
                   "dataType": "dateTime",
                   "backingConfiguration": {
                     "type": "default",
@@ -402,7 +402,7 @@
                 },
                 {
                   "lineageTag": "property-temperature",
-                  "name": "Sanitized",
+                  "name": "Temperature",
                   "dataType": "double",
                   "backingConfiguration": {
                     "type": "default",
@@ -418,13 +418,13 @@
           "namespaces": [
             {
               "lineageTag": "default",
-              "name": "Sanitized",
+              "name": "default",
               "annotations": []
             }
           ],
           "rules": [
             {
-              "name": "Sanitized",
+              "name": "TemperatureObservation",
               "lineageTag": "rule-temperature-observation",
               "statement": "Every telemetry observation belongs to one equipment item.",
               "referencedEntities": [
@@ -444,17 +444,14 @@
           "metrics": [
             {
               "type": "enrichment",
-              "backingMeasure": {
-                "table": "Equipment",
-                "measure": "Equipment Count"
-              },
+              "name": "Equipment Count",
               "synonyms": [
                 "Asset count"
               ]
             },
             {
               "type": "explicit",
-              "name": "Sanitized",
+              "name": "AverageTemperature",
               "lineageTag": "metric-average-temperature",
               "dataType": "double",
               "expression": {
@@ -471,7 +468,7 @@
           ],
           "reusableProperties": [
             {
-              "name": "Sanitized",
+              "name": "Name",
               "lineageTag": "reusable-name",
               "description": "Human-readable name"
             }
@@ -491,13 +488,13 @@
         "X-Frame-Options": "deny"
       },
       "ResponseBody": {
+        "name": "rich_sources_sdk_f2022830fee346dc97d7819ad98fdcee",
         "description": "Equipment and telemetry ontology",
-        "compatibilityLevel": 1000000,
         "model": {
           "expressions": [
             {
-              "lineageTag": "16a9130b-961d-4f13-87c4-8bbcc83fe11a",
-              "name": "Sanitized",
+              "lineageTag": "e831374d-9ac1-497b-aad5-446283aeb912",
+              "name": "LakehouseSource",
               "kind": "m",
               "expression": "let Source = AzureStorage.DataLake(\"https://onelake.dfs.fabric.microsoft.com/10000000-0000-0040-8000-000000000000/10000001-0000-0040-8000-000000000000\", [HierarchicalNavigation=true]) in Source",
               "annotations": []
@@ -505,36 +502,36 @@
           ],
           "tables": [
             {
-              "lineageTag": "9df60151-36e1-4dc8-89ce-f95f19d0f562",
-              "name": "Sanitized",
+              "lineageTag": "0b842b5a-8faf-4556-86d5-74f349037b92",
+              "name": "Equipment",
               "columns": [
                 {
-                  "name": "Sanitized",
-                  "lineageTag": "d9f7baa3-b2c6-4f9b-9788-ce5983d163ce",
+                  "name": "EquipmentId",
+                  "lineageTag": "6c955756-7f94-4d53-a649-bdf63b025903",
                   "dataType": "string",
                   "sourceColumn": "EquipmentId",
                   "isKey": true,
                   "annotations": []
                 },
                 {
-                  "name": "Sanitized",
-                  "lineageTag": "15e1dafb-20e1-4a03-98b9-d94d6464df8b",
+                  "name": "Name",
+                  "lineageTag": "d2945a3c-15e9-4187-8b37-7857d18139a0",
                   "dataType": "string",
                   "sourceColumn": "Name",
                   "isKey": false,
                   "annotations": []
                 },
                 {
-                  "name": "Sanitized",
-                  "lineageTag": "3964e036-a353-449c-b2a7-593e8506af8f",
+                  "name": "Site",
+                  "lineageTag": "57215d27-d7bc-4318-a8ba-357d03d00a09",
                   "dataType": "string",
                   "sourceColumn": "Site",
                   "isKey": false,
                   "annotations": []
                 },
                 {
-                  "name": "Sanitized",
-                  "lineageTag": "9bb47521-3f2e-47ef-9883-a3c0e32948f9",
+                  "name": "Temperature",
+                  "lineageTag": "a5ad7697-1f1d-4a3d-a403-be695f16ac14",
                   "dataType": "double",
                   "sourceColumn": "Temperature",
                   "isKey": false,
@@ -543,7 +540,7 @@
               ],
               "partitions": [
                 {
-                  "name": "Sanitized",
+                  "name": "Equipment",
                   "mode": "directLake",
                   "source": {
                     "type": "entity",
@@ -556,37 +553,37 @@
               ],
               "measures": [
                 {
-                  "name": "Sanitized",
+                  "name": "Equipment Count",
                   "expression": "COUNTROWS(Equipment)",
-                  "lineageTag": "e91674cc-2177-4527-8e09-b415332c6e5f",
+                  "lineageTag": "4321629a-9afb-429d-ae07-2a9822a4b18b",
                   "formatString": "0"
                 }
               ],
               "annotations": []
             },
             {
-              "lineageTag": "251fbfce-335c-44df-97be-82e498fe164e",
-              "name": "Sanitized",
+              "lineageTag": "15bdbd4d-01c9-44db-825f-e7d7bbb5ff1e",
+              "name": "Telemetry",
               "columns": [
                 {
-                  "name": "Sanitized",
-                  "lineageTag": "e7447915-0457-4e09-9c96-0b26a48910f6",
+                  "name": "EquipmentId",
+                  "lineageTag": "163a10ca-4adb-45ee-9185-abf462824e6b",
                   "dataType": "string",
                   "sourceColumn": "EquipmentId",
                   "isKey": false,
                   "annotations": []
                 },
                 {
-                  "name": "Sanitized",
-                  "lineageTag": "7c84d37b-ccc7-43b4-a683-6ef736ed68e6",
+                  "name": "Timestamp",
+                  "lineageTag": "3166876c-4964-4845-8379-8b69a55e7003",
                   "dataType": "dateTime",
                   "sourceColumn": "Timestamp",
                   "isKey": false,
                   "annotations": []
                 },
                 {
-                  "name": "Sanitized",
-                  "lineageTag": "2b13a6bb-f41e-4c93-a466-1d553ae6db33",
+                  "name": "Temperature",
+                  "lineageTag": "3219f57a-0bec-4847-a546-c9ff80d95b52",
                   "dataType": "double",
                   "sourceColumn": "Temperature",
                   "isKey": false,
@@ -595,7 +592,7 @@
               ],
               "partitions": [
                 {
-                  "name": "Sanitized",
+                  "name": "Telemetry",
                   "mode": "directQuery",
                   "source": {
                     "type": "m",
@@ -613,7 +610,7 @@
               "type": "singleColumn",
               "fromColumn": "EquipmentId",
               "toColumn": "EquipmentId",
-              "name": "Sanitized",
+              "name": "TelemetryEquipment",
               "fromTable": "Telemetry",
               "toTable": "Equipment",
               "annotations": []
@@ -621,396 +618,16 @@
           ],
           "entityRelationships": [
             {
-              "lineageTag": "268aa2d3-ec73-4847-ac18-67dd3a91c317",
-              "name": "Sanitized",
-              "label": "ObservedFor",
-              "fromEntity": "TelemetryObservation",
-              "toEntity": "Equipment",
-              "backingConfiguration": {
-                "type": "relationship",
-                "relationship": "TelemetryEquipment",
-                "annotations": []
-              },
-              "synonyms": [],
-              "annotations": []
-            }
-          ],
-          "entities": [
-            {
-              "lineageTag": "entity-equipment",
-              "name": "Sanitized",
-              "backingTable": "Equipment",
-              "overriddenMetadataFields": [],
-              "keyProperties": [
-                "EquipmentId"
-              ],
-              "additionalBackingTables": [],
-              "properties": [
-                {
-                  "name": "Sanitized",
-                  "lineageTag": "property-equipmentid",
-                  "dataType": "string",
-                  "backingConfiguration": {
-                    "type": "default",
-                    "valueColumn": {
-                      "table": "Equipment",
-                      "column": "EquipmentId"
-                    }
-                  },
-                  "overriddenMetadataFields": [],
-                  "synonyms": [],
-                  "annotations": []
-                },
-                {
-                  "name": "Sanitized",
-                  "lineageTag": "property-equipment-name",
-                  "dataType": "string",
-                  "backingConfiguration": {
-                    "type": "default",
-                    "valueColumn": {
-                      "table": "Equipment",
-                      "column": "Name"
-                    }
-                  },
-                  "overriddenMetadataFields": [],
-                  "reusableProperty": "Name",
-                  "synonyms": [],
-                  "annotations": []
-                },
-                {
-                  "name": "Sanitized",
-                  "lineageTag": "property-site",
-                  "dataType": "string",
-                  "backingConfiguration": {
-                    "type": "default",
-                    "valueColumn": {
-                      "table": "Equipment",
-                      "column": "Site"
-                    }
-                  },
-                  "overriddenMetadataFields": [],
-                  "synonyms": [],
-                  "annotations": []
-                },
-                {
-                  "name": "Sanitized",
-                  "lineageTag": "property-currenttemperature",
-                  "dataType": "double",
-                  "backingConfiguration": {
-                    "type": "default",
-                    "valueColumn": {
-                      "table": "Equipment",
-                      "column": "Temperature"
-                    }
-                  },
-                  "overriddenMetadataFields": [],
-                  "synonyms": [],
-                  "annotations": []
-                }
-              ],
-              "synonyms": [],
-              "annotations": [],
-              "resourceLinks": []
-            },
-            {
-              "lineageTag": "entity-observation",
-              "name": "Sanitized",
-              "backingTable": "Telemetry",
-              "overriddenMetadataFields": [],
-              "keyProperties": [
-                "EquipmentId",
-                "Timestamp"
-              ],
-              "additionalBackingTables": [],
-              "properties": [
-                {
-                  "name": "Sanitized",
-                  "lineageTag": "property-equipmentid",
-                  "dataType": "string",
-                  "backingConfiguration": {
-                    "type": "default",
-                    "valueColumn": {
-                      "table": "Telemetry",
-                      "column": "EquipmentId"
-                    }
-                  },
-                  "overriddenMetadataFields": [],
-                  "synonyms": [],
-                  "annotations": []
-                },
-                {
-                  "name": "Sanitized",
-                  "lineageTag": "property-timestamp",
-                  "dataType": "dateTime",
-                  "backingConfiguration": {
-                    "type": "default",
-                    "valueColumn": {
-                      "table": "Telemetry",
-                      "column": "Timestamp"
-                    }
-                  },
-                  "overriddenMetadataFields": [],
-                  "synonyms": [],
-                  "annotations": []
-                },
-                {
-                  "name": "Sanitized",
-                  "lineageTag": "property-temperature",
-                  "dataType": "double",
-                  "backingConfiguration": {
-                    "type": "default",
-                    "valueColumn": {
-                      "table": "Telemetry",
-                      "column": "Temperature"
-                    }
-                  },
-                  "overriddenMetadataFields": [],
-                  "synonyms": [],
-                  "annotations": []
-                }
-              ],
-              "synonyms": [],
-              "annotations": [],
-              "resourceLinks": []
-            }
-          ],
-          "namespaces": [
-            {
-              "lineageTag": "default",
-              "name": "Sanitized",
-              "annotations": []
-            }
-          ],
-          "rules": [
-            {
-              "lineageTag": "rule-temperature-observation",
-              "name": "Sanitized",
-              "statement": "Every telemetry observation belongs to one equipment item.",
-              "referencedEntities": [
-                {
-                  "entity": "TelemetryObservation",
-                  "propertyScope": "specific",
-                  "properties": [
-                    "Temperature"
-                  ]
-                }
-              ],
-              "referencedRelationships": [
-                "ObservedFor"
-              ],
-              "synonyms": [],
-              "annotations": []
-            }
-          ],
-          "metrics": [
-            {
-              "type": "enrichment",
-              "synonyms": [
-                "Asset count"
-              ],
-              "lineageTag": "3de70b30-1abb-4420-8873-6a82bc732ed6",
-              "backingMeasure": {
-                "table": "Equipment",
-                "measure": "Equipment Count"
-              },
-              "targetScopes": [],
-              "annotations": []
-            },
-            {
-              "type": "explicit",
-              "name": "Sanitized",
-              "displayName": "AverageTemperature",
+              "lineageTag": "9d7db412-f196-8f6e-b27e-90090c801eca",
+              "name": "ObservedFor",
               "namespace": "default",
-              "expression": {
-                "dialect": "KQL",
-                "expression": "avg(Temperature)"
-              },
-              "formatString": "0.0",
-              "dataType": "double",
-              "synonyms": [],
-              "lineageTag": "metric-average-temperature",
-              "targetScopes": [
-                {
-                  "table": "Telemetry"
-                }
-              ],
-              "annotations": []
-            }
-          ],
-          "reusableProperties": [
-            {
-              "name": "Sanitized",
-              "description": "Human-readable name",
-              "lineageTag": "reusable-name",
-              "annotations": [],
-              "synonyms": []
-            }
-          ],
-          "annotations": []
-        }
-      }
-    },
-    {
-      "RequestUri": "https://Sanitized.fabric.microsoft.com/v1/workspaces/10000000-0000-0040-8000-000000000000/ontologies/00000001-0000-0040-8000-000000000000/__private/definition?expand=true",
-      "RequestMethod": "GET",
-      "RequestHeaders": {
-        "Authorization": "Sanitized",
-        "User-Agent": "azsdk-net-Microsoft.Fabric.Ontology.Sdk/1.0.0-beta.5 (.NET 8.0.31; Microsoft Windows 10.0.26200)",
-        "x-ms-client-request-id": "00000000-0000-0000-0000-000000000000",
-        "x-ms-return-client-request-id": "true"
-      },
-      "RequestBody": null,
-      "StatusCode": 200,
-      "ResponseHeaders": {
-        "Access-Control-Expose-Headers": "RequestId,Date",
-        "Content-Type": "application/json; charset=utf-8",
-        "Date": "Mon, 01 Jan 2001 00:00:00 GMT",
-        "RequestId": "00000000-0000-0000-0000-000000000000",
-        "Strict-Transport-Security": "max-age=31536000; includeSubDomains",
-        "Transfer-Encoding": "chunked",
-        "X-Content-Type-Options": "nosniff",
-        "X-Frame-Options": "deny"
-      },
-      "ResponseBody": {
-        "description": "Equipment and telemetry ontology",
-        "compatibilityLevel": 1000000,
-        "model": {
-          "expressions": [
-            {
-              "lineageTag": "16a9130b-961d-4f13-87c4-8bbcc83fe11a",
-              "name": "Sanitized",
-              "kind": "m",
-              "expression": "let Source = AzureStorage.DataLake(\"https://onelake.dfs.fabric.microsoft.com/10000000-0000-0040-8000-000000000000/10000001-0000-0040-8000-000000000000\", [HierarchicalNavigation=true]) in Source",
-              "annotations": []
-            }
-          ],
-          "tables": [
-            {
-              "lineageTag": "9df60151-36e1-4dc8-89ce-f95f19d0f562",
-              "name": "Sanitized",
-              "columns": [
-                {
-                  "name": "Sanitized",
-                  "lineageTag": "d9f7baa3-b2c6-4f9b-9788-ce5983d163ce",
-                  "dataType": "string",
-                  "sourceColumn": "EquipmentId",
-                  "isKey": true,
-                  "annotations": []
-                },
-                {
-                  "name": "Sanitized",
-                  "lineageTag": "15e1dafb-20e1-4a03-98b9-d94d6464df8b",
-                  "dataType": "string",
-                  "sourceColumn": "Name",
-                  "isKey": false,
-                  "annotations": []
-                },
-                {
-                  "name": "Sanitized",
-                  "lineageTag": "3964e036-a353-449c-b2a7-593e8506af8f",
-                  "dataType": "string",
-                  "sourceColumn": "Site",
-                  "isKey": false,
-                  "annotations": []
-                },
-                {
-                  "name": "Sanitized",
-                  "lineageTag": "9bb47521-3f2e-47ef-9883-a3c0e32948f9",
-                  "dataType": "double",
-                  "sourceColumn": "Temperature",
-                  "isKey": false,
-                  "annotations": []
-                }
-              ],
-              "partitions": [
-                {
-                  "name": "Sanitized",
-                  "mode": "directLake",
-                  "source": {
-                    "type": "entity",
-                    "expressionSource": "LakehouseSource",
-                    "entityName": "Equipment",
-                    "schemaName": "dbo"
-                  },
-                  "annotations": []
-                }
-              ],
-              "measures": [
-                {
-                  "name": "Sanitized",
-                  "expression": "COUNTROWS(Equipment)",
-                  "lineageTag": "e91674cc-2177-4527-8e09-b415332c6e5f",
-                  "formatString": "0"
-                }
-              ],
-              "annotations": []
-            },
-            {
-              "lineageTag": "251fbfce-335c-44df-97be-82e498fe164e",
-              "name": "Sanitized",
-              "columns": [
-                {
-                  "name": "Sanitized",
-                  "lineageTag": "e7447915-0457-4e09-9c96-0b26a48910f6",
-                  "dataType": "string",
-                  "sourceColumn": "EquipmentId",
-                  "isKey": false,
-                  "annotations": []
-                },
-                {
-                  "name": "Sanitized",
-                  "lineageTag": "7c84d37b-ccc7-43b4-a683-6ef736ed68e6",
-                  "dataType": "dateTime",
-                  "sourceColumn": "Timestamp",
-                  "isKey": false,
-                  "annotations": []
-                },
-                {
-                  "name": "Sanitized",
-                  "lineageTag": "2b13a6bb-f41e-4c93-a466-1d553ae6db33",
-                  "dataType": "double",
-                  "sourceColumn": "Temperature",
-                  "isKey": false,
-                  "annotations": []
-                }
-              ],
-              "partitions": [
-                {
-                  "name": "Sanitized",
-                  "mode": "directQuery",
-                  "source": {
-                    "type": "m",
-                    "expression": "let Source = AzureDataExplorer.Contents(\"https://example.kusto.fabric.microsoft.com\", \"E2EKqlDatabase\", \"Telemetry\") in Source"
-                  },
-                  "annotations": []
-                }
-              ],
-              "measures": [],
-              "annotations": []
-            }
-          ],
-          "relationships": [
-            {
-              "type": "singleColumn",
-              "fromColumn": "EquipmentId",
-              "toColumn": "EquipmentId",
-              "name": "Sanitized",
-              "fromTable": "Telemetry",
-              "toTable": "Equipment",
-              "annotations": []
-            }
-          ],
-          "entityRelationships": [
-            {
-              "lineageTag": "268aa2d3-ec73-4847-ac18-67dd3a91c317",
-              "name": "Sanitized",
+              "displayName": "ObservedFor",
               "label": "ObservedFor",
               "fromEntity": "TelemetryObservation",
               "toEntity": "Equipment",
               "backingConfiguration": {
                 "type": "relationship",
-                "relationship": "TelemetryEquipment",
-                "annotations": []
+                "relationship": "TelemetryEquipment"
               },
               "synonyms": [],
               "annotations": []
@@ -1019,7 +636,9 @@
           "entities": [
             {
               "lineageTag": "entity-equipment",
-              "name": "Sanitized",
+              "name": "Equipment",
+              "namespace": "default",
+              "displayName": "Equipment",
               "backingTable": "Equipment",
               "overriddenMetadataFields": [],
               "keyProperties": [
@@ -1028,7 +647,7 @@
               "additionalBackingTables": [],
               "properties": [
                 {
-                  "name": "Sanitized",
+                  "name": "CurrentTemperature",
                   "lineageTag": "property-currenttemperature",
                   "dataType": "double",
                   "backingConfiguration": {
@@ -1043,7 +662,7 @@
                   "annotations": []
                 },
                 {
-                  "name": "Sanitized",
+                  "name": "EquipmentId",
                   "lineageTag": "property-equipmentid",
                   "dataType": "string",
                   "backingConfiguration": {
@@ -1058,7 +677,7 @@
                   "annotations": []
                 },
                 {
-                  "name": "Sanitized",
+                  "name": "Name",
                   "lineageTag": "property-equipment-name",
                   "dataType": "string",
                   "backingConfiguration": {
@@ -1074,7 +693,7 @@
                   "annotations": []
                 },
                 {
-                  "name": "Sanitized",
+                  "name": "Site",
                   "lineageTag": "property-site",
                   "dataType": "string",
                   "backingConfiguration": {
@@ -1095,7 +714,9 @@
             },
             {
               "lineageTag": "entity-observation",
-              "name": "Sanitized",
+              "name": "TelemetryObservation",
+              "namespace": "default",
+              "displayName": "TelemetryObservation",
               "backingTable": "Telemetry",
               "overriddenMetadataFields": [],
               "keyProperties": [
@@ -1105,7 +726,7 @@
               "additionalBackingTables": [],
               "properties": [
                 {
-                  "name": "Sanitized",
+                  "name": "EquipmentId",
                   "lineageTag": "property-equipmentid",
                   "dataType": "string",
                   "backingConfiguration": {
@@ -1120,7 +741,7 @@
                   "annotations": []
                 },
                 {
-                  "name": "Sanitized",
+                  "name": "Temperature",
                   "lineageTag": "property-temperature",
                   "dataType": "double",
                   "backingConfiguration": {
@@ -1135,7 +756,7 @@
                   "annotations": []
                 },
                 {
-                  "name": "Sanitized",
+                  "name": "Timestamp",
                   "lineageTag": "property-timestamp",
                   "dataType": "dateTime",
                   "backingConfiguration": {
@@ -1158,14 +779,16 @@
           "namespaces": [
             {
               "lineageTag": "default",
-              "name": "Sanitized",
+              "name": "default",
               "annotations": []
             }
           ],
           "rules": [
             {
               "lineageTag": "rule-temperature-observation",
-              "name": "Sanitized",
+              "name": "TemperatureObservation",
+              "namespace": "default",
+              "displayName": "TemperatureObservation",
               "statement": "Every telemetry observation belongs to one equipment item.",
               "referencedEntities": [
                 {
@@ -1186,9 +809,9 @@
           "metrics": [
             {
               "type": "explicit",
-              "name": "Sanitized",
-              "displayName": "AverageTemperature",
+              "name": "AverageTemperature",
               "namespace": "default",
+              "displayName": "AverageTemperature",
               "expression": {
                 "dialect": "KQL",
                 "expression": "avg(Temperature)"
@@ -1206,18 +829,14 @@
             },
             {
               "type": "projected",
-              "name": "Sanitized",
-              "displayName": "Equipment Count",
+              "name": "Equipment Count",
               "namespace": "default",
+              "displayName": "Equipment Count",
               "formatString": "0",
               "synonyms": [
                 "Asset count"
               ],
-              "lineageTag": "e91674cc-2177-4527-8e09-b415332c6e5f",
-              "backingMeasure": {
-                "table": "Equipment",
-                "measure": "Equipment Count"
-              },
+              "lineageTag": "4321629a-9afb-429d-ae07-2a9822a4b18b",
               "targetScopes": [
                 {
                   "table": "Equipment"
@@ -1228,7 +847,7 @@
           ],
           "reusableProperties": [
             {
-              "name": "Sanitized",
+              "name": "Name",
               "description": "Human-readable name",
               "lineageTag": "reusable-name",
               "annotations": [],
@@ -1240,24 +859,416 @@
       }
     },
     {
-      "RequestUri": "https://Sanitized.fabric.microsoft.com/v1/workspaces/10000000-0000-0040-8000-000000000000/ontologies/00000001-0000-0040-8000-000000000000/__private/definition",
+      "RequestUri": "https://Sanitized.fabric.microsoft.com/v1/workspaces/10000000-0000-0040-8000-000000000000/ontologies/00000001-0000-0040-8000-000000000000/model?form=Expanded",
+      "RequestMethod": "GET",
+      "RequestHeaders": {
+        "Authorization": "Sanitized",
+        "User-Agent": "azsdk-net-Microsoft.Fabric.Ontology.Sdk/1.0.0-beta.6 (.NET 8.0.33; Microsoft Windows 10.0.26300)",
+        "x-ms-client-request-id": "00000000-0000-0000-0000-000000000000",
+        "x-ms-return-client-request-id": "true"
+      },
+      "RequestBody": null,
+      "StatusCode": 200,
+      "ResponseHeaders": {
+        "Access-Control-Expose-Headers": "RequestId,Date",
+        "Content-Type": "application/json; charset=utf-8",
+        "Date": "Mon, 01 Jan 2001 00:00:00 GMT",
+        "RequestId": "00000000-0000-0000-0000-000000000000",
+        "Strict-Transport-Security": "max-age=31536000; includeSubDomains",
+        "Transfer-Encoding": "chunked",
+        "X-Content-Type-Options": "nosniff",
+        "X-Frame-Options": "deny"
+      },
+      "ResponseBody": {
+        "name": "rich_sources_sdk_f2022830fee346dc97d7819ad98fdcee",
+        "description": "Equipment and telemetry ontology",
+        "model": {
+          "expressions": [
+            {
+              "lineageTag": "e831374d-9ac1-497b-aad5-446283aeb912",
+              "name": "LakehouseSource",
+              "kind": "m",
+              "expression": "let Source = AzureStorage.DataLake(\"https://onelake.dfs.fabric.microsoft.com/10000000-0000-0040-8000-000000000000/10000001-0000-0040-8000-000000000000\", [HierarchicalNavigation=true]) in Source",
+              "annotations": []
+            }
+          ],
+          "tables": [
+            {
+              "lineageTag": "0b842b5a-8faf-4556-86d5-74f349037b92",
+              "name": "Equipment",
+              "columns": [
+                {
+                  "name": "EquipmentId",
+                  "lineageTag": "6c955756-7f94-4d53-a649-bdf63b025903",
+                  "dataType": "string",
+                  "sourceColumn": "EquipmentId",
+                  "isKey": true,
+                  "annotations": []
+                },
+                {
+                  "name": "Name",
+                  "lineageTag": "d2945a3c-15e9-4187-8b37-7857d18139a0",
+                  "dataType": "string",
+                  "sourceColumn": "Name",
+                  "isKey": false,
+                  "annotations": []
+                },
+                {
+                  "name": "Site",
+                  "lineageTag": "57215d27-d7bc-4318-a8ba-357d03d00a09",
+                  "dataType": "string",
+                  "sourceColumn": "Site",
+                  "isKey": false,
+                  "annotations": []
+                },
+                {
+                  "name": "Temperature",
+                  "lineageTag": "a5ad7697-1f1d-4a3d-a403-be695f16ac14",
+                  "dataType": "double",
+                  "sourceColumn": "Temperature",
+                  "isKey": false,
+                  "annotations": []
+                }
+              ],
+              "partitions": [
+                {
+                  "name": "Equipment",
+                  "mode": "directLake",
+                  "source": {
+                    "type": "entity",
+                    "expressionSource": "LakehouseSource",
+                    "entityName": "Equipment",
+                    "schemaName": "dbo"
+                  },
+                  "annotations": []
+                }
+              ],
+              "measures": [
+                {
+                  "name": "Equipment Count",
+                  "expression": "COUNTROWS(Equipment)",
+                  "lineageTag": "4321629a-9afb-429d-ae07-2a9822a4b18b",
+                  "formatString": "0"
+                }
+              ],
+              "annotations": []
+            },
+            {
+              "lineageTag": "15bdbd4d-01c9-44db-825f-e7d7bbb5ff1e",
+              "name": "Telemetry",
+              "columns": [
+                {
+                  "name": "EquipmentId",
+                  "lineageTag": "163a10ca-4adb-45ee-9185-abf462824e6b",
+                  "dataType": "string",
+                  "sourceColumn": "EquipmentId",
+                  "isKey": false,
+                  "annotations": []
+                },
+                {
+                  "name": "Timestamp",
+                  "lineageTag": "3166876c-4964-4845-8379-8b69a55e7003",
+                  "dataType": "dateTime",
+                  "sourceColumn": "Timestamp",
+                  "isKey": false,
+                  "annotations": []
+                },
+                {
+                  "name": "Temperature",
+                  "lineageTag": "3219f57a-0bec-4847-a546-c9ff80d95b52",
+                  "dataType": "double",
+                  "sourceColumn": "Temperature",
+                  "isKey": false,
+                  "annotations": []
+                }
+              ],
+              "partitions": [
+                {
+                  "name": "Telemetry",
+                  "mode": "directQuery",
+                  "source": {
+                    "type": "m",
+                    "expression": "let Source = AzureDataExplorer.Contents(\"https://example.kusto.fabric.microsoft.com\", \"E2EKqlDatabase\", \"Telemetry\") in Source"
+                  },
+                  "annotations": []
+                }
+              ],
+              "measures": [],
+              "annotations": []
+            }
+          ],
+          "relationships": [
+            {
+              "type": "singleColumn",
+              "fromColumn": "EquipmentId",
+              "toColumn": "EquipmentId",
+              "name": "TelemetryEquipment",
+              "fromTable": "Telemetry",
+              "toTable": "Equipment",
+              "annotations": []
+            }
+          ],
+          "entityRelationships": [
+            {
+              "lineageTag": "9d7db412-f196-8f6e-b27e-90090c801eca",
+              "name": "ObservedFor",
+              "namespace": "default",
+              "displayName": "ObservedFor",
+              "label": "ObservedFor",
+              "fromEntity": "TelemetryObservation",
+              "toEntity": "Equipment",
+              "backingConfiguration": {
+                "type": "relationship",
+                "relationship": "TelemetryEquipment"
+              },
+              "synonyms": [],
+              "annotations": []
+            }
+          ],
+          "entities": [
+            {
+              "lineageTag": "entity-equipment",
+              "name": "Equipment",
+              "namespace": "default",
+              "displayName": "Equipment",
+              "backingTable": "Equipment",
+              "overriddenMetadataFields": [],
+              "keyProperties": [
+                "EquipmentId"
+              ],
+              "additionalBackingTables": [],
+              "properties": [
+                {
+                  "name": "CurrentTemperature",
+                  "lineageTag": "property-currenttemperature",
+                  "dataType": "double",
+                  "backingConfiguration": {
+                    "type": "default",
+                    "valueColumn": {
+                      "table": "Equipment",
+                      "column": "Temperature"
+                    }
+                  },
+                  "overriddenMetadataFields": [],
+                  "synonyms": [],
+                  "annotations": []
+                },
+                {
+                  "name": "EquipmentId",
+                  "lineageTag": "property-equipmentid",
+                  "dataType": "string",
+                  "backingConfiguration": {
+                    "type": "default",
+                    "valueColumn": {
+                      "table": "Equipment",
+                      "column": "EquipmentId"
+                    }
+                  },
+                  "overriddenMetadataFields": [],
+                  "synonyms": [],
+                  "annotations": []
+                },
+                {
+                  "name": "Name",
+                  "lineageTag": "property-equipment-name",
+                  "dataType": "string",
+                  "backingConfiguration": {
+                    "type": "default",
+                    "valueColumn": {
+                      "table": "Equipment",
+                      "column": "Name"
+                    }
+                  },
+                  "overriddenMetadataFields": [],
+                  "reusableProperty": "Name",
+                  "synonyms": [],
+                  "annotations": []
+                },
+                {
+                  "name": "Site",
+                  "lineageTag": "property-site",
+                  "dataType": "string",
+                  "backingConfiguration": {
+                    "type": "default",
+                    "valueColumn": {
+                      "table": "Equipment",
+                      "column": "Site"
+                    }
+                  },
+                  "overriddenMetadataFields": [],
+                  "synonyms": [],
+                  "annotations": []
+                }
+              ],
+              "synonyms": [],
+              "annotations": [],
+              "resourceLinks": []
+            },
+            {
+              "lineageTag": "entity-observation",
+              "name": "TelemetryObservation",
+              "namespace": "default",
+              "displayName": "TelemetryObservation",
+              "backingTable": "Telemetry",
+              "overriddenMetadataFields": [],
+              "keyProperties": [
+                "EquipmentId",
+                "Timestamp"
+              ],
+              "additionalBackingTables": [],
+              "properties": [
+                {
+                  "name": "EquipmentId",
+                  "lineageTag": "property-equipmentid",
+                  "dataType": "string",
+                  "backingConfiguration": {
+                    "type": "default",
+                    "valueColumn": {
+                      "table": "Telemetry",
+                      "column": "EquipmentId"
+                    }
+                  },
+                  "overriddenMetadataFields": [],
+                  "synonyms": [],
+                  "annotations": []
+                },
+                {
+                  "name": "Temperature",
+                  "lineageTag": "property-temperature",
+                  "dataType": "double",
+                  "backingConfiguration": {
+                    "type": "default",
+                    "valueColumn": {
+                      "table": "Telemetry",
+                      "column": "Temperature"
+                    }
+                  },
+                  "overriddenMetadataFields": [],
+                  "synonyms": [],
+                  "annotations": []
+                },
+                {
+                  "name": "Timestamp",
+                  "lineageTag": "property-timestamp",
+                  "dataType": "dateTime",
+                  "backingConfiguration": {
+                    "type": "default",
+                    "valueColumn": {
+                      "table": "Telemetry",
+                      "column": "Timestamp"
+                    }
+                  },
+                  "overriddenMetadataFields": [],
+                  "synonyms": [],
+                  "annotations": []
+                }
+              ],
+              "synonyms": [],
+              "annotations": [],
+              "resourceLinks": []
+            }
+          ],
+          "namespaces": [
+            {
+              "lineageTag": "default",
+              "name": "default",
+              "annotations": []
+            }
+          ],
+          "rules": [
+            {
+              "lineageTag": "rule-temperature-observation",
+              "name": "TemperatureObservation",
+              "namespace": "default",
+              "displayName": "TemperatureObservation",
+              "statement": "Every telemetry observation belongs to one equipment item.",
+              "referencedEntities": [
+                {
+                  "entity": "TelemetryObservation",
+                  "propertyScope": "specific",
+                  "properties": [
+                    "Temperature"
+                  ]
+                }
+              ],
+              "referencedRelationships": [
+                "ObservedFor"
+              ],
+              "synonyms": [],
+              "annotations": []
+            }
+          ],
+          "metrics": [
+            {
+              "type": "explicit",
+              "name": "AverageTemperature",
+              "namespace": "default",
+              "displayName": "AverageTemperature",
+              "expression": {
+                "dialect": "KQL",
+                "expression": "avg(Temperature)"
+              },
+              "formatString": "0.0",
+              "dataType": "double",
+              "synonyms": [],
+              "lineageTag": "metric-average-temperature",
+              "targetScopes": [
+                {
+                  "table": "Telemetry"
+                }
+              ],
+              "annotations": []
+            },
+            {
+              "type": "projected",
+              "name": "Equipment Count",
+              "namespace": "default",
+              "displayName": "Equipment Count",
+              "formatString": "0",
+              "synonyms": [
+                "Asset count"
+              ],
+              "lineageTag": "4321629a-9afb-429d-ae07-2a9822a4b18b",
+              "targetScopes": [
+                {
+                  "table": "Equipment"
+                }
+              ],
+              "annotations": []
+            }
+          ],
+          "reusableProperties": [
+            {
+              "name": "Name",
+              "description": "Human-readable name",
+              "lineageTag": "reusable-name",
+              "annotations": [],
+              "synonyms": []
+            }
+          ],
+          "annotations": []
+        }
+      }
+    },
+    {
+      "RequestUri": "https://Sanitized.fabric.microsoft.com/v1/workspaces/10000000-0000-0040-8000-000000000000/ontologies/00000001-0000-0040-8000-000000000000/model",
       "RequestMethod": "POST",
       "RequestHeaders": {
         "Authorization": "Sanitized",
-        "Content-Length": "6051",
+        "Content-Length": "6087",
         "Content-Type": "application/json",
-        "User-Agent": "azsdk-net-Microsoft.Fabric.Ontology.Sdk/1.0.0-beta.5 (.NET 8.0.31; Microsoft Windows 10.0.26200)",
+        "User-Agent": "azsdk-net-Microsoft.Fabric.Ontology.Sdk/1.0.0-beta.6 (.NET 8.0.33; Microsoft Windows 10.0.26300)",
         "x-ms-client-request-id": "00000000-0000-0000-0000-000000000000",
         "x-ms-return-client-request-id": "true"
       },
       "RequestBody": {
+        "name": "rich_sources_sdk_f2022830fee346dc97d7819ad98fdcee",
         "description": "Equipment and telemetry ontology",
-        "compatibilityLevel": 1000000,
         "model": {
           "expressions": [
             {
-              "lineageTag": "16a9130b-961d-4f13-87c4-8bbcc83fe11a",
-              "name": "Sanitized",
+              "lineageTag": "e831374d-9ac1-497b-aad5-446283aeb912",
+              "name": "LakehouseSource",
               "kind": "m",
               "expression": "let Source = AzureStorage.DataLake(\"https://onelake.dfs.fabric.microsoft.com/10000000-0000-0040-8000-000000000000/10000001-0000-0040-8000-000000000000\", [HierarchicalNavigation=true]) in Source",
               "annotations": []
@@ -1265,36 +1276,36 @@
           ],
           "tables": [
             {
-              "lineageTag": "9df60151-36e1-4dc8-89ce-f95f19d0f562",
-              "name": "Sanitized",
+              "lineageTag": "0b842b5a-8faf-4556-86d5-74f349037b92",
+              "name": "Equipment",
               "columns": [
                 {
-                  "name": "Sanitized",
-                  "lineageTag": "d9f7baa3-b2c6-4f9b-9788-ce5983d163ce",
+                  "name": "EquipmentId",
+                  "lineageTag": "6c955756-7f94-4d53-a649-bdf63b025903",
                   "dataType": "string",
                   "sourceColumn": "EquipmentId",
                   "isKey": true,
                   "annotations": []
                 },
                 {
-                  "name": "Sanitized",
-                  "lineageTag": "15e1dafb-20e1-4a03-98b9-d94d6464df8b",
+                  "name": "Name",
+                  "lineageTag": "d2945a3c-15e9-4187-8b37-7857d18139a0",
                   "dataType": "string",
                   "sourceColumn": "Name",
                   "isKey": false,
                   "annotations": []
                 },
                 {
-                  "name": "Sanitized",
-                  "lineageTag": "3964e036-a353-449c-b2a7-593e8506af8f",
+                  "name": "Site",
+                  "lineageTag": "57215d27-d7bc-4318-a8ba-357d03d00a09",
                   "dataType": "string",
                   "sourceColumn": "Site",
                   "isKey": false,
                   "annotations": []
                 },
                 {
-                  "name": "Sanitized",
-                  "lineageTag": "9bb47521-3f2e-47ef-9883-a3c0e32948f9",
+                  "name": "Temperature",
+                  "lineageTag": "a5ad7697-1f1d-4a3d-a403-be695f16ac14",
                   "dataType": "double",
                   "sourceColumn": "Temperature",
                   "isKey": false,
@@ -1303,7 +1314,7 @@
               ],
               "partitions": [
                 {
-                  "name": "Sanitized",
+                  "name": "Equipment",
                   "mode": "directLake",
                   "source": {
                     "type": "entity",
@@ -1316,37 +1327,37 @@
               ],
               "measures": [
                 {
-                  "name": "Sanitized",
+                  "name": "Equipment Count",
                   "expression": "COUNTROWS(Equipment)",
-                  "lineageTag": "e91674cc-2177-4527-8e09-b415332c6e5f",
+                  "lineageTag": "4321629a-9afb-429d-ae07-2a9822a4b18b",
                   "formatString": "0"
                 }
               ],
               "annotations": []
             },
             {
-              "lineageTag": "251fbfce-335c-44df-97be-82e498fe164e",
-              "name": "Sanitized",
+              "lineageTag": "15bdbd4d-01c9-44db-825f-e7d7bbb5ff1e",
+              "name": "Telemetry",
               "columns": [
                 {
-                  "name": "Sanitized",
-                  "lineageTag": "e7447915-0457-4e09-9c96-0b26a48910f6",
+                  "name": "EquipmentId",
+                  "lineageTag": "163a10ca-4adb-45ee-9185-abf462824e6b",
                   "dataType": "string",
                   "sourceColumn": "EquipmentId",
                   "isKey": false,
                   "annotations": []
                 },
                 {
-                  "name": "Sanitized",
-                  "lineageTag": "7c84d37b-ccc7-43b4-a683-6ef736ed68e6",
+                  "name": "Timestamp",
+                  "lineageTag": "3166876c-4964-4845-8379-8b69a55e7003",
                   "dataType": "dateTime",
                   "sourceColumn": "Timestamp",
                   "isKey": false,
                   "annotations": []
                 },
                 {
-                  "name": "Sanitized",
-                  "lineageTag": "2b13a6bb-f41e-4c93-a466-1d553ae6db33",
+                  "name": "Temperature",
+                  "lineageTag": "3219f57a-0bec-4847-a546-c9ff80d95b52",
                   "dataType": "double",
                   "sourceColumn": "Temperature",
                   "isKey": false,
@@ -1355,7 +1366,7 @@
               ],
               "partitions": [
                 {
-                  "name": "Sanitized",
+                  "name": "Telemetry",
                   "mode": "directQuery",
                   "source": {
                     "type": "m",
@@ -1373,7 +1384,7 @@
               "type": "singleColumn",
               "fromColumn": "EquipmentId",
               "toColumn": "EquipmentId",
-              "name": "Sanitized",
+              "name": "TelemetryEquipment",
               "fromTable": "Telemetry",
               "toTable": "Equipment",
               "annotations": []
@@ -1381,15 +1392,14 @@
           ],
           "entityRelationships": [
             {
-              "lineageTag": "268aa2d3-ec73-4847-ac18-67dd3a91c317",
-              "name": "Sanitized",
+              "lineageTag": "9d7db412-f196-8f6e-b27e-90090c801eca",
+              "name": "ObservedFor",
               "label": "ObservedFor",
               "fromEntity": "TelemetryObservation",
               "toEntity": "Equipment",
               "backingConfiguration": {
                 "type": "relationship",
-                "relationship": "TelemetryEquipment",
-                "annotations": []
+                "relationship": "TelemetryEquipment"
               },
               "synonyms": [],
               "annotations": []
@@ -1398,7 +1408,7 @@
           "entities": [
             {
               "lineageTag": "entity-equipment",
-              "name": "Sanitized",
+              "name": "Equipment",
               "backingTable": "Equipment",
               "overriddenMetadataFields": [],
               "keyProperties": [
@@ -1407,7 +1417,7 @@
               "additionalBackingTables": [],
               "properties": [
                 {
-                  "name": "Sanitized",
+                  "name": "CurrentTemperature",
                   "lineageTag": "property-currenttemperature",
                   "dataType": "double",
                   "backingConfiguration": {
@@ -1422,7 +1432,7 @@
                   "annotations": []
                 },
                 {
-                  "name": "Sanitized",
+                  "name": "EquipmentId",
                   "lineageTag": "property-equipmentid",
                   "dataType": "string",
                   "backingConfiguration": {
@@ -1437,7 +1447,7 @@
                   "annotations": []
                 },
                 {
-                  "name": "Sanitized",
+                  "name": "Name",
                   "lineageTag": "property-equipment-name",
                   "dataType": "string",
                   "backingConfiguration": {
@@ -1453,7 +1463,7 @@
                   "annotations": []
                 },
                 {
-                  "name": "Sanitized",
+                  "name": "Site",
                   "lineageTag": "property-site",
                   "dataType": "string",
                   "backingConfiguration": {
@@ -1474,7 +1484,7 @@
             },
             {
               "lineageTag": "entity-observation",
-              "name": "Sanitized",
+              "name": "TelemetryObservation",
               "backingTable": "Telemetry",
               "overriddenMetadataFields": [],
               "keyProperties": [
@@ -1484,7 +1494,7 @@
               "additionalBackingTables": [],
               "properties": [
                 {
-                  "name": "Sanitized",
+                  "name": "EquipmentId",
                   "lineageTag": "property-equipmentid",
                   "dataType": "string",
                   "backingConfiguration": {
@@ -1499,7 +1509,7 @@
                   "annotations": []
                 },
                 {
-                  "name": "Sanitized",
+                  "name": "Temperature",
                   "lineageTag": "property-temperature",
                   "dataType": "double",
                   "backingConfiguration": {
@@ -1514,7 +1524,7 @@
                   "annotations": []
                 },
                 {
-                  "name": "Sanitized",
+                  "name": "Timestamp",
                   "lineageTag": "property-timestamp",
                   "dataType": "dateTime",
                   "backingConfiguration": {
@@ -1537,14 +1547,14 @@
           "namespaces": [
             {
               "lineageTag": "default",
-              "name": "Sanitized",
+              "name": "default",
               "annotations": []
             }
           ],
           "rules": [
             {
               "lineageTag": "rule-temperature-observation",
-              "name": "Sanitized",
+              "name": "TemperatureObservation",
               "statement": "Every telemetry observation belongs to one equipment item.",
               "referencedEntities": [
                 {
@@ -1565,7 +1575,7 @@
           "metrics": [
             {
               "type": "explicit",
-              "name": "Sanitized",
+              "name": "AverageTemperature",
               "expression": {
                 "dialect": "KQL",
                 "expression": "avg(Temperature)"
@@ -1583,17 +1593,13 @@
             },
             {
               "type": "projected",
-              "name": "Sanitized",
+              "name": "Equipment Count",
               "formatString": "0",
               "synonyms": [
                 "Asset count",
                 "Equipment total"
               ],
-              "lineageTag": "e91674cc-2177-4527-8e09-b415332c6e5f",
-              "backingMeasure": {
-                "table": "Equipment",
-                "measure": "Equipment Count"
-              },
+              "lineageTag": "4321629a-9afb-429d-ae07-2a9822a4b18b",
               "targetScopes": [
                 {
                   "table": "Equipment"
@@ -1604,7 +1610,7 @@
           ],
           "reusableProperties": [
             {
-              "name": "Sanitized",
+              "name": "Name",
               "description": "Human-readable name",
               "lineageTag": "reusable-name",
               "annotations": [],
@@ -1626,13 +1632,13 @@
         "X-Frame-Options": "deny"
       },
       "ResponseBody": {
+        "name": "rich_sources_sdk_f2022830fee346dc97d7819ad98fdcee",
         "description": "Equipment and telemetry ontology",
-        "compatibilityLevel": 1000000,
         "model": {
           "expressions": [
             {
-              "lineageTag": "16a9130b-961d-4f13-87c4-8bbcc83fe11a",
-              "name": "Sanitized",
+              "lineageTag": "e831374d-9ac1-497b-aad5-446283aeb912",
+              "name": "LakehouseSource",
               "kind": "m",
               "expression": "let Source = AzureStorage.DataLake(\"https://onelake.dfs.fabric.microsoft.com/10000000-0000-0040-8000-000000000000/10000001-0000-0040-8000-000000000000\", [HierarchicalNavigation=true]) in Source",
               "annotations": []
@@ -1640,36 +1646,36 @@
           ],
           "tables": [
             {
-              "lineageTag": "9df60151-36e1-4dc8-89ce-f95f19d0f562",
-              "name": "Sanitized",
+              "lineageTag": "0b842b5a-8faf-4556-86d5-74f349037b92",
+              "name": "Equipment",
               "columns": [
                 {
-                  "name": "Sanitized",
-                  "lineageTag": "d9f7baa3-b2c6-4f9b-9788-ce5983d163ce",
+                  "name": "EquipmentId",
+                  "lineageTag": "6c955756-7f94-4d53-a649-bdf63b025903",
                   "dataType": "string",
                   "sourceColumn": "EquipmentId",
                   "isKey": true,
                   "annotations": []
                 },
                 {
-                  "name": "Sanitized",
-                  "lineageTag": "15e1dafb-20e1-4a03-98b9-d94d6464df8b",
+                  "name": "Name",
+                  "lineageTag": "d2945a3c-15e9-4187-8b37-7857d18139a0",
                   "dataType": "string",
                   "sourceColumn": "Name",
                   "isKey": false,
                   "annotations": []
                 },
                 {
-                  "name": "Sanitized",
-                  "lineageTag": "3964e036-a353-449c-b2a7-593e8506af8f",
+                  "name": "Site",
+                  "lineageTag": "57215d27-d7bc-4318-a8ba-357d03d00a09",
                   "dataType": "string",
                   "sourceColumn": "Site",
                   "isKey": false,
                   "annotations": []
                 },
                 {
-                  "name": "Sanitized",
-                  "lineageTag": "9bb47521-3f2e-47ef-9883-a3c0e32948f9",
+                  "name": "Temperature",
+                  "lineageTag": "a5ad7697-1f1d-4a3d-a403-be695f16ac14",
                   "dataType": "double",
                   "sourceColumn": "Temperature",
                   "isKey": false,
@@ -1678,7 +1684,7 @@
               ],
               "partitions": [
                 {
-                  "name": "Sanitized",
+                  "name": "Equipment",
                   "mode": "directLake",
                   "source": {
                     "type": "entity",
@@ -1691,37 +1697,37 @@
               ],
               "measures": [
                 {
-                  "name": "Sanitized",
+                  "name": "Equipment Count",
                   "expression": "COUNTROWS(Equipment)",
-                  "lineageTag": "e91674cc-2177-4527-8e09-b415332c6e5f",
+                  "lineageTag": "4321629a-9afb-429d-ae07-2a9822a4b18b",
                   "formatString": "0"
                 }
               ],
               "annotations": []
             },
             {
-              "lineageTag": "251fbfce-335c-44df-97be-82e498fe164e",
-              "name": "Sanitized",
+              "lineageTag": "15bdbd4d-01c9-44db-825f-e7d7bbb5ff1e",
+              "name": "Telemetry",
               "columns": [
                 {
-                  "name": "Sanitized",
-                  "lineageTag": "e7447915-0457-4e09-9c96-0b26a48910f6",
+                  "name": "EquipmentId",
+                  "lineageTag": "163a10ca-4adb-45ee-9185-abf462824e6b",
                   "dataType": "string",
                   "sourceColumn": "EquipmentId",
                   "isKey": false,
                   "annotations": []
                 },
                 {
-                  "name": "Sanitized",
-                  "lineageTag": "7c84d37b-ccc7-43b4-a683-6ef736ed68e6",
+                  "name": "Timestamp",
+                  "lineageTag": "3166876c-4964-4845-8379-8b69a55e7003",
                   "dataType": "dateTime",
                   "sourceColumn": "Timestamp",
                   "isKey": false,
                   "annotations": []
                 },
                 {
-                  "name": "Sanitized",
-                  "lineageTag": "2b13a6bb-f41e-4c93-a466-1d553ae6db33",
+                  "name": "Temperature",
+                  "lineageTag": "3219f57a-0bec-4847-a546-c9ff80d95b52",
                   "dataType": "double",
                   "sourceColumn": "Temperature",
                   "isKey": false,
@@ -1730,7 +1736,7 @@
               ],
               "partitions": [
                 {
-                  "name": "Sanitized",
+                  "name": "Telemetry",
                   "mode": "directQuery",
                   "source": {
                     "type": "m",
@@ -1748,7 +1754,7 @@
               "type": "singleColumn",
               "fromColumn": "EquipmentId",
               "toColumn": "EquipmentId",
-              "name": "Sanitized",
+              "name": "TelemetryEquipment",
               "fromTable": "Telemetry",
               "toTable": "Equipment",
               "annotations": []
@@ -1756,15 +1762,16 @@
           ],
           "entityRelationships": [
             {
-              "lineageTag": "268aa2d3-ec73-4847-ac18-67dd3a91c317",
-              "name": "Sanitized",
+              "lineageTag": "9d7db412-f196-8f6e-b27e-90090c801eca",
+              "name": "ObservedFor",
+              "namespace": "default",
+              "displayName": "ObservedFor",
               "label": "ObservedFor",
               "fromEntity": "TelemetryObservation",
               "toEntity": "Equipment",
               "backingConfiguration": {
                 "type": "relationship",
-                "relationship": "TelemetryEquipment",
-                "annotations": []
+                "relationship": "TelemetryEquipment"
               },
               "synonyms": [],
               "annotations": []
@@ -1773,7 +1780,9 @@
           "entities": [
             {
               "lineageTag": "entity-equipment",
-              "name": "Sanitized",
+              "name": "Equipment",
+              "namespace": "default",
+              "displayName": "Equipment",
               "backingTable": "Equipment",
               "overriddenMetadataFields": [],
               "keyProperties": [
@@ -1782,7 +1791,7 @@
               "additionalBackingTables": [],
               "properties": [
                 {
-                  "name": "Sanitized",
+                  "name": "CurrentTemperature",
                   "lineageTag": "property-currenttemperature",
                   "dataType": "double",
                   "backingConfiguration": {
@@ -1797,7 +1806,7 @@
                   "annotations": []
                 },
                 {
-                  "name": "Sanitized",
+                  "name": "EquipmentId",
                   "lineageTag": "property-equipmentid",
                   "dataType": "string",
                   "backingConfiguration": {
@@ -1812,7 +1821,7 @@
                   "annotations": []
                 },
                 {
-                  "name": "Sanitized",
+                  "name": "Name",
                   "lineageTag": "property-equipment-name",
                   "dataType": "string",
                   "backingConfiguration": {
@@ -1828,7 +1837,7 @@
                   "annotations": []
                 },
                 {
-                  "name": "Sanitized",
+                  "name": "Site",
                   "lineageTag": "property-site",
                   "dataType": "string",
                   "backingConfiguration": {
@@ -1849,7 +1858,9 @@
             },
             {
               "lineageTag": "entity-observation",
-              "name": "Sanitized",
+              "name": "TelemetryObservation",
+              "namespace": "default",
+              "displayName": "TelemetryObservation",
               "backingTable": "Telemetry",
               "overriddenMetadataFields": [],
               "keyProperties": [
@@ -1859,7 +1870,7 @@
               "additionalBackingTables": [],
               "properties": [
                 {
-                  "name": "Sanitized",
+                  "name": "EquipmentId",
                   "lineageTag": "property-equipmentid",
                   "dataType": "string",
                   "backingConfiguration": {
@@ -1874,7 +1885,7 @@
                   "annotations": []
                 },
                 {
-                  "name": "Sanitized",
+                  "name": "Temperature",
                   "lineageTag": "property-temperature",
                   "dataType": "double",
                   "backingConfiguration": {
@@ -1889,7 +1900,7 @@
                   "annotations": []
                 },
                 {
-                  "name": "Sanitized",
+                  "name": "Timestamp",
                   "lineageTag": "property-timestamp",
                   "dataType": "dateTime",
                   "backingConfiguration": {
@@ -1912,14 +1923,16 @@
           "namespaces": [
             {
               "lineageTag": "default",
-              "name": "Sanitized",
+              "name": "default",
               "annotations": []
             }
           ],
           "rules": [
             {
               "lineageTag": "rule-temperature-observation",
-              "name": "Sanitized",
+              "name": "TemperatureObservation",
+              "namespace": "default",
+              "displayName": "TemperatureObservation",
               "statement": "Every telemetry observation belongs to one equipment item.",
               "referencedEntities": [
                 {
@@ -1940,9 +1953,9 @@
           "metrics": [
             {
               "type": "explicit",
-              "name": "Sanitized",
-              "displayName": "AverageTemperature",
+              "name": "AverageTemperature",
               "namespace": "default",
+              "displayName": "AverageTemperature",
               "expression": {
                 "dialect": "KQL",
                 "expression": "avg(Temperature)"
@@ -1960,19 +1973,15 @@
             },
             {
               "type": "projected",
-              "name": "Sanitized",
-              "displayName": "Equipment Count",
+              "name": "Equipment Count",
               "namespace": "default",
+              "displayName": "Equipment Count",
               "formatString": "0",
               "synonyms": [
                 "Asset count",
                 "Equipment total"
               ],
-              "lineageTag": "e91674cc-2177-4527-8e09-b415332c6e5f",
-              "backingMeasure": {
-                "table": "Equipment",
-                "measure": "Equipment Count"
-              },
+              "lineageTag": "4321629a-9afb-429d-ae07-2a9822a4b18b",
               "targetScopes": [
                 {
                   "table": "Equipment"
@@ -1983,7 +1992,7 @@
           ],
           "reusableProperties": [
             {
-              "name": "Sanitized",
+              "name": "Name",
               "description": "Human-readable name",
               "lineageTag": "reusable-name",
               "annotations": [],
@@ -1995,11 +2004,11 @@
       }
     },
     {
-      "RequestUri": "https://Sanitized.fabric.microsoft.com/v1/workspaces/10000000-0000-0040-8000-000000000000/ontologies/00000001-0000-0040-8000-000000000000/__private/definition?expand=true",
+      "RequestUri": "https://Sanitized.fabric.microsoft.com/v1/workspaces/10000000-0000-0040-8000-000000000000/ontologies/00000001-0000-0040-8000-000000000000/model?form=Expanded",
       "RequestMethod": "GET",
       "RequestHeaders": {
         "Authorization": "Sanitized",
-        "User-Agent": "azsdk-net-Microsoft.Fabric.Ontology.Sdk/1.0.0-beta.5 (.NET 8.0.31; Microsoft Windows 10.0.26200)",
+        "User-Agent": "azsdk-net-Microsoft.Fabric.Ontology.Sdk/1.0.0-beta.6 (.NET 8.0.33; Microsoft Windows 10.0.26300)",
         "x-ms-client-request-id": "00000000-0000-0000-0000-000000000000",
         "x-ms-return-client-request-id": "true"
       },
@@ -2016,13 +2025,13 @@
         "X-Frame-Options": "deny"
       },
       "ResponseBody": {
+        "name": "rich_sources_sdk_f2022830fee346dc97d7819ad98fdcee",
         "description": "Equipment and telemetry ontology",
-        "compatibilityLevel": 1000000,
         "model": {
           "expressions": [
             {
-              "lineageTag": "16a9130b-961d-4f13-87c4-8bbcc83fe11a",
-              "name": "Sanitized",
+              "lineageTag": "e831374d-9ac1-497b-aad5-446283aeb912",
+              "name": "LakehouseSource",
               "kind": "m",
               "expression": "let Source = AzureStorage.DataLake(\"https://onelake.dfs.fabric.microsoft.com/10000000-0000-0040-8000-000000000000/10000001-0000-0040-8000-000000000000\", [HierarchicalNavigation=true]) in Source",
               "annotations": []
@@ -2030,36 +2039,36 @@
           ],
           "tables": [
             {
-              "lineageTag": "9df60151-36e1-4dc8-89ce-f95f19d0f562",
-              "name": "Sanitized",
+              "lineageTag": "0b842b5a-8faf-4556-86d5-74f349037b92",
+              "name": "Equipment",
               "columns": [
                 {
-                  "name": "Sanitized",
-                  "lineageTag": "d9f7baa3-b2c6-4f9b-9788-ce5983d163ce",
+                  "name": "EquipmentId",
+                  "lineageTag": "6c955756-7f94-4d53-a649-bdf63b025903",
                   "dataType": "string",
                   "sourceColumn": "EquipmentId",
                   "isKey": true,
                   "annotations": []
                 },
                 {
-                  "name": "Sanitized",
-                  "lineageTag": "15e1dafb-20e1-4a03-98b9-d94d6464df8b",
+                  "name": "Name",
+                  "lineageTag": "d2945a3c-15e9-4187-8b37-7857d18139a0",
                   "dataType": "string",
                   "sourceColumn": "Name",
                   "isKey": false,
                   "annotations": []
                 },
                 {
-                  "name": "Sanitized",
-                  "lineageTag": "3964e036-a353-449c-b2a7-593e8506af8f",
+                  "name": "Site",
+                  "lineageTag": "57215d27-d7bc-4318-a8ba-357d03d00a09",
                   "dataType": "string",
                   "sourceColumn": "Site",
                   "isKey": false,
                   "annotations": []
                 },
                 {
-                  "name": "Sanitized",
-                  "lineageTag": "9bb47521-3f2e-47ef-9883-a3c0e32948f9",
+                  "name": "Temperature",
+                  "lineageTag": "a5ad7697-1f1d-4a3d-a403-be695f16ac14",
                   "dataType": "double",
                   "sourceColumn": "Temperature",
                   "isKey": false,
@@ -2068,7 +2077,7 @@
               ],
               "partitions": [
                 {
-                  "name": "Sanitized",
+                  "name": "Equipment",
                   "mode": "directLake",
                   "source": {
                     "type": "entity",
@@ -2081,37 +2090,37 @@
               ],
               "measures": [
                 {
-                  "name": "Sanitized",
+                  "name": "Equipment Count",
                   "expression": "COUNTROWS(Equipment)",
-                  "lineageTag": "e91674cc-2177-4527-8e09-b415332c6e5f",
+                  "lineageTag": "4321629a-9afb-429d-ae07-2a9822a4b18b",
                   "formatString": "0"
                 }
               ],
               "annotations": []
             },
             {
-              "lineageTag": "251fbfce-335c-44df-97be-82e498fe164e",
-              "name": "Sanitized",
+              "lineageTag": "15bdbd4d-01c9-44db-825f-e7d7bbb5ff1e",
+              "name": "Telemetry",
               "columns": [
                 {
-                  "name": "Sanitized",
-                  "lineageTag": "e7447915-0457-4e09-9c96-0b26a48910f6",
+                  "name": "EquipmentId",
+                  "lineageTag": "163a10ca-4adb-45ee-9185-abf462824e6b",
                   "dataType": "string",
                   "sourceColumn": "EquipmentId",
                   "isKey": false,
                   "annotations": []
                 },
                 {
-                  "name": "Sanitized",
-                  "lineageTag": "7c84d37b-ccc7-43b4-a683-6ef736ed68e6",
+                  "name": "Timestamp",
+                  "lineageTag": "3166876c-4964-4845-8379-8b69a55e7003",
                   "dataType": "dateTime",
                   "sourceColumn": "Timestamp",
                   "isKey": false,
                   "annotations": []
                 },
                 {
-                  "name": "Sanitized",
-                  "lineageTag": "2b13a6bb-f41e-4c93-a466-1d553ae6db33",
+                  "name": "Temperature",
+                  "lineageTag": "3219f57a-0bec-4847-a546-c9ff80d95b52",
                   "dataType": "double",
                   "sourceColumn": "Temperature",
                   "isKey": false,
@@ -2120,7 +2129,7 @@
               ],
               "partitions": [
                 {
-                  "name": "Sanitized",
+                  "name": "Telemetry",
                   "mode": "directQuery",
                   "source": {
                     "type": "m",
@@ -2138,7 +2147,7 @@
               "type": "singleColumn",
               "fromColumn": "EquipmentId",
               "toColumn": "EquipmentId",
-              "name": "Sanitized",
+              "name": "TelemetryEquipment",
               "fromTable": "Telemetry",
               "toTable": "Equipment",
               "annotations": []
@@ -2146,15 +2155,16 @@
           ],
           "entityRelationships": [
             {
-              "lineageTag": "268aa2d3-ec73-4847-ac18-67dd3a91c317",
-              "name": "Sanitized",
+              "lineageTag": "9d7db412-f196-8f6e-b27e-90090c801eca",
+              "name": "ObservedFor",
+              "namespace": "default",
+              "displayName": "ObservedFor",
               "label": "ObservedFor",
               "fromEntity": "TelemetryObservation",
               "toEntity": "Equipment",
               "backingConfiguration": {
                 "type": "relationship",
-                "relationship": "TelemetryEquipment",
-                "annotations": []
+                "relationship": "TelemetryEquipment"
               },
               "synonyms": [],
               "annotations": []
@@ -2163,7 +2173,9 @@
           "entities": [
             {
               "lineageTag": "entity-equipment",
-              "name": "Sanitized",
+              "name": "Equipment",
+              "namespace": "default",
+              "displayName": "Equipment",
               "backingTable": "Equipment",
               "overriddenMetadataFields": [],
               "keyProperties": [
@@ -2172,7 +2184,7 @@
               "additionalBackingTables": [],
               "properties": [
                 {
-                  "name": "Sanitized",
+                  "name": "CurrentTemperature",
                   "lineageTag": "property-currenttemperature",
                   "dataType": "double",
                   "backingConfiguration": {
@@ -2187,7 +2199,7 @@
                   "annotations": []
                 },
                 {
-                  "name": "Sanitized",
+                  "name": "EquipmentId",
                   "lineageTag": "property-equipmentid",
                   "dataType": "string",
                   "backingConfiguration": {
@@ -2202,7 +2214,7 @@
                   "annotations": []
                 },
                 {
-                  "name": "Sanitized",
+                  "name": "Name",
                   "lineageTag": "property-equipment-name",
                   "dataType": "string",
                   "backingConfiguration": {
@@ -2218,7 +2230,7 @@
                   "annotations": []
                 },
                 {
-                  "name": "Sanitized",
+                  "name": "Site",
                   "lineageTag": "property-site",
                   "dataType": "string",
                   "backingConfiguration": {
@@ -2239,7 +2251,9 @@
             },
             {
               "lineageTag": "entity-observation",
-              "name": "Sanitized",
+              "name": "TelemetryObservation",
+              "namespace": "default",
+              "displayName": "TelemetryObservation",
               "backingTable": "Telemetry",
               "overriddenMetadataFields": [],
               "keyProperties": [
@@ -2249,7 +2263,7 @@
               "additionalBackingTables": [],
               "properties": [
                 {
-                  "name": "Sanitized",
+                  "name": "EquipmentId",
                   "lineageTag": "property-equipmentid",
                   "dataType": "string",
                   "backingConfiguration": {
@@ -2264,7 +2278,7 @@
                   "annotations": []
                 },
                 {
-                  "name": "Sanitized",
+                  "name": "Temperature",
                   "lineageTag": "property-temperature",
                   "dataType": "double",
                   "backingConfiguration": {
@@ -2279,7 +2293,7 @@
                   "annotations": []
                 },
                 {
-                  "name": "Sanitized",
+                  "name": "Timestamp",
                   "lineageTag": "property-timestamp",
                   "dataType": "dateTime",
                   "backingConfiguration": {
@@ -2302,14 +2316,16 @@
           "namespaces": [
             {
               "lineageTag": "default",
-              "name": "Sanitized",
+              "name": "default",
               "annotations": []
             }
           ],
           "rules": [
             {
               "lineageTag": "rule-temperature-observation",
-              "name": "Sanitized",
+              "name": "TemperatureObservation",
+              "namespace": "default",
+              "displayName": "TemperatureObservation",
               "statement": "Every telemetry observation belongs to one equipment item.",
               "referencedEntities": [
                 {
@@ -2330,9 +2346,9 @@
           "metrics": [
             {
               "type": "explicit",
-              "name": "Sanitized",
-              "displayName": "AverageTemperature",
+              "name": "AverageTemperature",
               "namespace": "default",
+              "displayName": "AverageTemperature",
               "expression": {
                 "dialect": "KQL",
                 "expression": "avg(Temperature)"
@@ -2350,19 +2366,15 @@
             },
             {
               "type": "projected",
-              "name": "Sanitized",
-              "displayName": "Equipment Count",
+              "name": "Equipment Count",
               "namespace": "default",
+              "displayName": "Equipment Count",
               "formatString": "0",
               "synonyms": [
                 "Asset count",
                 "Equipment total"
               ],
-              "lineageTag": "e91674cc-2177-4527-8e09-b415332c6e5f",
-              "backingMeasure": {
-                "table": "Equipment",
-                "measure": "Equipment Count"
-              },
+              "lineageTag": "4321629a-9afb-429d-ae07-2a9822a4b18b",
               "targetScopes": [
                 {
                   "table": "Equipment"
@@ -2373,7 +2385,7 @@
           ],
           "reusableProperties": [
             {
-              "name": "Sanitized",
+              "name": "Name",
               "description": "Human-readable name",
               "lineageTag": "reusable-name",
               "annotations": [],
@@ -2390,7 +2402,7 @@
       "RequestHeaders": {
         "Accept": "application/json",
         "Authorization": "Sanitized",
-        "User-Agent": "azsdk-net-Microsoft.Fabric.Api/2.4.0 (.NET 8.0.31; Microsoft Windows 10.0.26200)",
+        "User-Agent": "azsdk-net-Microsoft.Fabric.Api/2.4.0 (.NET 8.0.33; Microsoft Windows 10.0.26300)",
         "x-ms-client-request-id": "00000000-0000-0000-0000-000000000000",
         "x-ms-return-client-request-id": "true"
       },
@@ -2409,10 +2421,46 @@
         "X-Frame-Options": "deny"
       },
       "ResponseBody": null
+    },
+    {
+      "RequestUri": "https://Sanitized.fabric.microsoft.com/v1/workspaces/10000000-0000-0040-8000-000000000000/ontologies/00000001-0000-0040-8000-000000000000",
+      "RequestMethod": "GET",
+      "RequestHeaders": {
+        "Accept": "application/json",
+        "Authorization": "Sanitized",
+        "User-Agent": "azsdk-net-Microsoft.Fabric.Api/2.4.0 (.NET 8.0.33; Microsoft Windows 10.0.26300)",
+        "x-ms-client-request-id": "00000000-0000-0000-0000-000000000000",
+        "x-ms-return-client-request-id": "true"
+      },
+      "RequestBody": null,
+      "StatusCode": 404,
+      "ResponseHeaders": {
+        "Access-Control-Expose-Headers": "RequestId,Date",
+        "Cache-Control": "no-store, must-revalidate, no-cache",
+        "Content-Type": "application/json; charset=utf-8",
+        "Date": "Mon, 01 Jan 2001 00:00:00 GMT",
+        "Pragma": "no-cache",
+        "RequestId": "00000000-0000-0000-0000-000000000000",
+        "Strict-Transport-Security": "max-age=31536000; includeSubDomains",
+        "Transfer-Encoding": "chunked",
+        "X-Content-Type-Options": "nosniff",
+        "X-Frame-Options": "deny",
+        "x-ms-public-api-error-code": "EntityNotFound"
+      },
+      "ResponseBody": {
+        "requestId": "00000000-0000-0000-0000-000000000000",
+        "errorCode": "EntityNotFound",
+        "message": "The requested resource could not be found",
+        "isRetriable": false,
+        "relatedResource": {
+          "resourceId": "00000001-0000-0040-8000-000000000000",
+          "resourceType": "Item"
+        }
+      }
     }
   ],
   "Variables": {
-    "id:rich_sources_sdk": "rich_sources_sdk_2098592854",
+    "id:rich_sources_sdk": "rich_sources_sdk_f2022830fee346dc97d7819ad98fdcee",
     "KqlDatabaseId": "10000002-0000-0040-8000-000000000000",
     "KqlDatabaseName": "E2EKqlDatabase",
     "KqlQueryServiceUri": "https://example.kusto.fabric.microsoft.com",
@@ -2422,7 +2470,11 @@
     "LakehouseTableName": "Equipment",
     "OneLakeDfsEndpoint": "https://onelake.dfs.fabric.microsoft.com",
     "SemanticModelId": "10000003-0000-0040-8000-000000000000",
+    "SemanticModelName": "E2ESemanticModel",
+    "SemanticModelServer": "powerbi://api.powerbi.com",
+    "SemanticModelTableName": "Company",
     "SemanticModelWorkspaceId": "10000000-0000-0040-8000-000000000000",
+    "SemanticModelWorkspaceName": "E2EWorkspace",
     "WorkspaceId": "10000000-0000-0040-8000-000000000000"
   }
 }

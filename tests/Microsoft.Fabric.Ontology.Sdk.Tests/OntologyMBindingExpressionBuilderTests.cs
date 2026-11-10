@@ -189,7 +189,7 @@ public class OntologyMBindingExpressionBuilderTests
             "https://cluster.kusto.fabric.microsoft.com",
             "Operations",
             "Telemetry");
-        var model = new OntologyModel { Name = "BindingRoundTrip" };
+        var model = new OntologyModel();
         model.Expressions.Add(new OntologyNamedExpression
         {
             Name = "WarehouseSource",

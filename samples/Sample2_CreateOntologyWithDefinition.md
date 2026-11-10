@@ -1,4 +1,4 @@
-# Sample 2: author and write a definition
+# Sample 2: author and write a model
 
 ```csharp
 using Azure;
@@ -14,14 +14,13 @@ var client = new OntologyClient(
 OntologyItem item = (
     await client.CreateOntologyAsync(
         workspaceId,
-        "Equipment ontology",
+        "EquipmentOntology",
         new CreateOntologyOptions { Description = "Equipment and operating sites" })).Value;
 
 try
 {
     var model = new OntologyModel
     {
-        Name = "EquipmentOntology",
         Description = "TMSL++ model content"
     };
 
@@ -43,8 +42,7 @@ try
     var entity = new OntologyEntity
     {
         Name = "Equipment",
-        BackingTable = "Equipment",
-        DisplayNameProperty = "EquipmentId"
+        BackingTable = "Equipment"
     };
     entity.KeyProperties.Add("EquipmentId");
     entity.AddProperty(new OntologyEntityProperty
@@ -55,13 +53,14 @@ try
     });
     model.AddEntity(entity);
 
-    Operation<OntologyModel> update = await client.UpdateOntologyModelAsync(
+    Operation<OntologyModel> update = await client.ReplaceOntologyModelAsync(
         WaitUntil.Completed,
         workspaceId,
         item.Id,
         model);
 
-    OntologyModel committed = update.Value;
+    OntologyModel readback = update.Value;
+    Console.WriteLine(readback.Name);
 }
 finally
 {
@@ -70,8 +69,7 @@ finally
 ```
 
 `CreateOntologyAsync` creates the item through the generated Fabric SDK and its
-`v1` Ontology item route. The definition update remains a separate private
-operation.
+`v1` Ontology item route. The model update uses the public Ontology `/model` resource.
 
 `OntologyTableSourceBinding` fixes the compatible mode and canonical M for common
 sources. The mutable partition, expression, resource-link, and
@@ -81,4 +79,9 @@ Fabric validates endpoint policy, external identities, and the complete document
 The column reference snapshots the table and column names after checking column
 ownership. Later renames or removals do not update the reference.
 
-Keep `update.Value` as the base for later edits.
+`new OntologyModel()` includes the required empty model body. The item display
+name `EquipmentOntology` is item metadata. The server supplies the getter-only
+root `OntologyModel.Name`; model writes do not rename the item.
+
+`update.Value` is the Expanded model committed by this write. Use it directly for
+the next edit. The SDK uses the write response or LRO result, not a later model GET.

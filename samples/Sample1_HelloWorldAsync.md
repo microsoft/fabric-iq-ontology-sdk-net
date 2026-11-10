@@ -1,4 +1,4 @@
-# Sample 1: asynchronous definition update
+# Sample 1: asynchronous model update
 
 ```csharp
 using Azure;
@@ -16,7 +16,7 @@ OntologyModel model = (
     await client.GetOntologyModelAsync(workspaceId, ontologyId)).Value;
 model.Description = "Equipment and operating sites";
 
-Operation<OntologyModel> update = await client.UpdateOntologyModelAsync(
+Operation<OntologyModel> update = await client.ReplaceOntologyModelAsync(
     WaitUntil.Completed,
     workspaceId,
     ontologyId,

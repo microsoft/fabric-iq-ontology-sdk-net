@@ -14,29 +14,35 @@ namespace Microsoft.Fabric.Ontology.Sdk;
 internal sealed class OntologyModelOperation : Operation<OntologyModel>
 {
     private readonly HttpPipeline _pipeline;
-    private readonly Uri _expandedDefinitionUri;
+    private Uri? _resultUri;
     private Uri? _pollUri;
     private Response _response;
     private OntologyModel? _value;
     private RequestFailedException? _failure;
     private bool _hasCompleted;
-    private readonly bool _ownsIntermediateResponses;
+    private readonly bool _disposeCurrentResponseOnProtocolError;
 
     internal OntologyModelOperation(
         HttpPipeline pipeline,
         Uri requestUri,
-        Uri expandedDefinitionUri,
         Response initialResponse,
-        bool ownsIntermediateResponses)
+        bool disposeCurrentResponseOnProtocolError)
     {
         _pipeline = pipeline;
-        _expandedDefinitionUri = expandedDefinitionUri;
         _response = initialResponse;
-        _ownsIntermediateResponses = ownsIntermediateResponses;
+        _disposeCurrentResponseOnProtocolError = disposeCurrentResponseOnProtocolError;
 
-        if (initialResponse.Status is 200 or 201)
+        if (initialResponse.Status == 200)
         {
             Id = string.Empty;
+            try
+            {
+                Complete(initialResponse);
+            }
+            catch (JsonException error)
+            {
+                throw CreateResultFailure(error);
+            }
             return;
         }
 
@@ -96,9 +102,9 @@ internal sealed class OntologyModelOperation : Operation<OntologyModel>
             return _response;
         }
 
-        if (_pollUri is null)
+        if (_resultUri is not null)
         {
-            CompleteFromExpandedRead(cancellationToken);
+            ReadResult(cancellationToken);
             return _response;
         }
 
@@ -115,9 +121,9 @@ internal sealed class OntologyModelOperation : Operation<OntologyModel>
             return _response;
         }
 
-        if (_pollUri is null)
+        if (_resultUri is not null)
         {
-            await CompleteFromExpandedReadAsync(cancellationToken).ConfigureAwait(false);
+            await ReadResultAsync(cancellationToken).ConfigureAwait(false);
             return _response;
         }
 
@@ -152,11 +158,9 @@ internal sealed class OntologyModelOperation : Operation<OntologyModel>
 
         if (string.Equals(status, "Succeeded", StringComparison.OrdinalIgnoreCase))
         {
-            using Request resultRequest = CreateGetRequest(GetResultUri(response));
-            Response resultResponse = _pipeline.SendRequest(resultRequest, cancellationToken);
-            ValidateTransientResult(resultResponse);
+            _resultUri = GetResultUri(response);
             _pollUri = null;
-            CompleteFromExpandedRead(cancellationToken);
+            ReadResult(cancellationToken);
             return;
         }
 
@@ -166,7 +170,7 @@ internal sealed class OntologyModelOperation : Operation<OntologyModel>
             throw CompleteWithFailure(response, status, code, message, requestId);
         }
 
-        DisposeOwnedResponse();
+        DisposeCurrentResponseOnProtocolError();
         throw new RequestFailedException(
             response.Status,
             "The operation status response contained an unknown status.");
@@ -199,12 +203,9 @@ internal sealed class OntologyModelOperation : Operation<OntologyModel>
 
         if (string.Equals(status, "Succeeded", StringComparison.OrdinalIgnoreCase))
         {
-            using Request resultRequest = CreateGetRequest(GetResultUri(response));
-            Response resultResponse =
-                await _pipeline.SendRequestAsync(resultRequest, cancellationToken).ConfigureAwait(false);
-            ValidateTransientResult(resultResponse);
+            _resultUri = GetResultUri(response);
             _pollUri = null;
-            await CompleteFromExpandedReadAsync(cancellationToken).ConfigureAwait(false);
+            await ReadResultAsync(cancellationToken).ConfigureAwait(false);
             return;
         }
 
@@ -214,63 +215,25 @@ internal sealed class OntologyModelOperation : Operation<OntologyModel>
             throw CompleteWithFailure(response, status, code, message, requestId);
         }
 
-        DisposeOwnedResponse();
+        DisposeCurrentResponseOnProtocolError();
         throw new RequestFailedException(
             response.Status,
             "The operation status response contained an unknown status.");
     }
 
-    private void CompleteFromExpandedRead(CancellationToken cancellationToken)
-    {
-        bool responseReplaced = false;
-        try
-        {
-            using Request request = CreateGetRequest(_expandedDefinitionUri);
-            Response response = _pipeline.SendRequest(request, cancellationToken);
-            ReplaceResponse(response);
-            responseReplaced = true;
-            OntologyClient.ThrowIfError(response);
-            Complete(response);
-        }
-        catch (RequestFailedException) when (responseReplaced)
-        {
-            throw;
-        }
-        catch
-        {
-            DisposeOwnedResponse();
-            throw;
-        }
-    }
-
-    private async ValueTask CompleteFromExpandedReadAsync(CancellationToken cancellationToken)
-    {
-        bool responseReplaced = false;
-        try
-        {
-            using Request request = CreateGetRequest(_expandedDefinitionUri);
-            Response response = await _pipeline.SendRequestAsync(request, cancellationToken).ConfigureAwait(false);
-            ReplaceResponse(response);
-            responseReplaced = true;
-            OntologyClient.ThrowIfError(response);
-            Complete(response);
-        }
-        catch (RequestFailedException) when (responseReplaced)
-        {
-            throw;
-        }
-        catch
-        {
-            DisposeOwnedResponse();
-            throw;
-        }
-    }
-
     private void Complete(Response response)
     {
-        ReplaceResponse(response);
-        _value = ValidateModelResponse(response);
-        _hasCompleted = true;
+        try
+        {
+            _value = ValidateModelResponse(response);
+            _hasCompleted = true;
+            _pollUri = null;
+        }
+        catch
+        {
+            DisposeCurrentResponseOnProtocolError();
+            throw;
+        }
     }
 
     private void ReplaceResponse(Response response)
@@ -280,22 +243,8 @@ internal sealed class OntologyModelOperation : Operation<OntologyModel>
             return;
         }
 
-        if (_ownsIntermediateResponses)
-        {
-            _response.Dispose();
-        }
-
-        _response = response;
-    }
-
-    private void DisposeOwnedResponse()
-    {
-        if (!_ownsIntermediateResponses)
-        {
-            return;
-        }
-
         _response.Dispose();
+        _response = response;
     }
 
     private RequestFailedException CompleteWithFailure(
@@ -309,7 +258,7 @@ internal sealed class OntologyModelOperation : Operation<OntologyModel>
         _failure = OntologyClient.CreateRequestFailedException(
             response,
             code,
-            message ?? "The ontology definition operation " + status + ".",
+            message ?? "The ontology model operation " + status + ".",
             requestId);
         return _failure;
     }
@@ -324,28 +273,6 @@ internal sealed class OntologyModelOperation : Operation<OntologyModel>
         return OntologyModelSerializer.Deserialize(response.ContentStream);
     }
 
-    private void ValidateTransientResult(Response response)
-    {
-        try
-        {
-            OntologyClient.ThrowIfError(response);
-            ValidateModelResponse(response);
-        }
-        catch (RequestFailedException)
-        {
-            DisposeOwnedResponse();
-            throw;
-        }
-        catch
-        {
-            response.Dispose();
-            DisposeOwnedResponse();
-            throw;
-        }
-
-        response.Dispose();
-    }
-
     private Request CreateGetRequest(Uri? uri)
     {
         Request request = _pipeline.CreateRequest();
@@ -354,21 +281,114 @@ internal sealed class OntologyModelOperation : Operation<OntologyModel>
         return request;
     }
 
-    private Uri GetResultUri(Response statusResponse)
+    private void ReadResult(CancellationToken cancellationToken)
     {
-        if (statusResponse.Headers.TryGetValue("Location", out string? location)
+        try
+        {
+            cancellationToken.ThrowIfCancellationRequested();
+            using Request request = CreateGetRequest(_resultUri);
+            Response response = _pipeline.SendRequest(request, cancellationToken);
+            CompleteResult(response);
+        }
+        catch (RequestFailedException error)
+        {
+            throw CreateResultFailure(error);
+        }
+        catch (JsonException error)
+        {
+            throw CreateResultFailure(error);
+        }
+        catch (OperationCanceledException error)
+        {
+            DisposeCurrentResponseOnProtocolError();
+            throw MarkCommitted(new OperationCanceledException(ResultFailureMessage, error, error.CancellationToken));
+        }
+    }
+
+    private async ValueTask ReadResultAsync(CancellationToken cancellationToken)
+    {
+        try
+        {
+            cancellationToken.ThrowIfCancellationRequested();
+            using Request request = CreateGetRequest(_resultUri);
+            Response response = await _pipeline.SendRequestAsync(request, cancellationToken).ConfigureAwait(false);
+            CompleteResult(response);
+        }
+        catch (RequestFailedException error)
+        {
+            throw CreateResultFailure(error);
+        }
+        catch (JsonException error)
+        {
+            throw CreateResultFailure(error);
+        }
+        catch (OperationCanceledException error)
+        {
+            DisposeCurrentResponseOnProtocolError();
+            throw MarkCommitted(new OperationCanceledException(ResultFailureMessage, error, error.CancellationToken));
+        }
+    }
+
+    private void CompleteResult(Response response)
+    {
+        ReplaceResponse(response);
+        OntologyClient.ThrowIfError(response);
+        if (response.Status != 200)
+        {
+            throw OntologyClient.CreateRequestFailedException(
+                response,
+                code: null,
+                message: "The committed ontology model result returned unexpected status "
+                    + response.Status.ToString(CultureInfo.InvariantCulture) + "; expected 200.",
+                requestId: null);
+        }
+        Complete(response);
+    }
+
+    private const string ResultFailureMessage =
+        "The ontology model write succeeded, but its committed model result could not be read. "
+        + "The write was not rolled back. Do not repeat the write. "
+        + "For a long-running operation, retry retrieving its result.";
+
+    private RequestFailedException CreateResultFailure(RequestFailedException error)
+    {
+        string message = ResultFailureMessage + Environment.NewLine + error.Message;
+        Response? response = error.GetRawResponse();
+        if (response is null)
+        {
+            DisposeCurrentResponseOnProtocolError();
+        }
+        return MarkCommitted(response is null
+            ? new RequestFailedException(error.Status, message, error.ErrorCode, error)
+            : OntologyClient.CreateRequestFailedException(
+                response, error.ErrorCode, message, error.Data["requestId"] as string, error));
+    }
+
+    private static JsonException CreateResultFailure(JsonException error) =>
+        MarkCommitted(new JsonException(
+            ResultFailureMessage + Environment.NewLine + error.Message,
+            error.Path, error.LineNumber, error.BytePositionInLine, error));
+
+    private static T MarkCommitted<T>(T error) where T : Exception
+    {
+        error.Data["OntologyModelWriteCommitted"] = true;
+        return error;
+    }
+
+    private Uri GetResultUri(Response response)
+    {
+        if (response.Headers.TryGetValue("Location", out string? location)
             && Uri.TryCreate(location, UriKind.RelativeOrAbsolute, out Uri? parsedLocation))
         {
-            return parsedLocation.IsAbsoluteUri
-                ? parsedLocation
-                : new Uri(_pollUri!, parsedLocation);
+            Uri resultUri = parsedLocation.IsAbsoluteUri ? parsedLocation : new Uri(_pollUri!, parsedLocation);
+            if (resultUri != _pollUri)
+            {
+                return resultUri;
+            }
         }
 
-        Uri pollUri = _pollUri!;
-        var builder = new UriBuilder(pollUri)
-        {
-            Path = pollUri.AbsolutePath.TrimEnd('/') + "/result"
-        };
+        var builder = new UriBuilder(_pollUri!);
+        builder.Path = builder.Path.TrimEnd('/') + "/result";
         return builder.Uri;
     }
 
@@ -421,8 +441,16 @@ internal sealed class OntologyModelOperation : Operation<OntologyModel>
         }
         catch
         {
-            DisposeOwnedResponse();
+            DisposeCurrentResponseOnProtocolError();
             throw;
+        }
+    }
+
+    private void DisposeCurrentResponseOnProtocolError()
+    {
+        if (_disposeCurrentResponseOnProtocolError)
+        {
+            _response.Dispose();
         }
     }
 

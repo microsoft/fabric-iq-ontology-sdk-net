@@ -1,4 +1,4 @@
-# Sample 1: synchronous definition update
+# Sample 1: synchronous model update
 
 ```csharp
 using Azure;
@@ -15,11 +15,11 @@ var client = new OntologyClient(
 OntologyModel model = client.GetOntologyModel(workspaceId, ontologyId).Value;
 model.Description = "Equipment and operating sites";
 
-OntologyModel committed = client.UpdateOntologyModel(
+OntologyModel readback = client.ReplaceOntologyModel(
     WaitUntil.Completed,
     workspaceId,
     ontologyId,
     model).Value;
 
-Console.WriteLine(committed.Description);
+Console.WriteLine(readback.Description);
 ```

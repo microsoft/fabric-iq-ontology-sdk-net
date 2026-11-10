@@ -62,21 +62,9 @@ public abstract class JsonNodeBackedModel
             : null;
     }
 
-    private protected int? GetInt32(string propertyName)
-    {
-        return Node[propertyName] is JsonValue value && value.TryGetValue(out int result)
-            ? result
-            : null;
-    }
-
     private protected void SetString(string propertyName, string? value)
     {
         Node[propertyName] = value is null ? null : JsonValue.Create(value);
-    }
-
-    private protected void SetInt32(string propertyName, int? value)
-    {
-        Node[propertyName] = value.HasValue ? JsonValue.Create(value.Value) : null;
     }
 
     private protected bool? GetBoolean(string propertyName) =>
@@ -121,16 +109,7 @@ public abstract class JsonNodeBackedModel
     private protected OntologyQualifiedName? GetQualifiedName()
     {
         string? wireName = GetString(JsonPropertyNames.Name);
-        string? @namespace = GetString(JsonPropertyNames.Namespace);
-        string? displayName = GetString(JsonPropertyNames.DisplayName);
-        if (!string.IsNullOrEmpty(displayName))
-        {
-            return new OntologyQualifiedName(
-                string.IsNullOrEmpty(@namespace) ? OntologyQualifiedName.DefaultNamespace : @namespace!,
-                displayName!);
-        }
-
-        return OntologyQualifiedName.TryParse(wireName, out OntologyQualifiedName name) ? name : null;
+        return ParseQualifiedName(wireName);
     }
 
     private protected void SetQualifiedName(OntologyQualifiedName? value)
@@ -158,7 +137,33 @@ public abstract class JsonNodeBackedModel
     private protected OntologyQualifiedName? GetQualifiedName(string propertyName)
     {
         string? value = GetString(propertyName);
-        return OntologyQualifiedName.TryParse(value, out OntologyQualifiedName name) ? name : null;
+        return ParseQualifiedName(value);
+    }
+
+    private OntologyQualifiedName? ParseQualifiedName(string? value) =>
+        OntologyQualifiedName.TryParse(value, GetDeclaredNamespaces(), out OntologyQualifiedName name) ? name : null;
+
+    private IEnumerable<string> GetDeclaredNamespaces()
+    {
+        JsonNode root = Node;
+        while (root.Parent is JsonNode parent)
+        {
+            root = parent;
+        }
+
+        if (root is JsonObject envelope
+            && envelope[JsonPropertyNames.Model] is JsonObject model
+            && model[JsonPropertyNames.Namespaces] is JsonArray namespaces)
+        {
+            foreach (JsonObject declaration in namespaces.OfType<JsonObject>())
+            {
+                if (declaration[JsonPropertyNames.Name] is JsonValue value
+                    && value.TryGetValue(out string? name) && !string.IsNullOrEmpty(name))
+                {
+                    yield return name!;
+                }
+            }
+        }
     }
 
     private protected void SetQualifiedName(string propertyName, OntologyQualifiedName? value)
@@ -214,9 +219,9 @@ public abstract class JsonNodeBackedModel
     private protected IList<OntologyQualifiedName> CreateQualifiedNameList(string propertyName) =>
         new JsonNodeList<OntologyQualifiedName>(
             Node, propertyName, IsString,
-            node => OntologyQualifiedName.TryParse(node.GetValue<string>(), out var name) ? name : default,
+            node => ParseQualifiedName(node.GetValue<string>()) ?? default,
             value => JsonValue.Create(value.ToString())!,
-            (node, value) => (OntologyQualifiedName.TryParse(node.GetValue<string>(), out var name) ? name : default) == value);
+            (node, value) => (ParseQualifiedName(node.GetValue<string>()) ?? default) == value);
 
     private protected void RevertMetadataOverrideCore(string fieldName)
     {
@@ -243,7 +248,14 @@ public abstract class JsonNodeBackedModel
             throw new ArgumentNullException(nameof(description));
         }
 
-        SetText(JsonPropertyNames.Description, description);
+        if (description.Length == 0)
+        {
+            Node.Remove(JsonPropertyNames.Description);
+        }
+        else
+        {
+            SetText(JsonPropertyNames.Description, description);
+        }
         AddOverrideMarker(JsonPropertyNames.Description);
     }
 
@@ -264,7 +276,14 @@ public abstract class JsonNodeBackedModel
             array.Add(Clone(annotation.Node));
         }
 
-        Node[JsonPropertyNames.Annotations] = array;
+        if (array.Count == 0)
+        {
+            Node.Remove(JsonPropertyNames.Annotations);
+        }
+        else
+        {
+            Node[JsonPropertyNames.Annotations] = array;
+        }
         AddOverrideMarker(JsonPropertyNames.Annotations);
     }
 
@@ -285,7 +304,14 @@ public abstract class JsonNodeBackedModel
             array.Add(JsonValue.Create(synonym));
         }
 
-        Node[JsonPropertyNames.Synonyms] = array;
+        if (array.Count == 0)
+        {
+            Node.Remove(JsonPropertyNames.Synonyms);
+        }
+        else
+        {
+            Node[JsonPropertyNames.Synonyms] = array;
+        }
         AddOverrideMarker(JsonPropertyNames.Synonyms);
     }
 
@@ -330,7 +356,6 @@ internal sealed class JsonNodeList<T> : IList<T>
     private readonly Func<JsonNode, T> _project;
     private readonly Func<T, JsonNode> _getNode;
     private readonly Func<JsonNode, T, bool>? _matches;
-    private readonly Action<T>? _onItemAdded;
 
     internal JsonNodeList(
         JsonObject owner,
@@ -338,8 +363,7 @@ internal sealed class JsonNodeList<T> : IList<T>
         Func<JsonNode?, bool> canProject,
         Func<JsonNode, T> project,
         Func<T, JsonNode> getNode,
-        Func<JsonNode, T, bool>? matches = null,
-        Action<T>? onItemAdded = null)
+        Func<JsonNode, T, bool>? matches = null)
     {
         _getArray = () => owner[propertyName] as JsonArray;
         _getArrayForWrite = () =>
@@ -362,7 +386,6 @@ internal sealed class JsonNodeList<T> : IList<T>
         _project = project;
         _getNode = getNode;
         _matches = matches;
-        _onItemAdded = onItemAdded;
     }
 
     internal JsonNodeList(
@@ -371,8 +394,7 @@ internal sealed class JsonNodeList<T> : IList<T>
         Func<JsonNode?, bool> canProject,
         Func<JsonNode, T> project,
         Func<T, JsonNode> getNode,
-        Func<JsonNode, T, bool>? matches = null,
-        Action<T>? onItemAdded = null)
+        Func<JsonNode, T, bool>? matches = null)
     {
         _getArray = getArray;
         _getArrayForWrite = getArrayForWrite;
@@ -380,7 +402,6 @@ internal sealed class JsonNodeList<T> : IList<T>
         _project = project;
         _getNode = getNode;
         _matches = matches;
-        _onItemAdded = onItemAdded;
     }
 
     public T this[int index]
@@ -409,7 +430,6 @@ internal sealed class JsonNodeList<T> : IList<T>
             JsonArray array = GetArrayForWrite();
             JsonNode node = PrepareNodeForInsert(array, candidate, ref rawIndex);
             array[rawIndex] = node;
-            _onItemAdded?.Invoke(value);
         }
     }
 
@@ -427,7 +447,6 @@ internal sealed class JsonNodeList<T> : IList<T>
         JsonArray array = GetArrayForWrite();
         int ignored = array.Count;
         array.Add(PrepareNodeForInsert(array, candidate, ref ignored));
-        _onItemAdded?.Invoke(item);
     }
 
     public void Clear()
@@ -536,7 +555,6 @@ internal sealed class JsonNodeList<T> : IList<T>
         int rawIndex = index == Count ? array.Count : GetRawIndex(array, index);
         JsonNode node = PrepareNodeForInsert(array, candidate, ref rawIndex);
         array.Insert(rawIndex, node);
-        _onItemAdded?.Invoke(item);
     }
 
     public bool Remove(T item)
@@ -628,17 +646,14 @@ internal static class JsonPropertyNames
     internal const string BackingColumn = "backingColumn";
     internal const string BackingConfiguration = "backingConfiguration";
     internal const string BackingTable = "backingTable";
-    internal const string BackingMeasure = "backingMeasure";
     internal const string BaseEntityType = "baseEntityType";
     internal const string Column = "column";
     internal const string Columns = "columns";
-    internal const string CompatibilityLevel = "compatibilityLevel";
     internal const string ComplexDataType = "complexDataType";
     internal const string CrossFilteringBehavior = "crossFilteringBehavior";
     internal const string DataCategory = "dataCategory";
     internal const string DataType = "dataType";
     internal const string DisplayName = "displayName";
-    internal const string DisplayNameProperty = "displayNameProperty";
     internal const string DisplayFolder = "displayFolder";
     internal const string Description = "description";
     internal const string Entities = "entities";
@@ -671,7 +686,6 @@ internal static class JsonPropertyNames
     internal const string LineageTag = "lineageTag";
     internal const string Model = "model";
     internal const string Mode = "mode";
-    internal const string Measure = "measure";
     internal const string Measures = "measures";
     internal const string Metrics = "metrics";
     internal const string Name = "name";
@@ -691,6 +705,7 @@ internal static class JsonPropertyNames
     internal const string ReusableProperty = "reusableProperty";
     internal const string Relationship = "relationship";
     internal const string Relationships = "relationships";
+    internal const string ReferenceType = "referenceType";
     internal const string Rules = "rules";
     internal const string SchemaName = "schemaName";
     internal const string Source = "source";

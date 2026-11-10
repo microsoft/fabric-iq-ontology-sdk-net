@@ -9,19 +9,11 @@ namespace Microsoft.Fabric.Ontology.Sdk.Models;
 
 /// <summary>Reads and writes the owned JSON document without service-side validation.</summary>
 /// <remarks>
-/// Incomplete objects, unknown content, duplicate entity names and incoming compatibility values
-/// are retained. Ordinary serialization preserves property and array order. The client prepares
-/// a separate update-request clone for compatibility checks and removal of derived name fields.
-/// Fabric validates entity names and other semantic authoring rules.
+/// Incomplete objects, unknown content, and duplicate entity names are retained.
+/// Ordinary serialization preserves property and array order. Fabric validates semantic authoring rules.
 /// </remarks>
 public static class OntologyModelSerializer
 {
-    /// <summary>Gets the minimum compatibility level accepted for outgoing updates, not for offline parsing.</summary>
-    public static readonly int MinimumSupportedCompatibilityLevel = 1700;
-
-    /// <summary>Gets the compatibility level used by new models and required for outgoing Ontology constructs.</summary>
-    public static readonly int OntologyCompatibilityLevel = 1000000;
-
     /// <summary>Deserializes a JSON document without service-side validation.</summary>
     /// <param name="json">The JSON document.</param>
     /// <returns>An editable model that owns the parsed JSON.</returns>

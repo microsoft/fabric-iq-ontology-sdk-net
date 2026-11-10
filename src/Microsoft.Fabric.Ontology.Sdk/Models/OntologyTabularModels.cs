@@ -374,9 +374,6 @@ public class OntologyMeasure : JsonNodeBackedModel
         set => SetText(JsonPropertyNames.Expression, value);
     }
 
-    /// <summary>Gets the inferred return type. Change the expression to change its result type.</summary>
-    public virtual string? DataType => GetString(JsonPropertyNames.DataType);
-
     /// <summary>Gets or sets the measure description.</summary>
     public virtual string? Description
     {
@@ -410,16 +407,6 @@ public class OntologyMeasure : JsonNodeBackedModel
     {
         get => GetString(JsonPropertyNames.FormatString);
         set => SetString(JsonPropertyNames.FormatString, value);
-    }
-
-    /// <summary>
-    /// Gets or sets a dynamic DAX display format. The definition service might not accept
-    /// this field on table measures.
-    /// </summary>
-    public virtual OntologyFormatStringDefinition? FormatStringDefinition
-    {
-        get => GetObject(JsonPropertyNames.FormatStringDefinition, node => new OntologyFormatStringDefinition(node));
-        set => SetObject(JsonPropertyNames.FormatStringDefinition, value);
     }
 
     /// <summary>Gets or sets the folder shown by client tools.</summary>

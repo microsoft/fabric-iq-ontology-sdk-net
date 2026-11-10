@@ -100,7 +100,7 @@ public sealed class OntologyTimeSeriesPropertyBackingConfiguration : OntologyEnt
     /// <summary>
     /// Gets or sets the recursive binding for one element. Setting this does not implicitly remove
     /// <see cref="OntologyEntityPropertyBackingConfiguration.ValueColumn"/>; clear that field when changing forms.
-    /// The definition service might require the direct value column.
+    /// Fabric requires exactly one of the direct value column or this recursive binding.
     /// </summary>
     public OntologyEntityPropertyBackingConfiguration? ValueBackingConfiguration
     {
@@ -110,7 +110,6 @@ public sealed class OntologyTimeSeriesPropertyBackingConfiguration : OntologyEnt
 }
 
 /// <summary>Assembles a struct from named recursive field bindings, using <c>type: "struct"</c>.</summary>
-/// <remarks>The definition service might not accept this binding.</remarks>
 public sealed class OntologyStructPropertyBackingConfiguration : OntologyEntityPropertyBackingConfiguration
 {
     /// <summary>Initializes an empty struct binding for in-memory authoring.</summary>
@@ -176,7 +175,6 @@ public sealed class OntologyUnknownPropertyBackingConfiguration : OntologyEntity
 /// Field-name grammar, type compatibility, and row interpretation are service concerns.
 /// The general SDK codecs preserve incomplete and future graphs without enforcing those rules.
 /// The JSON reader/writer has a separate nesting safety limit.
-/// The definition service might not accept recursive types.
 /// </remarks>
 public abstract class OntologyComplexDataType : JsonNodeBackedModel
 {

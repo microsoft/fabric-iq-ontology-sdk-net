@@ -149,30 +149,6 @@ public partial class OntologyColumnReference
     }
 }
 
-public partial class OntologyMeasureReference
-{
-    /// <summary>Snapshots the current names of a table and one of its measures.</summary>
-    /// <param name="table">The table containing the measure.</param>
-    /// <param name="measure">The measure, matched by JSON-node identity rather than its name.</param>
-    /// <remarks>Later changes to the source objects do not update this reference.</remarks>
-    /// <exception cref="ArgumentNullException"><paramref name="table"/> or <paramref name="measure"/> is null.</exception>
-    /// <exception cref="ArgumentException">A name is not a JSON string, or the measure does not belong to the table.</exception>
-    public OntologyMeasureReference(OntologyTable table, OntologyMeasure measure)
-    {
-        if (table is null)
-        {
-            throw new ArgumentNullException(nameof(table));
-        }
-        if (measure is null)
-        {
-            throw new ArgumentNullException(nameof(measure));
-        }
-
-        Table = OntologyReferenceAuthoring.ReadName(table, JsonPropertyNames.Name, nameof(table));
-        Measure = OntologyReferenceAuthoring.ReadMeasureName(table, measure, nameof(measure));
-    }
-}
-
 public partial class OntologyTableRelationship
 {
     /// <summary>Creates a single-column relationship from a name snapshot.</summary>
@@ -381,14 +357,5 @@ internal static class OntologyReferenceAuthoring
             throw new ArgumentException("The column must belong to the supplied table.", parameterName);
         }
         return ReadName(column, JsonPropertyNames.Name, parameterName);
-    }
-
-    internal static string ReadMeasureName(OntologyTable table, OntologyMeasure measure, string parameterName)
-    {
-        if (!table.Measures.Contains(measure))
-        {
-            throw new ArgumentException("The measure must belong to the supplied table.", parameterName);
-        }
-        return ReadName(measure, JsonPropertyNames.Name, parameterName);
     }
 }

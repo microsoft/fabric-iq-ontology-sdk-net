@@ -22,6 +22,8 @@ public class OntologyContractTests
     public static IEnumerable<string> PublicContractObjects =>
         ((JsonArray)PublicContract["objects"]!).Select(node => node!["id"]!.GetValue<string>());
 
+    private static readonly string[] s_emptyOverrideFields = { "annotations", "description" };
+
     [Test]
     public void Complete_Document_Is_Authored_Without_Json_And_Matches_The_Contract_Fixture()
     {
@@ -33,7 +35,7 @@ public class OntologyContractTests
         Assert.That(reparsed.JsonStructurallyEquals(expected), Is.True);
         Assert.That(reparsed.Entities[1].Properties[3].ComplexDataType, Is.TypeOf<OntologyTimeSeriesDataType>());
         Assert.That(reparsed.Metrics[0], Is.TypeOf<OntologyEnrichmentMetric>());
-        Assert.That(reparsed.Metrics[0].Name, Is.Null);
+        Assert.That(reparsed.Metrics[0].Name, Is.EqualTo(reparsed.Tables[0].Measures[0].Name));
         Assert.That(reparsed.Tables[0].Partitions[0].Source, Is.TypeOf<OntologyEntityPartitionSource>());
     }
 
@@ -122,7 +124,7 @@ public class OntologyContractTests
         body["entityRelationships"]![0]!["backingConfiguration"] = Future("type", "futureRelationshipBinding");
         ((JsonArray)body["metrics"]!).Insert(0, Future("type", "futureMetric"));
         ((JsonArray)truck["resourceLinks"]!).Add(Future("type", "futureResource"));
-        truck["resourceLinks"]![1]!["item"] = Future("type", "futureItemReference");
+        truck["resourceLinks"]![1]!["item"] = Future("referenceType", "futureItemReference");
         ((JsonArray)body["tables"]![0]!["columns"]!).Add(Future("type", "futureColumn"));
         body["tables"]![0]!["partitions"]![0]!["source"] = Future("type", "futurePartitionSource");
         ((JsonArray)body["relationships"]!).Add(Future("type", "futureTableRelationship"));
@@ -196,27 +198,27 @@ public class OntologyContractTests
     }
 
     [Test]
-    public void Projected_Metric_Annotations_And_Synonyms_Are_Independent_Authored_Decoration()
+    public void Projected_Metric_Definition_Edits_And_Paired_Renames_Are_Explicit()
     {
         OntologyModel model = ModelFor("projectedMetric");
-        OntologyMetric projected = model.Metrics.Last();
+        var projected = (OntologyProjectedMetric)model.Metrics.Last();
         OntologyMeasure measure = model.Tables[0].Measures[0];
         measure.Name = "Renamed Measure";
         projected.Name = measure.Name;
-        projected.BackingMeasure!.Measure = measure.Name;
         measure.Description = "Updated description";
         projected.Description = measure.Description;
         measure.Annotations[0].Value = "vehicles";
-        projected.Annotations[0].Value = "fleet";
+        projected.Annotations[0].Value = measure.Annotations[0].Value;
         projected.Synonyms.Add("Fleet");
 
         OntologyModel reparsed = OntologyModelSerializer.Deserialize(OntologyModelSerializer.Serialize(model));
         Assert.That(reparsed.Metrics.Last(), Is.TypeOf<OntologyProjectedMetric>());
         Assert.That(reparsed.Metrics.Last().IsReadOnly, Is.False);
-        Assert.That(reparsed.Metrics.Last().BackingMeasure!.Measure, Is.EqualTo("Renamed Measure"));
+        Assert.That(reparsed.Metrics.Last().Name, Is.EqualTo(reparsed.Tables[0].Measures[0].Name));
         Assert.That(reparsed.Metrics.Last().Synonyms.Last(), Is.EqualTo("Fleet"));
         Assert.That(reparsed.Tables[0].Measures[0].Annotations[0].Value, Is.EqualTo("vehicles"));
-        Assert.That(reparsed.Metrics.Last().Annotations[0].Value, Is.EqualTo("fleet"));
+        Assert.That(((OntologyProjectedMetric)reparsed.Metrics.Last()).Annotations[0].Value, Is.EqualTo("vehicles"));
+        Assert.That(projected.ToJsonObject().ContainsKey("backingMeasure"), Is.False);
         Assert.That(model.DeepClone().Metrics.Last().IsReadOnly, Is.False);
     }
 
@@ -253,31 +255,36 @@ public class OntologyContractTests
             DataType = "futureScalar",
             Expression = new OntologyMetricExpression { Dialect = dialect, Expression = "body" }
         });
-        Assert.That(OntologyModelSerializer.Deserialize(OntologyModelSerializer.Serialize(model)).Metrics[0].Expression!.Dialect, Is.EqualTo(dialect));
+        var metric = (OntologyExplicitMetric)OntologyModelSerializer.Deserialize(OntologyModelSerializer.Serialize(model)).Metrics[0];
+        Assert.That(metric.Expression!.Dialect, Is.EqualTo(dialect));
     }
 
     [Test]
-    public void Both_Metric_Identity_Shapes_Have_Typed_Authoring_Paths()
+    public void Measure_Bound_Metrics_Write_Names_Without_Backing_References()
     {
         var model = new OntologyModel();
         model.Metrics.Add(new OntologyEnrichmentMetric { Name = "Named Measure", Synonyms = { "Named" } });
-        model.Metrics.Add(new OntologyEnrichmentMetric
+        model.Metrics.Add(new OntologyProjectedMetric
         {
-            BackingMeasure = new OntologyMeasureReference { Table = "T", Measure = "Service Measure" },
+            Name = "Service Measure",
             Synonyms = { "Service" }
         });
         JsonArray metrics = (JsonArray)OntologyModelSerializer.SerializeToJsonObject(model)["model"]!["metrics"]!;
         Assert.That(((JsonObject)metrics[0]!).ContainsKey("backingMeasure"), Is.False);
-        Assert.That(((JsonObject)metrics[1]!).ContainsKey("name"), Is.False);
+        Assert.That(((JsonObject)metrics[1]!).ContainsKey("backingMeasure"), Is.False);
+        Assert.That(metrics[0]!["name"]!.GetValue<string>(), Is.EqualTo("Named Measure"));
+        Assert.That(metrics[1]!["name"]!.GetValue<string>(), Is.EqualTo("Service Measure"));
         Assert.That(OntologyModelSerializer.Deserialize(OntologyModelSerializer.Serialize(model)).Metrics, Has.Count.EqualTo(2));
     }
 
     [Test]
-    public void All_Ontology_Root_Collections_And_MultiColumn_Joins_Upgrade_Compatibility()
+    public void All_Ontology_Root_Collections_And_MultiColumn_Joins_Leave_The_Envelope_Unchanged()
     {
         Action<OntologyModel>[] writes =
         {
             model => model.Namespaces.Add(new OntologyNamespace { Name = "n" }),
+            model => model.Entities.Add(new OntologyEntity { Name = "E" }),
+            model => model.EntityRelationships.Add(new OntologyEntityRelationship { Name = "R" }),
             model => model.ReusableProperties.Add(new OntologyReusableProperty { Name = "P" }),
             model => model.Rules.Add(new OntologyRule { Name = "R", Statement = "Rule" }),
             model => model.Metrics.Add(new OntologyExplicitMetric { Name = "M" }),
@@ -288,13 +295,16 @@ public class OntologyContractTests
         };
         foreach (Action<OntologyModel> write in writes)
         {
-            OntologyModel model = OntologyModelSerializer.Deserialize("""{"compatibilityLevel":1700,"model":{}}""");
-            write(model);
-            Assert.That(model.CompatibilityLevel, Is.EqualTo(1000000));
-            Assert.DoesNotThrow(() => OntologyModelSerializer.Serialize(model));
-            model.CompatibilityLevel = 1700;
-            Assert.DoesNotThrow(() => OntologyModelSerializer.Serialize(model));
-            Assert.Throws<NotSupportedException>(() => OntologyUpdateRequest.Prepare(model));
+            foreach (string json in new[] { """{"model":{}}""", """{"compatibilityLevel":1700,"model":{}}""" })
+            {
+                OntologyModel model = OntologyModelSerializer.Deserialize(json);
+                JsonObject expectedEnvelope = model.ToJsonObject();
+                expectedEnvelope.Remove("model");
+                write(model);
+                JsonObject actualEnvelope = OntologyModelSerializer.SerializeToJsonObject(model);
+                actualEnvelope.Remove("model");
+                Assert.That(actualEnvelope.ToJsonString(), Is.EqualTo(expectedEnvelope.ToJsonString()));
+            }
         }
     }
 
@@ -449,10 +459,17 @@ public class OntologyContractTests
     [Test]
     public void Empty_Metadata_Overrides_And_Reverts_Need_No_Json_Editing()
     {
-        var entity = new OntologyEntity { Name = "Derived", BaseEntityType = "Base", Description = "Local" };
+        var entity = new OntologyEntity
+        {
+            Name = "Derived",
+            BaseEntityType = "Base",
+            Description = "Local",
+            Synonyms = { "Local alias" }
+        };
         entity.OverrideSynonyms(System.Array.Empty<string>());
         entity.OverrideDescription("Local");
-        Assert.That(entity.ToJsonObject()["synonyms"], Is.TypeOf<JsonArray>().And.Empty);
+        Assert.That(entity.ToJsonObject().ContainsKey("synonyms"), Is.False);
+        Assert.That(entity.Description, Is.EqualTo("Local"));
         entity.RevertMetadataOverride("description");
         Assert.That(entity.ToJsonObject().ContainsKey("description"), Is.False);
         Assert.That(entity.OverriddenMetadataFields.Single(), Is.EqualTo("synonyms"));
@@ -466,15 +483,26 @@ public class OntologyContractTests
             DataType = "string",
             Description = "Local",
             ReusableProperty = "Owner",
-            OverriddenMetadataFields = { "description" }
+            OverriddenMetadataFields = { "description" },
+            Annotations = { new OntologyAnnotation { Name = "local", Value = "value" } }
         };
         property.RevertMetadataOverride("description");
         Assert.That(property.ToJsonObject().ContainsKey("description"), Is.False);
         Assert.That(property.ReusableProperty, Is.EqualTo("Owner"));
         Assert.That(property.OverriddenMetadataFields, Is.Empty);
         property.OverrideAnnotations(System.Array.Empty<OntologyAnnotation>());
-        Assert.That(property.ToJsonObject()["annotations"], Is.TypeOf<JsonArray>().And.Empty);
+        Assert.That(property.ToJsonObject().ContainsKey("annotations"), Is.False);
         Assert.That(property.OverriddenMetadataFields.Single(), Is.EqualTo("annotations"));
+        property.OverrideDescription("Local again");
+        property.OverrideDescription("");
+        Assert.That(property.ToJsonObject().ContainsKey("description"), Is.False);
+        Assert.That(property.OverriddenMetadataFields, Is.EqualTo(s_emptyOverrideFields));
+        var model = new OntologyModel { Entities = { entity } };
+        entity.Properties.Add(property);
+        OntologyEntityProperty reparsed = OntologyModelSerializer.Deserialize(OntologyModelSerializer.Serialize(model)).Entities[0].Properties[0];
+        Assert.That(reparsed.ToJsonObject().ContainsKey("annotations"), Is.False);
+        Assert.That(reparsed.ToJsonObject().ContainsKey("description"), Is.False);
+        Assert.That(reparsed.OverriddenMetadataFields, Is.EqualTo(s_emptyOverrideFields));
         string original = property.ToJsonObject().ToJsonString();
         Assert.Throws<ArgumentException>(() => property.OverrideAnnotations(new OntologyAnnotation[] { null! }));
         Assert.That(property.ToJsonObject().ToJsonString(), Is.EqualTo(original));
@@ -605,10 +633,8 @@ public class OntologyContractTests
         {
             model.Metrics.RemoveAt(0);
             ((JsonArray)model.Root["model"]!["metrics"]!).Add(JsonNode.Parse("""
-                {"type":"projected","name":"Truck Count","description":"Number of trucks","lineageTag":"projected-trucks",
-                "sourceLineageTag":"measure-trucks","dataType":"int64",
-                "formatStringDefinition":{"expression":"\"0\""},
-                "backingMeasure":{"table":"Trucks","measure":"Truck Count"},
+                {"type":"projected","name":"Truck Count","description":"Number of trucks","lineageTag":"measure-trucks",
+                "sourceLineageTag":"source-measure-trucks","formatString":"0",
                 "targetScopes":[{"table":"Trucks"}],"annotations":[{"name":"unit","value":"trucks"}],
                 "synonyms":["Fleet size"]}
                 """));

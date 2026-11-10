@@ -1,19 +1,22 @@
 # Microsoft Fabric IQ Ontology SDK for .NET
 
-The Microsoft Fabric IQ Ontology SDK for .NET manages Ontology items and edits their TMSL++ definitions:
+The Microsoft Fabric IQ Ontology SDK for .NET manages Ontology items and edits their TMSL++ models:
 
 - `OntologyItem` is Fabric item metadata owned by this SDK.
 - `OntologyModel` is the editable TMSL++ document.
 - `OntologyModelSerializer` supports offline persistence and inspection when needed.
 
 `OntologyClient` uses `Microsoft.Fabric.Api` for item lifecycle operations.
-Definition reads and updates use a separate private service operation.
+Model reads and updates use the public `/model` resource.
 
 [Source code][source] | [Package][package] | [Microsoft Fabric documentation][fabric_docs]
 
 > [!IMPORTANT]
 > Ontology item lifecycle calls use the `v1` item routes through the generated
-> Fabric SDK. Definition calls use a separate private operation.
+> Fabric SDK. Model calls use the Ontology `/model` resource.
+> Model operations require a Gen2 ontology and an environment with the public
+> model API and Expanded projection enabled. The SDK does not fall back to private
+> routes or Minimized reads when these features are unavailable.
 
 ## Install
 
@@ -68,8 +71,8 @@ await foreach (OntologyItem ontology in client.ListOntologiesAsync(workspaceId))
 await client.DeleteOntologyAsync(workspaceId, item.Id);
 ```
 
-`CreateOntology` creates a blank item. Write its definition with
-`UpdateOntologyModel` as a separate operation. Lifecycle calls use the generated
+`CreateOntology` creates a blank item. Write its model with
+`ReplaceOntologyModel` as a separate operation. Lifecycle calls use the generated
 Fabric SDK rather than handwritten HTTP requests.
 
 ## API overview
@@ -80,10 +83,10 @@ Fabric SDK rather than handwritten HTTP requests.
 | Get ontology item metadata | `GetOntologyItem` | `GetOntologyItemAsync` |
 | Create an ontology item | `CreateOntology` | `CreateOntologyAsync` |
 | Delete an ontology item | `DeleteOntology` | `DeleteOntologyAsync` |
-| Get an ontology definition | `GetOntologyModel` | `GetOntologyModelAsync` |
-| Replace an ontology definition | `UpdateOntologyModel` | `UpdateOntologyModelAsync` |
+| Get an ontology model | `GetOntologyModel` | `GetOntologyModelAsync` |
+| Replace an ontology model | `ReplaceOntologyModel` | `ReplaceOntologyModelAsync` |
 
-## Read, edit, and replace a definition
+## Read, edit, and replace a model
 
 ```csharp
 using Azure;
@@ -98,33 +101,68 @@ Response<OntologyModel> response =
 OntologyModel model = response.Value;
 model.Entities.Single(entity => entity.Name == "Pump").Description = "Industrial pump";
 
-Operation<OntologyModel> update = await client.UpdateOntologyModelAsync(
+Operation<OntologyModel> update = await client.ReplaceOntologyModelAsync(
     WaitUntil.Completed,
     workspaceId,
     ontologyId,
     model);
 
-OntologyModel committed = update.Value;
+OntologyModel readback = update.Value;
 ```
 
-The update replaces the whole document. Use the returned expanded model for the
-next edit because Fabric may assign lineage tags, normalize values, and materialize
-service-derived concepts. Every ontology definition read uses `?expand=true`. A
-successful update performs an expanded readback before exposing `Operation.Value`;
-`202` operations still poll through the service's standard operation and result
-URLs first. The target workspace must support expanded definition reads. The SDK
-does not fall back to an unexpanded document if they are unavailable.
+The update replaces the whole document of an existing ontology. Create the item
+with `CreateOntology` first. Fabric validates, completes, minimizes, and atomically
+persists the submitted model. The SDK always requests `form=Expanded` on reads
+and does not expose a form selector.
+
+`Operation.Value` is the Expanded model from the exact version committed by the
+write, ready for the next edit. An immediate `200` response contains that model,
+including with `WaitUntil.Started`. For a `202` response, the SDK polls the operation
+and retrieves its result from the terminal `Location`. It does not issue a
+separate model GET that could observe another writer's changes.
+
+If the write succeeds but its result cannot be read, the exception retains its
+category and sets `Data["OntologyModelWriteCommitted"]` to `true`. This includes
+invalid result JSON and cancellation during LRO result retrieval. Do not replay
+the POST. Retain the operation and retry `UpdateStatus` to retrieve an LRO result.
+If only the acceptance `Location` was retained, poll it to a terminal state and,
+on success, retrieve the result from the terminal response's `Location`.
+
+Replace is not idempotent and has no idempotency key or exactly-once recovery.
+If an interrupted request's outcome cannot be recovered, a later GET shows only
+current state. It cannot establish whether that request completed. Reconcile the
+intended change against that state before any new Replace, retaining the returned
+lineage tags. Do not replay the original request automatically.
+
+Qualified names remain composite `name` values on the wire; the SDK exposes their
+namespace and display name separately. GET and Replace responses also include
+read-only `namespace` and `displayName` on entity types, entity relationships,
+rules, and every metric kind. Fabric recomputes these fields from `name` and the
+namespace declarations. Minimized responses also include these fields.
+Fabric accepts but ignores them on write and does not store them. The SDK omits
+these fields from replacement requests without mutating the caller's model.
 
 ## Compatibility behavior
 
 The model is backed by the original JSON tree. Editing a known property changes its original JSON object, so unrelated unknown properties and unknown collection entries survive serialization. Service-defined string values remain open rather than closed C# enums.
 
-General parsing and serialization preserve incoming `compatibilityLevel` values,
-including absent, older, malformed, or future values. New models use compatibility
-level `1000000`. Adding entities, entity relationships, namespaces, reusable properties,
-rules, metrics, or multi-column relationships upgrades the model to that level.
-Compatibility is checked before an outgoing update, not while reading or saving
-an offline document.
+Local preservation does not guarantee service round-trip preservation. Fabric
+ignores properties outside the service contract on write and does not return
+them. Unknown members on a `PropertyBackingConfiguration` or `ComplexDataType`
+object, or a struct field in either, instead return `InvalidOntologyModel`.
+The SDK leaves those validation rules to Fabric.
+
+Compatibility levels are internal service metadata, not part of the public model
+contract. The SDK does not expose or synthesize `compatibilityLevel`. General
+parsing and serialization still preserve that property if it arrives as unknown
+JSON, just like other unknown content. Fabric ignores it on input and does not
+return it.
+
+New models include an empty `model: {}` body. Deserialization preserves an
+incoming document as-is, including a missing model body. `OntologyModel.Name`
+is getter-only server metadata, populated from the item's display name on public
+model responses. Set the item display name when creating the item, not by
+authoring a root model `name`. Model updates do not rename the item.
 
 The SDK does not depend on or package TOM, TMDL, Microsoft.AnalysisServices, or the
 Analysis Services runtime. Fabric performs service-side validation, completion,
@@ -133,30 +171,46 @@ Known entity objects remain visible even when their names are absent or malforme
 Typed getters return nullable/default values instead of throwing on incomplete
 service names. Unknown variants remain visible through explicit unknown wrappers.
 
-`UpdateOntologyModel` prepares a separate request clone. It checks outgoing
-compatibility, then removes server-derived `namespace` and `displayName` fields
-on entities, entity relationships, rules, and metrics. The caller's model is
-never changed by this preparation. Ordinary
-serialization remains lossless and does not sanitize those fields. Missing, malformed,
-and duplicate entity names pass through to Fabric, which owns semantic validation.
+`ReplaceOntologyModel` does not validate names or model semantics. Missing,
+malformed, and duplicate entity names reach Fabric unchanged. Qualified names are
+encoded in their composite wire `name`; `Namespace` and `DisplayName` are SDK
+views over that value. The general serializer remains lossless.
 
 The current contract does not expose ETags or `If-Match`. The SDK does not automatically retry a whole-document POST, but two independent readers can still overwrite each other's changes.
 
 Azure.Core diagnostics do not log request or response bodies by default. If you set
-`OntologyClientOptions.Diagnostics.IsLoggingContentEnabled` to `true`, definition JSON can appear
+`OntologyClientOptions.Diagnostics.IsLoggingContentEnabled` to `true`, model JSON can appear
 in diagnostic logs. Enable content logging only when the log destination is approved for ontology data.
 
 Service failures use `RequestFailedException`. The SDK recognizes Fabric's flat
 `errorCode`/`message` envelope as well as standard Azure errors, preserving the
 HTTP status, service code, request ID, and original response. Unknown or non-JSON
 errors keep Azure.Core's fallback behavior.
+Validation detail codes and rule identifiers in `moreDetails` are informational,
+not stable discriminators. Classify validation failures by the top-level
+`InvalidOntologyModel` code.
 
 The serializer supports offline persistence and inspection, but it is not the
 primary authoring workflow. Read models through `OntologyClient`, edit the object
-model, and write them back through `UpdateOntologyModel`. `DeepClone` copies the
+model, and write them back through `ReplaceOntologyModel`. `DeepClone` copies the
 complete document, including lineage tags and unknown content.
 
-Use `OntologyQualifiedName` for entity, entity-property, and entity-relationship names and typed references. It keeps namespace and display name separate while encoding only `#` and `%` in the wire `name`. New `OntologyEntity` and `OntologyEntityProperty` instances mint one stable offline lineage tag as required by the SDK model contract. Fabric still owns lineage completion, normalization, and canonical persistence. New relationships do not mint a tag.
+Use `OntologyQualifiedName` for concept names and typed references. A declared
+namespace forms a `namespace#displayName` wire name. Default-namespace names are
+bare. Names do not use percent encoding; `%23`, `%25`, and extra `#` characters
+remain literal. When reading names in a model, the first `#` whose prefix matches
+a declared namespace identifies the namespace. An unmatched name belongs to
+`default`. Declare a non-default namespace in `model.Namespaces` before using it.
+
+New `OntologyEntity` and `OntologyEntityProperty` instances mint one stable
+offline lineage tag. Fabric still owns lineage completion and persistence.
+New relationships do not mint a tag.
+
+Fabric assigns missing lineage tags for each request, not from the previously
+stored model. Repeated replacements can therefore assign new tags, including to
+objects added during completion. Derived tags follow their source. Reuse the
+committed result and retain its lineage tags for subsequent edits. Metric
+projection has additional lineage rules described below.
 
 Collections adopt unowned objects and copy already owned ones. Reading an absent
 collection does not create it; clearing an absent collection is a no-op. Clearing
@@ -164,7 +218,12 @@ an existing collection retains opaque entries. Text APIs also read TMSL string-l
 that representation when edited. `ToJsonObject()` returns an independent inspection
 snapshot. Neither snapshots nor the general serializer validate service requests.
 
-`Namespace` and `DisplayName` are server-derived fields. Setting `QualifiedName` writes only the composite `name` accepted by the service. Property column bindings use `backingConfiguration.type` and `backingConfiguration.valueColumn`; relationship bindings use `backingConfiguration.type` and `backingConfiguration.relationship`:
+`Namespace` and `DisplayName` are getter-only SDK views over the composite `name`
+and the owning model's namespace declarations. Setting `QualifiedName` writes
+`name` and clears stale name-projection fields. Property column bindings use
+`backingConfiguration.type` and
+`backingConfiguration.valueColumn`; relationship bindings use
+`backingConfiguration.type` and `backingConfiguration.relationship`:
 
 ```csharp
 var property = new OntologyEntityProperty
@@ -310,8 +369,8 @@ local value and its override marker. Inheritance resolution remains service-owne
 materialize an effective inherited view.
 The SDK does not copy inherited objects or cascade renames.
 `OverrideDescription`, `OverrideAnnotations`, and `OverrideSynonyms` set a value
-and its marker together. Passing an empty sequence to the latter two explicitly
-overrides an inherited collection with `[]`.
+and its marker together. Empty input removes the local value but keeps the marker
+to suppress inheritance without emitting an empty value.
 
 ## Bind values and attach resources
 
@@ -326,6 +385,12 @@ these APIs for offline documents.
 Tables expose data columns, measures, annotations, and typed M/entity partition
 sources. `OntologyNamedExpression` supplies shared M expressions.
 `OntologyMultiColumnRelationship` authors positional composite joins.
+
+Omitted `isHidden` on tables, columns, and measures means `false`. Omitted column
+`isKey` and `isUnique` also mean `false`. Omitted column `isNullable` and
+relationship `isActive` mean `true`. An omitted column `dataType` stays unset and
+is not returned. SDK nullable properties preserve omission rather than inserting
+these service defaults.
 
 Use `OntologyTableSourceBinding` for ordinary table-source authoring. Its
 source-specific factories select the compatible partition mode, build canonical M,
@@ -391,13 +456,34 @@ pump.ResourceLinks.Add(new OntologyFabricItemResourceLink
 For direct references, use `OntologyFabricItemDirectReference` with workspace and
 item GUIDs. No Fabric API package is required to construct a link.
 
-Metrics use `OntologyExplicitMetric` and `OntologyEnrichmentMetric`. An enrichment
-can identify its source with a table and measure reference or with a measure name
-and optional backing table. The SDK preserves both JSON shapes without converting
-between them.
+Metrics bind to table measures by `Name`. An `OntologyEnrichmentMetric` attaches
+synonyms to a same-name measure and exposes no definition fields. An
+`OntologyExplicitMetric` has its own definition and cannot share a measure's name.
 Fabric materializes visible table measures as `OntologyProjectedMetric` instances
-on every SDK read. Their annotations and synonyms are authored enrichment. Fabric
-derives and validates the other fields.
+on Expanded reads. Their definition fields mirror the source measure; edit
+synonyms on the metric, but edit annotations and other definition metadata on the
+measure and keep the projected entry consistent. Renames must update both names
+in the same replacement document.
+
+Explicit metric lineage tags are preserved. A projected metric uses the lineage
+tag derived from its source measure. An enrichment's tag is not carried onto the
+merged projected metric, so a distinct enrichment tag does not survive an
+Expanded round trip even though its synonyms do. An arbitrary authored metric
+is not guaranteed to return field-for-field in the Expanded result.
+
+Typed properties follow the wire DTO names, with convenience typing for names,
+references, and bindings. Entity display-name-property fields and table-measure
+`formatStringDefinition` are not part of the supported DTO contract.
+`OntologyExplicitMetric.FormatStringDefinition` remains supported. Projected
+metrics omit `DataType` and `FormatStringDefinition` when the source measure has
+neither field, as in the current public contract. Unknown JSON still
+round-trips through the general serializer; preservation does not mean the service
+accepts it.
+
+Entity-property data types use the service's exact spellings, such as `dateTime`
+and `double`. A time-series property uses `DataType = "complex"` with an
+`OntologyTimeSeriesDataType` in `ComplexDataType`, not a `TimeSeries<T>` string.
+The SDK keeps these strings open and leaves semantic validation to Fabric.
 
 The production package explicitly references `Azure.Core` and `System.Text.Json`;
 the latter's JSON types are part of the public API.

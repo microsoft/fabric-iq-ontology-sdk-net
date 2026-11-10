@@ -1,5 +1,4 @@
 {
-  "compatibilityLevel": 1000000,
   "description": "Fleet maintenance",
   "model": {
     "namespaces": [
@@ -24,7 +23,7 @@
       {
         "name": "DatabaseQuery",
         "kind": "m",
-        "expression": "let\n    Source = Sql.Database(\"server\", \"database\")\nin\n    Source",
+        "expression": "let\n    Source = Sql.Database(\"contoso.datawarehouse.fabric.microsoft.com\", \"database\")\nin\n    Source",
         "lineageTag": "expression-database",
         "description": "Fleet source",
         "annotations": [{ "name": "environment", "value": "Example" }]
@@ -136,11 +135,13 @@
         "annotations": [{ "name": "purpose", "value": "Telemetry join" }]
       },
       {
+        "type": "singleColumn",
         "name": "TruckAssignment",
         "fromTable": "Assignments", "fromColumn": "TruckId",
         "toTable": "Trucks", "toColumn": "Id"
       },
       {
+        "type": "singleColumn",
         "name": "DepotAssignment",
         "fromTable": "Assignments", "fromColumn": "DepotId",
         "toTable": "Depots", "toColumn": "Id"
@@ -173,8 +174,7 @@
         "additionalBackingTables": [
           {
             "table": "Telemetry",
-            "relationship": "TruckTelemetry",
-            "annotations": [{ "name": "purpose", "value": "Observations" }]
+            "relationship": "TruckTelemetry"
           }
         ],
         "properties": [
@@ -202,7 +202,11 @@
           {
             "name": "TemperatureHistory",
             "lineageTag": "property-truck-temperature",
-            "dataType": "TimeSeries<double>",
+            "dataType": "complex",
+            "complexDataType": {
+              "kind": "timeSeries",
+              "elementType": { "kind": "primitive", "dataType": "double" }
+            },
             "backingConfiguration": {
               "type": "timeSeries",
               "valueColumn": { "table": "Telemetry", "column": "Temperature" },
@@ -243,14 +247,14 @@
             "annotations": [{ "name": "category", "value": "Operations" }],
             "synonyms": ["Dashboard"],
             "item": {
-              "type": "Direct",
+              "referenceType": "ById",
               "workspaceId": "11111111-1111-1111-1111-111111111111",
               "itemId": "22222222-2222-2222-2222-222222222222"
             }
           },
           {
             "type": "FabricItem",
-            "item": { "type": "Variable", "variableReference": "$(/**/FleetVariables/Dashboard)" }
+            "item": { "referenceType": "ByVariable", "variableReference": "$(/**/FleetVariables/Dashboard)" }
           }
         ]
       },
@@ -267,8 +271,7 @@
           "type": "table",
           "table": "Assignments",
           "fromRelationship": "TruckAssignment",
-          "toRelationship": "DepotAssignment",
-          "annotations": [{ "name": "role", "value": "Junction" }]
+          "toRelationship": "DepotAssignment"
         }
       }
     ],
@@ -289,7 +292,7 @@
     "metrics": [
       {
         "type": "enrichment",
-        "backingMeasure": { "table": "Trucks", "measure": "Truck Count" },
+        "name": "Truck Count",
         "synonyms": ["Fleet size"]
       },
       {
