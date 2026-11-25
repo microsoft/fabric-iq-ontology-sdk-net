@@ -636,7 +636,7 @@ public class OntologyModelSerializerTests
     }
 
     [Test]
-    public void Authoring_Constructors_Mint_Entity_And_Property_Lineage_Once()
+    public void Authoring_Constructors_Mint_Only_Property_Lineage_Once()
     {
         var entity = new OntologyEntity
         {
@@ -654,23 +654,52 @@ public class OntologyModelSerializerTests
         var model = new OntologyModel();
         model.AddEntity(entity);
         model.AddEntityRelationship(relationship);
-        string entityLineage = entity.LineageTag!;
         string propertyLineage = property.LineageTag!;
 
         string first = OntologyModelSerializer.Serialize(model);
         string second = OntologyModelSerializer.Serialize(model);
+        JsonObject serializedEntity = (JsonObject)Parse(first)["model"]!["entities"]![0]!;
 
         Assert.Multiple(() =>
         {
-            Assert.That(Guid.TryParseExact(entityLineage, "D", out _), Is.True);
             Assert.That(Guid.TryParseExact(propertyLineage, "D", out _), Is.True);
-            Assert.That(propertyLineage, Is.Not.EqualTo(entityLineage));
-            Assert.That(entity.LineageTag, Is.EqualTo(entityLineage));
+            Assert.That(entity.LineageTag, Is.Null);
             Assert.That(property.LineageTag, Is.EqualTo(propertyLineage));
             Assert.That(relationship.LineageTag, Is.Null);
             Assert.That(first, Is.EqualTo(second));
-            Assert.That(first, Does.Contain($"\"lineageTag\":\"{entityLineage}\""));
+            Assert.That(serializedEntity.ContainsKey("lineageTag"), Is.False);
             Assert.That(first, Does.Contain($"\"lineageTag\":\"{propertyLineage}\""));
+            Assert.That(OntologyModelSerializer.Serialize(OntologyModelSerializer.Deserialize(first)), Is.EqualTo(first));
+        });
+    }
+
+    [Test]
+    public void Entity_Collections_Preserve_Node_Identity_Without_Lineage()
+    {
+        var first = new OntologyEntity { Name = "Machine" };
+        var second = new OntologyEntity { Name = "Machine" };
+        var model = new OntologyModel();
+        model.AddEntity(first);
+        model.Entities.Insert(0, second);
+        var copy = new OntologyModel { Entities = { first } };
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(model.Entities.IndexOf(first), Is.EqualTo(1));
+            Assert.That(model.Entities.Contains(model.Entities[1]), Is.True);
+            Assert.That(copy.Entities.Contains(first), Is.False);
+            Assert.That(model.Entities.Remove(copy.Entities[0]), Is.False);
+            Assert.That(model.Entities.Remove(second), Is.True);
+        });
+        model.Entities[0].Description = "Edited";
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(first.Description, Is.EqualTo("Edited"));
+            Assert.That(OntologyModelSerializer.Serialize(model),
+                Is.EqualTo("""{"model":{"entities":[{"name":"Machine","description":"Edited"}]}}"""));
+            Assert.That(OntologyModelSerializer.Serialize(copy.DeepClone()),
+                Is.EqualTo("""{"model":{"entities":[{"name":"Machine"}]}}"""));
         });
     }
 

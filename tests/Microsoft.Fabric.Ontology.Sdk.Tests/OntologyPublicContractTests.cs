@@ -90,7 +90,7 @@ public class OntologyPublicContractTests
         model.Entities.Add(new OntologyEntity { Name = "Order", LineageTag = "entity-order" });
         model.EntityRelationships.Add(new OntologyEntityRelationship { Name = "PlacedBy" });
 
-        string expected = $$$"""{"compatibilityLevel":{{{metadata}}},"model":{"entities":[{"lineageTag":"entity-order","name":"Order"}],"entityRelationships":[{"name":"PlacedBy"}]}}""";
+        string expected = $$$"""{"compatibilityLevel":{{{metadata}}},"model":{"entities":[{"name":"Order","lineageTag":"entity-order"}],"entityRelationships":[{"name":"PlacedBy"}]}}""";
         Assert.That(OntologyModelSerializer.Serialize(model), Is.EqualTo(expected));
         Assert.That(OntologyModelSerializer.Serialize(model.DeepClone()), Is.EqualTo(expected));
         Assert.That(OntologyModelSerializer.Serialize(OntologyModelSerializer.Deserialize(expected)), Is.EqualTo(expected));
