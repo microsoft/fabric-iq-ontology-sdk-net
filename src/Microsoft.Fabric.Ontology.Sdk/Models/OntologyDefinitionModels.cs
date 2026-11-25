@@ -473,7 +473,7 @@ public partial class OntologyTableRelationship : JsonNodeBackedModel
 public partial class OntologyEntity : JsonNodeBackedModel
 {
     /// <summary>
-    /// Initializes an empty entity without a lineage tag. Fabric completes missing lineage on write.
+    /// Initializes an empty entity.
     /// </summary>
     public OntologyEntity()
     {
