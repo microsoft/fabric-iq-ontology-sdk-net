@@ -464,6 +464,7 @@ public class OntologyModelClientTests
         JsonElement backingConfiguration = serializedProperty.GetProperty("backingConfiguration");
         Assert.Multiple(() =>
         {
+            Assert.That(serializedEntity.TryGetProperty("lineageTag", out _), Is.False);
             Assert.That(serializedEntity.TryGetProperty("namespace", out _), Is.False);
             Assert.That(serializedEntity.TryGetProperty("displayName", out _), Is.False);
             Assert.That(serializedProperty.TryGetProperty("backingColumn", out _), Is.False);
@@ -476,34 +477,74 @@ public class OntologyModelClientTests
         });
     }
 
-    [Test]
-    public void Committed_Result_Preserves_Server_Metadata_For_Second_Update()
+    [TestCase(false, false)]
+    [TestCase(true, false)]
+    [TestCase(false, true)]
+    [TestCase(true, true)]
+    public async Task Replace_Sends_Only_Authored_Entity_Lineage(bool async, bool explicitLineage)
+    {
+        var entity = new OntologyEntity { Name = "Machine" };
+        if (explicitLineage)
+        {
+            entity.LineageTag = "caller-lineage";
+        }
+        var model = new OntologyModel();
+        model.AddEntity(entity);
+        string expected = explicitLineage
+            ? """{"model":{"entities":[{"name":"Machine","lineageTag":"caller-lineage"}]}}"""
+            : """{"model":{"entities":[{"name":"Machine"}]}}""";
+        var transport = SuccessfulImmediateUpdate();
+        OntologyClient client = CreateClient(transport);
+
+        if (async)
+        {
+            await client.ReplaceOntologyModelAsync(WaitUntil.Completed, s_workspaceId, s_ontologyId, model);
+        }
+        else
+        {
+            client.ReplaceOntologyModel(WaitUntil.Completed, s_workspaceId, s_ontologyId, model);
+        }
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(transport.Requests.Single().Content, Is.EqualTo(expected));
+            Assert.That(OntologyModelSerializer.Serialize(model), Is.EqualTo(expected));
+        });
+    }
+
+    [TestCase(false)]
+    [TestCase(true)]
+    public async Task Committed_Result_Preserves_Server_Metadata_For_Second_Update(bool async)
     {
         const string firstExpanded = """
-            {"name":"SensorsOntology","compatibilityLevel":1000000,"model":{"tables":[{"name":"Sensors","lineageTag":"server-lineage","futureTable":true}]}}
+            {"name":"SensorsOntology","compatibilityLevel":1000000,"model":{
+            "tables":[{"name":"Sensors","lineageTag":"server-lineage","futureTable":true}],
+            "entities":[{"name":"Sensor","backingTable":"Sensors","lineageTag":"server-entity-lineage","futureEntity":true}]}}
             """;
         const string secondExpanded = """
-            {"name":"SensorsOntology","compatibilityLevel":1000000,"model":{"tables":[{"name":"Readings","lineageTag":"server-lineage","futureTable":true}]}}
+            {"name":"SensorsOntology","compatibilityLevel":1000000,"model":{
+            "tables":[{"name":"Readings","lineageTag":"server-lineage","futureTable":true}],
+            "entities":[{"name":"Reading","backingTable":"Readings","lineageTag":"server-entity-lineage","futureEntity":true}]}}
             """;
         var transport = new MockPipelineTransport(
             new MockPipelineResponse(200, firstExpanded),
             new MockPipelineResponse(200, secondExpanded));
         OntologyClient client = CreateClient(transport);
-        OntologyModel model = OntologyModelSerializer.Deserialize(
-            """{"model":{"tables":[{"name":"Sensors"}]}}""");
+        var model = new OntologyModel
+        {
+            Entities = { new OntologyEntity { Name = "Sensor" } }
+        };
 
-        Operation<OntologyModel> first = client.ReplaceOntologyModel(
-            WaitUntil.Completed,
-            s_workspaceId,
-            s_ontologyId,
-            model);
+        Operation<OntologyModel> first = async
+            ? await client.ReplaceOntologyModelAsync(WaitUntil.Completed, s_workspaceId, s_ontologyId, model)
+            : client.ReplaceOntologyModel(WaitUntil.Completed, s_workspaceId, s_ontologyId, model);
         OntologyModel committed = first.Value;
         committed.Tables[0].Name = "Readings";
-        Operation<OntologyModel> second = client.ReplaceOntologyModel(
-            WaitUntil.Completed,
-            s_workspaceId,
-            s_ontologyId,
-            committed);
+        committed.Entities[0].Name = "Reading";
+        committed.Entities[0].BackingTable = "Readings";
+        Operation<OntologyModel> second = async
+            ? await client.ReplaceOntologyModelAsync(WaitUntil.Completed, s_workspaceId, s_ontologyId, committed)
+            : client.ReplaceOntologyModel(WaitUntil.Completed, s_workspaceId, s_ontologyId, committed);
 
         string secondBody = transport.Requests[1].Content!;
         Assert.Multiple(() =>
@@ -512,10 +553,16 @@ public class OntologyModelClientTests
                 Is.EqualTo(new[] { RequestMethod.Post, RequestMethod.Post }));
             Assert.That(first.Value, Is.Not.SameAs(model));
             Assert.That(second.Value, Is.Not.SameAs(committed));
+            Assert.That(transport.Requests[0].Content,
+                Is.EqualTo("""{"model":{"entities":[{"name":"Sensor"}]}}"""));
             Assert.That(secondBody, Does.Contain("\"name\":\"SensorsOntology\""));
             Assert.That(secondBody, Does.Contain("\"lineageTag\":\"server-lineage\""));
+            Assert.That(secondBody, Does.Contain("\"lineageTag\":\"server-entity-lineage\""));
+            Assert.That(secondBody, Does.Contain("\"futureEntity\":true"));
             Assert.That(secondBody, Does.Contain("\"futureTable\":true"));
             Assert.That(secondBody, Does.Contain("\"name\":\"Readings\""));
+            Assert.That(secondBody, Does.Contain("\"name\":\"Reading\""));
+            Assert.That(second.Value.Entities[0].LineageTag, Is.EqualTo("server-entity-lineage"));
             Assert.That(
                 OntologyModelSerializer.Serialize(second.Value),
                 Does.Contain("\"name\":\"SensorsOntology\""));

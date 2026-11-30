@@ -202,9 +202,12 @@ remain literal. When reading names in a model, the first `#` whose prefix matche
 a declared namespace identifies the namespace. An unmatched name belongs to
 `default`. Declare a non-default namespace in `model.Namespaces` before using it.
 
-New `OntologyEntity` and `OntologyEntityProperty` instances mint one stable
-offline lineage tag. Fabric still owns lineage completion and persistence.
-New relationships do not mint a tag.
+New `OntologyEntity` instances leave `LineageTag` unset so Fabric can complete
+lineage and minimize entities derivable from their backing tables. The SDK
+preserves explicitly supplied and server-returned entity tags; an explicit tag
+is authored content and can prevent minimization. Fabric may still create a
+backing table during completion. New `OntologyEntityProperty` instances continue
+to mint one stable offline lineage tag. New relationships do not mint a tag.
 
 Fabric assigns missing lineage tags for each request, not from the previously
 stored model. Repeated replacements can therefore assign new tags, including to

@@ -108,6 +108,7 @@ public class OntologyReferenceAuthoringTests
         var name = new OntologyQualifiedName("sales#ops", "Placed%By");
         var model = new OntologyModel
         {
+            Entities = { fromEntity, toEntity },
             EntityRelationships =
             {
                 OntologyEntityRelationship.Create(name, fromEntity, toEntity, relationshipBacking),
@@ -120,7 +121,10 @@ public class OntologyReferenceAuthoringTests
             {"type":"table","table":"Junction","fromRelationship":"OrderCustomer","toRelationship":"CustomerRegion"}
             """);
         Assert.That(OntologyModelSerializer.Serialize(model), Is.EqualTo(Compact("""
-            {"model":{"entityRelationships":[
+            {"model":{"entities":[
+              {"name":"sales#Order%23Detail","namespace":"stale","displayName":"NotTheWireName"},
+              {"name":"raw%2f#Customer#unchanged"}
+            ],"entityRelationships":[
               {"name":"sales#ops#Placed%By","fromEntity":"sales#Order%23Detail","toEntity":"raw%2f#Customer#unchanged","backingConfiguration":{"type":"relationship","relationship":"OrderCustomer"}},
               {"name":"sales#ops#Placed%By","fromEntity":"sales#Order%23Detail","toEntity":"raw%2f#Customer#unchanged","backingConfiguration":{"type":"table","table":"Junction","fromRelationship":"OrderCustomer","toRelationship":"CustomerRegion"}}
             ]}}

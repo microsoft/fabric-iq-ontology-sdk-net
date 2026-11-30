@@ -477,7 +477,6 @@ public partial class OntologyEntity : JsonNodeBackedModel
     /// </summary>
     public OntologyEntity()
     {
-        SetString(JsonPropertyNames.LineageTag, Guid.NewGuid().ToString("D"));
     }
 
     internal OntologyEntity(JsonObject node)
@@ -505,7 +504,8 @@ public partial class OntologyEntity : JsonNodeBackedModel
     public virtual string? DisplayName => GetQualifiedName()?.DisplayName;
 
     /// <summary>
-    /// Gets or sets the entity lineage tag.
+    /// Gets or sets the entity lineage tag. New entities leave this unset.
+    /// Caller-supplied and server-returned tags are preserved.
     /// </summary>
     public virtual string? LineageTag
     {
