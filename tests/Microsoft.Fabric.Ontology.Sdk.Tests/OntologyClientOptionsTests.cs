@@ -1,8 +1,10 @@
 // Copyright (c) Microsoft Corporation. All rights reserved.
 // Licensed under the MIT License.
 
+using Azure;
 using Azure.Core;
 using Azure.Core.Pipeline;
+using Microsoft.Fabric.Ontology.Sdk.Models;
 using Moq;
 
 namespace Microsoft.Fabric.Ontology.Sdk.Tests;
@@ -101,6 +103,57 @@ public class OntologyClientOptionsTests
             Assert.That(result.Retry.Delay, Is.EqualTo(TimeSpan.FromSeconds(3)));
             Assert.That(result.Diagnostics.IsLoggingContentEnabled, Is.True);
             Assert.That(result.Diagnostics.ApplicationId, Is.EqualTo("ontology-tests"));
+        });
+    }
+
+    [Test]
+    public async Task Requests_Use_Sdk_Telemetry_And_Respect_Diagnostics(
+        [Values(false, true)] bool async,
+        [Values(null, "ontology-application-123")] string? applicationId,
+        [Values(false, true)] bool telemetryEnabled)
+    {
+        Guid workspaceId = Guid.Parse("11111111-1111-1111-1111-111111111111");
+        Guid ontologyId = Guid.Parse("22222222-2222-2222-2222-222222222222");
+        using var transport = new MockPipelineTransport(
+            new MockPipelineResponse(200),
+            new MockPipelineResponse(200, """{"model":{}}"""),
+            new MockPipelineResponse(202)
+                .WithHeader("Location", "https://example.test/v1/operations/op-1")
+                .WithHeader("x-ms-operation-id", "op-1")
+                .WithHeader("Retry-After", "0"),
+            new MockPipelineResponse(200, """{"status":"Succeeded"}"""),
+            new MockPipelineResponse(200, """{"model":{}}"""));
+        var options = new OntologyClientOptions { Transport = transport };
+        options.Diagnostics.ApplicationId = applicationId;
+        options.Diagnostics.IsTelemetryEnabled = telemetryEnabled;
+        var client = new OntologyClient(new Uri("https://example.test"), new TestTokenCredential(), options);
+
+        if (async)
+        {
+            await client.DeleteOntologyAsync(workspaceId, ontologyId);
+            await client.GetOntologyModelAsync(workspaceId, ontologyId);
+            await client.ReplaceOntologyModelAsync(
+                WaitUntil.Completed, workspaceId, ontologyId, new OntologyModel());
+        }
+        else
+        {
+            client.DeleteOntology(workspaceId, ontologyId);
+            client.GetOntologyModel(workspaceId, ontologyId);
+            client.ReplaceOntologyModel(
+                WaitUntil.Completed, workspaceId, ontologyId, new OntologyModel());
+        }
+
+        string? expectedUserAgent = telemetryEnabled
+            ? new TelemetryDetails(typeof(OntologyClient).Assembly, applicationId).ToString()
+            : null;
+        Assert.Multiple(() =>
+        {
+            Assert.That(transport.Requests, Has.Count.EqualTo(5));
+            foreach (CapturedRequest request in transport.Requests)
+            {
+                Assert.That(request.Header("User-Agent"), Is.EqualTo(expectedUserAgent),
+                    $"{request.Method} {request.Uri}");
+            }
         });
     }
 }

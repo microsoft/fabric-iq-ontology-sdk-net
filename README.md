@@ -182,6 +182,12 @@ Azure.Core diagnostics do not log request or response bodies by default. If you 
 `OntologyClientOptions.Diagnostics.IsLoggingContentEnabled` to `true`, model JSON can appear
 in diagnostic logs. Enable content logging only when the log destination is approved for ontology data.
 
+Item and model requests identify `Microsoft.Fabric.Ontology.Sdk` and its package
+version (including prerelease labels) in `User-Agent`, alongside the standard
+runtime and platform information. `OntologyClientOptions.Diagnostics.ApplicationId`
+adds a caller-supplied prefix; setting `Diagnostics.IsTelemetryEnabled` to `false`
+disables this header.
+
 Service failures use `RequestFailedException`. The SDK recognizes Fabric's flat
 `errorCode`/`message` envelope as well as standard Azure errors, preserving the
 HTTP status, service code, request ID, and original response. Unknown or non-JSON

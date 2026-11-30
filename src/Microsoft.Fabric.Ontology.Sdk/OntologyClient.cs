@@ -437,6 +437,9 @@ public class OntologyClient
         };
         CopyRetry(source.Retry, options.Retry);
         CopyDiagnostics(source.Diagnostics, options.Diagnostics);
+        options.AddPolicy(
+            new OntologyTelemetryPolicy(options.Diagnostics.ApplicationId),
+            HttpPipelinePosition.PerCall);
         foreach ((HttpPipelinePolicy policy, HttpPipelinePosition position) in source.CustomPolicies)
         {
             options.AddPolicy(policy, position);
@@ -735,6 +738,22 @@ public class OntologyClient
             new FabricErrorDetailsParser(
                 new ResponseError(code!, message ?? response.ReasonPhrase),
                 requestId));
+    }
+
+    private sealed class OntologyTelemetryPolicy : HttpPipelineSynchronousPolicy
+    {
+        private readonly TelemetryDetails _telemetry;
+
+        internal OntologyTelemetryPolicy(string? applicationId)
+        {
+            _telemetry = new TelemetryDetails(typeof(OntologyClient).Assembly, applicationId);
+        }
+
+        public override void OnSendingRequest(HttpMessage message)
+        {
+            // Let Azure.Core emit this SDK's identity instead of the delegated Fabric client's.
+            _telemetry.Apply(message);
+        }
     }
 
     private sealed class FabricErrorDetailsParser : RequestFailedDetailsParser
