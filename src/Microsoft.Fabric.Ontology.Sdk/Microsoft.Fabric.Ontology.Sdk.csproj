@@ -16,7 +16,7 @@
 
   <PropertyGroup Label="NuGet">
     <PackageId>Microsoft.Fabric.Ontology.Sdk</PackageId>
-    <Version>1.0.0-beta.6</Version>
+    <Version>1.0.0-beta.7</Version>
     <PackageVersion>$(Version)</PackageVersion>
     <PackageTags>Microsoft;Fabric;Ontology;SDK;REST;API</PackageTags>
     <PackageLicenseExpression>MIT</PackageLicenseExpression>
