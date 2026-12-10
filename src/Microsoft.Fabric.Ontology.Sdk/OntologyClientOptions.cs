@@ -2,6 +2,7 @@
 // Licensed under the MIT License.
 
 using Azure.Core;
+using Azure.Core.Pipeline;
 
 namespace Microsoft.Fabric.Ontology.Sdk;
 
@@ -12,6 +13,8 @@ public class OntologyClientOptions : ClientOptions
 {
     private const ServiceVersion _latestVersion = ServiceVersion.V1;
 
+    private readonly List<(HttpPipelinePolicy Policy, HttpPipelinePosition Position)> _customPolicies = new();
+
     /// <summary>
     /// Initializes a new instance of the <see cref="OntologyClientOptions"/> class.
     /// </summary>
@@ -19,7 +22,7 @@ public class OntologyClientOptions : ClientOptions
     /// <exception cref="ArgumentException"><paramref name="version"/> is not a valid value.</exception>
     public OntologyClientOptions(ServiceVersion version = _latestVersion)
     {
-        if (version == default)
+        if (version != ServiceVersion.V1)
         {
             throw new ArgumentException($"The service version {version} is not supported by this library.", nameof(version));
         }
@@ -31,6 +34,31 @@ public class OntologyClientOptions : ClientOptions
     /// Gets the service API version used by this client.
     /// </summary>
     public ServiceVersion Version { get; }
+
+    /// <summary>
+    /// Adds a <see cref="HttpPipelinePolicy"/> to both definition pipelines.
+    /// </summary>
+    /// <param name="policy">The policy to add.</param>
+    /// <param name="position">The position in the pipeline at which the policy should run.</param>
+    /// <remarks>
+    /// This method shadows <c>ClientOptions.AddPolicy</c> to record custom policies for both
+    /// definition pipelines.
+    /// Policies are tracked only when this method is called on an <see cref="OntologyClientOptions"/>
+    /// reference. If the instance is cast to <see cref="ClientOptions"/> before calling
+    /// <c>AddPolicy</c>, the base implementation will be invoked and the policy will not be copied
+    /// to both definition pipelines. Always call <c>AddPolicy</c> on the
+    /// <see cref="OntologyClientOptions"/> reference directly.
+    /// </remarks>
+    public new void AddPolicy(HttpPipelinePolicy policy, HttpPipelinePosition position)
+    {
+        base.AddPolicy(policy, position);
+        _customPolicies.Add((policy, position));
+    }
+
+    /// <summary>
+    /// Gets the custom policies that were added via <see cref="AddPolicy"/>.
+    /// </summary>
+    internal IReadOnlyList<(HttpPipelinePolicy Policy, HttpPipelinePosition Position)> CustomPolicies => _customPolicies;
 
     /// <summary>
     /// The versions of the Fabric Ontology service supported by this client library.

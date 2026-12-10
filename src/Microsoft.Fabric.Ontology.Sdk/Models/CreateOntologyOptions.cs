@@ -9,12 +9,12 @@ namespace Microsoft.Fabric.Ontology.Sdk.Models;
 public class CreateOntologyOptions
 {
     /// <summary>
-    /// Gets or sets the optional ontology description.
+    /// Gets or sets the ontology description.
     /// </summary>
     public virtual string? Description { get; set; }
 
     /// <summary>
-    /// Gets or sets an optional ontology definition to include at creation time.
+    /// Gets or sets the sensitivity label to apply when creating the ontology.
     /// </summary>
-    public virtual Ontology? Definition { get; set; }
+    public virtual OntologySensitivityLabelSettings? SensitivityLabelSettings { get; set; }
 }

@@ -15,6 +15,20 @@ internal sealed class E2EConfiguration
     public required string Scope { get; init; }
     public bool IncludeDefinitionOnCreate { get; init; } = true;
     public string? ExistingOntologyId { get; init; }
+    public string? LakehouseId { get; init; }
+    public string? LakehouseName { get; init; }
+    public string? LakehouseTableName { get; init; }
+    public string? OneLakeDfsEndpoint { get; init; }
+    public string? KqlDatabaseId { get; init; }
+    public string? KqlDatabaseName { get; init; }
+    public string? KqlQueryServiceUri { get; init; }
+    public string? KqlTableName { get; init; }
+    public string? SemanticModelWorkspaceId { get; init; }
+    public string? SemanticModelWorkspaceName { get; init; }
+    public string? SemanticModelId { get; init; }
+    public string? SemanticModelName { get; init; }
+    public string? SemanticModelServer { get; init; }
+    public string? SemanticModelTableName { get; init; }
 
     public static E2EConfiguration Load(RecordedTestMode mode, IReadOnlyDictionary<string, string>? playbackVariables = null)
     {
@@ -41,7 +55,21 @@ internal sealed class E2EConfiguration
             Endpoint = endpoint.TrimEnd('/'),
             Scope = scope,
             IncludeDefinitionOnCreate = ReadBooleanParameter("IncludeDefinitionOnCreate", defaultValue: true),
-            ExistingOntologyId = TestContext.Parameters.Get("ExistingOntologyId", default(string))
+            ExistingOntologyId = TestContext.Parameters.Get("ExistingOntologyId", default(string)),
+            LakehouseId = ReadSourceValue(mode, playbackVariables, "LakehouseId"),
+            LakehouseName = ReadSourceValue(mode, playbackVariables, "LakehouseName"),
+            LakehouseTableName = ReadSourceValue(mode, playbackVariables, "LakehouseTableName"),
+            OneLakeDfsEndpoint = ReadSourceValue(mode, playbackVariables, "OneLakeDfsEndpoint"),
+            KqlDatabaseId = ReadSourceValue(mode, playbackVariables, "KqlDatabaseId"),
+            KqlDatabaseName = ReadSourceValue(mode, playbackVariables, "KqlDatabaseName"),
+            KqlQueryServiceUri = ReadSourceValue(mode, playbackVariables, "KqlQueryServiceUri"),
+            KqlTableName = ReadSourceValue(mode, playbackVariables, "KqlTableName"),
+            SemanticModelWorkspaceId = ReadSourceValue(mode, playbackVariables, "SemanticModelWorkspaceId"),
+            SemanticModelWorkspaceName = ReadSourceValue(mode, playbackVariables, "SemanticModelWorkspaceName"),
+            SemanticModelId = ReadSourceValue(mode, playbackVariables, "SemanticModelId"),
+            SemanticModelName = ReadSourceValue(mode, playbackVariables, "SemanticModelName"),
+            SemanticModelServer = ReadSourceValue(mode, playbackVariables, "SemanticModelServer"),
+            SemanticModelTableName = ReadSourceValue(mode, playbackVariables, "SemanticModelTableName")
         };
     }
 
@@ -123,6 +151,16 @@ internal sealed class E2EConfiguration
         }
 
         return variables.TryGetValue(key, out var value) ? value : null;
+    }
+
+    private static string? ReadSourceValue(
+        RecordedTestMode mode,
+        IReadOnlyDictionary<string, string>? playbackVariables,
+        string name)
+    {
+        return mode == RecordedTestMode.Playback
+            ? TryGetPlaybackVariable(playbackVariables, name)
+            : TestContext.Parameters.Get(name, default(string));
     }
 
     private sealed class StaticBearerTokenCredential : TokenCredential

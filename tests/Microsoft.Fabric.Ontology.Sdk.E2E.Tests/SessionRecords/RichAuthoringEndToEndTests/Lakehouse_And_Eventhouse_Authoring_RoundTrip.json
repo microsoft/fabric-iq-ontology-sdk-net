@@ -1,0 +1,2480 @@
+{
+  "Entries": [
+    {
+      "RequestUri": "https://Sanitized.fabric.microsoft.com/v1/workspaces/10000000-0000-0040-8000-000000000000/ontologies",
+      "RequestMethod": "POST",
+      "RequestHeaders": {
+        "Accept": "application/json",
+        "Authorization": "Sanitized",
+        "Content-Length": "109",
+        "Content-Type": "application/json",
+        "User-Agent": "azsdk-net-Microsoft.Fabric.Api/2.4.0 (.NET 8.0.33; Microsoft Windows 10.0.26300)",
+        "x-ms-client-request-id": "00000000-0000-0000-0000-000000000000",
+        "x-ms-return-client-request-id": "true"
+      },
+      "RequestBody": {
+        "displayName": "rich_sources_sdk_f2022830fee346dc97d7819ad98fdcee",
+        "description": "Rich source authoring E2E"
+      },
+      "StatusCode": 202,
+      "ResponseHeaders": {
+        "Access-Control-Expose-Headers": "RequestId,Location,Retry-After,ETag,x-ms-operation-id,Date",
+        "Cache-Control": "no-store, must-revalidate, no-cache",
+        "Content-Type": "application/json; charset=utf-8",
+        "Date": "Mon, 01 Jan 2001 00:00:00 GMT",
+        "ETag": "\"\"",
+        "Location": "https://api.fabric.microsoft.com/v1/operations/00000001-0000-0040-8000-000000000000",
+        "Pragma": "no-cache",
+        "RequestId": "00000000-0000-0000-0000-000000000000",
+        "Retry-After": "20",
+        "Strict-Transport-Security": "max-age=31536000; includeSubDomains",
+        "Transfer-Encoding": "chunked",
+        "X-Content-Type-Options": "nosniff",
+        "X-Frame-Options": "deny",
+        "x-ms-operation-id": "00000001-0000-0040-8000-000000000000"
+      },
+      "ResponseBody": "null"
+    },
+    {
+      "RequestUri": "https://Sanitized.fabric.microsoft.com/v1/operations/00000001-0000-0040-8000-000000000000",
+      "RequestMethod": "GET",
+      "RequestHeaders": {
+        "Authorization": "Sanitized",
+        "User-Agent": "azsdk-net-Microsoft.Fabric.Api/2.4.0 (.NET 8.0.33; Microsoft Windows 10.0.26300)",
+        "x-ms-client-request-id": "00000000-0000-0000-0000-000000000000",
+        "x-ms-return-client-request-id": "true"
+      },
+      "RequestBody": null,
+      "StatusCode": 200,
+      "ResponseHeaders": {
+        "Access-Control-Expose-Headers": "RequestId,Location,Retry-After,x-ms-operation-id,Date",
+        "Cache-Control": "no-store, must-revalidate, no-cache",
+        "Content-Type": "application/json; charset=utf-8",
+        "Date": "Mon, 01 Jan 2001 00:00:00 GMT",
+        "Location": "https://api.fabric.microsoft.com/v1/operations/00000001-0000-0040-8000-000000000000",
+        "Pragma": "no-cache",
+        "RequestId": "00000000-0000-0000-0000-000000000000",
+        "Retry-After": "20",
+        "Strict-Transport-Security": "max-age=31536000; includeSubDomains",
+        "Transfer-Encoding": "chunked",
+        "X-Content-Type-Options": "nosniff",
+        "X-Frame-Options": "deny",
+        "x-ms-operation-id": "00000001-0000-0040-8000-000000000000"
+      },
+      "ResponseBody": {
+        "status": "Running",
+        "createdTimeUtc": "2001-01-01T00:00:00Z",
+        "lastUpdatedTimeUtc": "2001-01-01T00:00:00Z",
+        "percentComplete": null,
+        "error": null,
+        "blobInfoId": null,
+        "resultContentType": null
+      }
+    },
+    {
+      "RequestUri": "https://Sanitized.fabric.microsoft.com/v1/operations/00000001-0000-0040-8000-000000000000",
+      "RequestMethod": "GET",
+      "RequestHeaders": {
+        "Authorization": "Sanitized",
+        "User-Agent": "azsdk-net-Microsoft.Fabric.Api/2.4.0 (.NET 8.0.33; Microsoft Windows 10.0.26300) azsdk-net-Microsoft.Fabric.Api/2.4.0 (.NET 8.0.33; Microsoft Windows 10.0.26300)",
+        "x-ms-client-request-id": "00000000-0000-0000-0000-000000000000",
+        "x-ms-return-client-request-id": "true"
+      },
+      "RequestBody": null,
+      "StatusCode": 200,
+      "ResponseHeaders": {
+        "Access-Control-Expose-Headers": "RequestId,Location,x-ms-operation-id,Date",
+        "Cache-Control": "no-store, must-revalidate, no-cache",
+        "Content-Type": "application/json; charset=utf-8",
+        "Date": "Mon, 01 Jan 2001 00:00:00 GMT",
+        "Location": "https://api.fabric.microsoft.com/v1/operations/00000001-0000-0040-8000-000000000000/result",
+        "Pragma": "no-cache",
+        "RequestId": "00000000-0000-0000-0000-000000000000",
+        "Strict-Transport-Security": "max-age=31536000; includeSubDomains",
+        "Transfer-Encoding": "chunked",
+        "X-Content-Type-Options": "nosniff",
+        "X-Frame-Options": "deny",
+        "x-ms-operation-id": "00000001-0000-0040-8000-000000000000"
+      },
+      "ResponseBody": {
+        "status": "Succeeded",
+        "createdTimeUtc": "2001-01-01T00:00:00Z",
+        "lastUpdatedTimeUtc": "2001-01-01T00:00:00Z",
+        "percentComplete": 100,
+        "error": null,
+        "blobInfoId": null,
+        "resultContentType": null
+      }
+    },
+    {
+      "RequestUri": "https://Sanitized.fabric.microsoft.com/v1/operations/00000001-0000-0040-8000-000000000000/result",
+      "RequestMethod": "GET",
+      "RequestHeaders": {
+        "Authorization": "Sanitized",
+        "User-Agent": "azsdk-net-Microsoft.Fabric.Api/2.4.0 (.NET 8.0.33; Microsoft Windows 10.0.26300)",
+        "x-ms-client-request-id": "00000000-0000-0000-0000-000000000000",
+        "x-ms-return-client-request-id": "true"
+      },
+      "RequestBody": null,
+      "StatusCode": 200,
+      "ResponseHeaders": {
+        "Access-Control-Expose-Headers": "RequestId,Date",
+        "Cache-Control": "no-store, must-revalidate, no-cache",
+        "Content-Type": "application/json",
+        "Date": "Mon, 01 Jan 2001 00:00:00 GMT",
+        "Pragma": "no-cache",
+        "RequestId": "00000000-0000-0000-0000-000000000000",
+        "Strict-Transport-Security": "max-age=31536000; includeSubDomains",
+        "Transfer-Encoding": "chunked",
+        "X-Content-Type-Options": "nosniff",
+        "X-Frame-Options": "deny"
+      },
+      "ResponseBody": {
+        "id": "00000001-0000-0040-8000-000000000000",
+        "type": "Ontology",
+        "displayName": "rich_sources_sdk_f2022830fee346dc97d7819ad98fdcee",
+        "description": "Rich source authoring E2E",
+        "workspaceId": "10000000-0000-0040-8000-000000000000"
+      }
+    },
+    {
+      "RequestUri": "https://Sanitized.fabric.microsoft.com/v1/workspaces/10000000-0000-0040-8000-000000000000/ontologies/00000001-0000-0040-8000-000000000000/model?form=Expanded",
+      "RequestMethod": "GET",
+      "RequestHeaders": {
+        "Authorization": "Sanitized",
+        "User-Agent": "azsdk-net-Microsoft.Fabric.Ontology.Sdk/1.0.0-beta.6 (.NET 8.0.33; Microsoft Windows 10.0.26300)",
+        "x-ms-client-request-id": "00000000-0000-0000-0000-000000000000",
+        "x-ms-return-client-request-id": "true"
+      },
+      "RequestBody": null,
+      "StatusCode": 200,
+      "ResponseHeaders": {
+        "Access-Control-Expose-Headers": "RequestId,Date",
+        "Content-Type": "application/json; charset=utf-8",
+        "Date": "Mon, 01 Jan 2001 00:00:00 GMT",
+        "RequestId": "00000000-0000-0000-0000-000000000000",
+        "Strict-Transport-Security": "max-age=31536000; includeSubDomains",
+        "Transfer-Encoding": "chunked",
+        "X-Content-Type-Options": "nosniff",
+        "X-Frame-Options": "deny"
+      },
+      "ResponseBody": {
+        "name": "rich_sources_sdk_f2022830fee346dc97d7819ad98fdcee",
+        "description": "Rich source authoring E2E",
+        "model": {
+          "expressions": [],
+          "tables": [],
+          "relationships": [],
+          "entityRelationships": [],
+          "entities": [],
+          "namespaces": [
+            {
+              "lineageTag": "default",
+              "name": "default",
+              "annotations": []
+            }
+          ],
+          "rules": [],
+          "metrics": [],
+          "reusableProperties": [],
+          "annotations": []
+        }
+      }
+    },
+    {
+      "RequestUri": "https://Sanitized.fabric.microsoft.com/v1/workspaces/10000000-0000-0040-8000-000000000000/ontologies/00000001-0000-0040-8000-000000000000/model",
+      "RequestMethod": "POST",
+      "RequestHeaders": {
+        "Authorization": "Sanitized",
+        "Content-Length": "4293",
+        "Content-Type": "application/json",
+        "User-Agent": "azsdk-net-Microsoft.Fabric.Ontology.Sdk/1.0.0-beta.6 (.NET 8.0.33; Microsoft Windows 10.0.26300)",
+        "x-ms-client-request-id": "00000000-0000-0000-0000-000000000000",
+        "x-ms-return-client-request-id": "true"
+      },
+      "RequestBody": {
+        "name": "rich_sources_sdk_f2022830fee346dc97d7819ad98fdcee",
+        "description": "Equipment and telemetry ontology",
+        "model": {
+          "expressions": [
+            {
+              "name": "LakehouseSource",
+              "kind": "m",
+              "expression": "let Source = AzureStorage.DataLake(\"https://onelake.dfs.fabric.microsoft.com/10000000-0000-0040-8000-000000000000/10000001-0000-0040-8000-000000000000\", [HierarchicalNavigation=true]) in Source"
+            }
+          ],
+          "tables": [
+            {
+              "name": "Equipment",
+              "columns": [
+                {
+                  "name": "EquipmentId",
+                  "dataType": "string",
+                  "sourceColumn": "EquipmentId",
+                  "isKey": true
+                },
+                {
+                  "name": "Name",
+                  "dataType": "string",
+                  "sourceColumn": "Name",
+                  "isKey": false
+                },
+                {
+                  "name": "Site",
+                  "dataType": "string",
+                  "sourceColumn": "Site",
+                  "isKey": false
+                },
+                {
+                  "name": "Temperature",
+                  "dataType": "double",
+                  "sourceColumn": "Temperature",
+                  "isKey": false
+                }
+              ],
+              "partitions": [
+                {
+                  "name": "Equipment",
+                  "mode": "directLake",
+                  "source": {
+                    "type": "entity",
+                    "expressionSource": "LakehouseSource",
+                    "schemaName": "dbo",
+                    "entityName": "Equipment"
+                  }
+                }
+              ],
+              "measures": [
+                {
+                  "name": "Equipment Count",
+                  "expression": "COUNTROWS(Equipment)",
+                  "formatString": "0"
+                }
+              ]
+            },
+            {
+              "name": "Telemetry",
+              "columns": [
+                {
+                  "name": "EquipmentId",
+                  "dataType": "string",
+                  "sourceColumn": "EquipmentId",
+                  "isKey": false
+                },
+                {
+                  "name": "Timestamp",
+                  "dataType": "dateTime",
+                  "sourceColumn": "Timestamp",
+                  "isKey": false
+                },
+                {
+                  "name": "Temperature",
+                  "dataType": "double",
+                  "sourceColumn": "Temperature",
+                  "isKey": false
+                }
+              ],
+              "partitions": [
+                {
+                  "name": "Telemetry",
+                  "mode": "directQuery",
+                  "source": {
+                    "type": "m",
+                    "expression": "let Source = AzureDataExplorer.Contents(\"https://example.kusto.fabric.microsoft.com\", \"E2EKqlDatabase\", \"Telemetry\") in Source"
+                  }
+                }
+              ]
+            }
+          ],
+          "relationships": [
+            {
+              "type": "singleColumn",
+              "name": "TelemetryEquipment",
+              "fromTable": "Telemetry",
+              "fromColumn": "EquipmentId",
+              "toTable": "Equipment",
+              "toColumn": "EquipmentId"
+            }
+          ],
+          "entityRelationships": [
+            {
+              "name": "ObservedFor",
+              "fromEntity": "TelemetryObservation",
+              "toEntity": "Equipment",
+              "backingConfiguration": {
+                "type": "relationship",
+                "relationship": "TelemetryEquipment"
+              }
+            }
+          ],
+          "entities": [
+            {
+              "lineageTag": "entity-equipment",
+              "name": "Equipment",
+              "backingTable": "Equipment",
+              "keyProperties": [
+                "EquipmentId"
+              ],
+              "properties": [
+                {
+                  "lineageTag": "property-equipmentid",
+                  "name": "EquipmentId",
+                  "dataType": "string",
+                  "backingConfiguration": {
+                    "type": "default",
+                    "valueColumn": {
+                      "table": "Equipment",
+                      "column": "EquipmentId"
+                    }
+                  }
+                },
+                {
+                  "lineageTag": "property-equipment-name",
+                  "name": "Name",
+                  "dataType": "string",
+                  "reusableProperty": "Name",
+                  "backingConfiguration": {
+                    "type": "default",
+                    "valueColumn": {
+                      "table": "Equipment",
+                      "column": "Name"
+                    }
+                  }
+                },
+                {
+                  "lineageTag": "property-site",
+                  "name": "Site",
+                  "dataType": "string",
+                  "backingConfiguration": {
+                    "type": "default",
+                    "valueColumn": {
+                      "table": "Equipment",
+                      "column": "Site"
+                    }
+                  }
+                },
+                {
+                  "lineageTag": "property-currenttemperature",
+                  "name": "CurrentTemperature",
+                  "dataType": "double",
+                  "backingConfiguration": {
+                    "type": "default",
+                    "valueColumn": {
+                      "table": "Equipment",
+                      "column": "Temperature"
+                    }
+                  }
+                }
+              ]
+            },
+            {
+              "lineageTag": "entity-observation",
+              "name": "TelemetryObservation",
+              "backingTable": "Telemetry",
+              "keyProperties": [
+                "EquipmentId",
+                "Timestamp"
+              ],
+              "properties": [
+                {
+                  "lineageTag": "property-equipmentid",
+                  "name": "EquipmentId",
+                  "dataType": "string",
+                  "backingConfiguration": {
+                    "type": "default",
+                    "valueColumn": {
+                      "table": "Telemetry",
+                      "column": "EquipmentId"
+                    }
+                  }
+                },
+                {
+                  "lineageTag": "property-timestamp",
+                  "name": "Timestamp",
+                  "dataType": "dateTime",
+                  "backingConfiguration": {
+                    "type": "default",
+                    "valueColumn": {
+                      "table": "Telemetry",
+                      "column": "Timestamp"
+                    }
+                  }
+                },
+                {
+                  "lineageTag": "property-temperature",
+                  "name": "Temperature",
+                  "dataType": "double",
+                  "backingConfiguration": {
+                    "type": "default",
+                    "valueColumn": {
+                      "table": "Telemetry",
+                      "column": "Temperature"
+                    }
+                  }
+                }
+              ]
+            }
+          ],
+          "namespaces": [
+            {
+              "lineageTag": "default",
+              "name": "default",
+              "annotations": []
+            }
+          ],
+          "rules": [
+            {
+              "name": "TemperatureObservation",
+              "lineageTag": "rule-temperature-observation",
+              "statement": "Every telemetry observation belongs to one equipment item.",
+              "referencedEntities": [
+                {
+                  "entity": "TelemetryObservation",
+                  "propertyScope": "specific",
+                  "properties": [
+                    "Temperature"
+                  ]
+                }
+              ],
+              "referencedRelationships": [
+                "ObservedFor"
+              ]
+            }
+          ],
+          "metrics": [
+            {
+              "type": "enrichment",
+              "name": "Equipment Count",
+              "synonyms": [
+                "Asset count"
+              ]
+            },
+            {
+              "type": "explicit",
+              "name": "AverageTemperature",
+              "lineageTag": "metric-average-temperature",
+              "dataType": "double",
+              "expression": {
+                "dialect": "KQL",
+                "expression": "avg(Temperature)"
+              },
+              "formatString": "0.0",
+              "targetScopes": [
+                {
+                  "table": "Telemetry"
+                }
+              ]
+            }
+          ],
+          "reusableProperties": [
+            {
+              "name": "Name",
+              "lineageTag": "reusable-name",
+              "description": "Human-readable name"
+            }
+          ],
+          "annotations": []
+        }
+      },
+      "StatusCode": 200,
+      "ResponseHeaders": {
+        "Access-Control-Expose-Headers": "RequestId,Date",
+        "Content-Type": "application/json; charset=utf-8",
+        "Date": "Mon, 01 Jan 2001 00:00:00 GMT",
+        "RequestId": "00000000-0000-0000-0000-000000000000",
+        "Strict-Transport-Security": "max-age=31536000; includeSubDomains",
+        "Transfer-Encoding": "chunked",
+        "X-Content-Type-Options": "nosniff",
+        "X-Frame-Options": "deny"
+      },
+      "ResponseBody": {
+        "name": "rich_sources_sdk_f2022830fee346dc97d7819ad98fdcee",
+        "description": "Equipment and telemetry ontology",
+        "model": {
+          "expressions": [
+            {
+              "lineageTag": "e831374d-9ac1-497b-aad5-446283aeb912",
+              "name": "LakehouseSource",
+              "kind": "m",
+              "expression": "let Source = AzureStorage.DataLake(\"https://onelake.dfs.fabric.microsoft.com/10000000-0000-0040-8000-000000000000/10000001-0000-0040-8000-000000000000\", [HierarchicalNavigation=true]) in Source",
+              "annotations": []
+            }
+          ],
+          "tables": [
+            {
+              "lineageTag": "0b842b5a-8faf-4556-86d5-74f349037b92",
+              "name": "Equipment",
+              "columns": [
+                {
+                  "name": "EquipmentId",
+                  "lineageTag": "6c955756-7f94-4d53-a649-bdf63b025903",
+                  "dataType": "string",
+                  "sourceColumn": "EquipmentId",
+                  "isKey": true,
+                  "annotations": []
+                },
+                {
+                  "name": "Name",
+                  "lineageTag": "d2945a3c-15e9-4187-8b37-7857d18139a0",
+                  "dataType": "string",
+                  "sourceColumn": "Name",
+                  "isKey": false,
+                  "annotations": []
+                },
+                {
+                  "name": "Site",
+                  "lineageTag": "57215d27-d7bc-4318-a8ba-357d03d00a09",
+                  "dataType": "string",
+                  "sourceColumn": "Site",
+                  "isKey": false,
+                  "annotations": []
+                },
+                {
+                  "name": "Temperature",
+                  "lineageTag": "a5ad7697-1f1d-4a3d-a403-be695f16ac14",
+                  "dataType": "double",
+                  "sourceColumn": "Temperature",
+                  "isKey": false,
+                  "annotations": []
+                }
+              ],
+              "partitions": [
+                {
+                  "name": "Equipment",
+                  "mode": "directLake",
+                  "source": {
+                    "type": "entity",
+                    "expressionSource": "LakehouseSource",
+                    "entityName": "Equipment",
+                    "schemaName": "dbo"
+                  },
+                  "annotations": []
+                }
+              ],
+              "measures": [
+                {
+                  "name": "Equipment Count",
+                  "expression": "COUNTROWS(Equipment)",
+                  "lineageTag": "4321629a-9afb-429d-ae07-2a9822a4b18b",
+                  "formatString": "0"
+                }
+              ],
+              "annotations": []
+            },
+            {
+              "lineageTag": "15bdbd4d-01c9-44db-825f-e7d7bbb5ff1e",
+              "name": "Telemetry",
+              "columns": [
+                {
+                  "name": "EquipmentId",
+                  "lineageTag": "163a10ca-4adb-45ee-9185-abf462824e6b",
+                  "dataType": "string",
+                  "sourceColumn": "EquipmentId",
+                  "isKey": false,
+                  "annotations": []
+                },
+                {
+                  "name": "Timestamp",
+                  "lineageTag": "3166876c-4964-4845-8379-8b69a55e7003",
+                  "dataType": "dateTime",
+                  "sourceColumn": "Timestamp",
+                  "isKey": false,
+                  "annotations": []
+                },
+                {
+                  "name": "Temperature",
+                  "lineageTag": "3219f57a-0bec-4847-a546-c9ff80d95b52",
+                  "dataType": "double",
+                  "sourceColumn": "Temperature",
+                  "isKey": false,
+                  "annotations": []
+                }
+              ],
+              "partitions": [
+                {
+                  "name": "Telemetry",
+                  "mode": "directQuery",
+                  "source": {
+                    "type": "m",
+                    "expression": "let Source = AzureDataExplorer.Contents(\"https://example.kusto.fabric.microsoft.com\", \"E2EKqlDatabase\", \"Telemetry\") in Source"
+                  },
+                  "annotations": []
+                }
+              ],
+              "measures": [],
+              "annotations": []
+            }
+          ],
+          "relationships": [
+            {
+              "type": "singleColumn",
+              "fromColumn": "EquipmentId",
+              "toColumn": "EquipmentId",
+              "name": "TelemetryEquipment",
+              "fromTable": "Telemetry",
+              "toTable": "Equipment",
+              "annotations": []
+            }
+          ],
+          "entityRelationships": [
+            {
+              "lineageTag": "9d7db412-f196-8f6e-b27e-90090c801eca",
+              "name": "ObservedFor",
+              "namespace": "default",
+              "displayName": "ObservedFor",
+              "label": "ObservedFor",
+              "fromEntity": "TelemetryObservation",
+              "toEntity": "Equipment",
+              "backingConfiguration": {
+                "type": "relationship",
+                "relationship": "TelemetryEquipment"
+              },
+              "synonyms": [],
+              "annotations": []
+            }
+          ],
+          "entities": [
+            {
+              "lineageTag": "entity-equipment",
+              "name": "Equipment",
+              "namespace": "default",
+              "displayName": "Equipment",
+              "backingTable": "Equipment",
+              "overriddenMetadataFields": [],
+              "keyProperties": [
+                "EquipmentId"
+              ],
+              "additionalBackingTables": [],
+              "properties": [
+                {
+                  "name": "CurrentTemperature",
+                  "lineageTag": "property-currenttemperature",
+                  "dataType": "double",
+                  "backingConfiguration": {
+                    "type": "default",
+                    "valueColumn": {
+                      "table": "Equipment",
+                      "column": "Temperature"
+                    }
+                  },
+                  "overriddenMetadataFields": [],
+                  "synonyms": [],
+                  "annotations": []
+                },
+                {
+                  "name": "EquipmentId",
+                  "lineageTag": "property-equipmentid",
+                  "dataType": "string",
+                  "backingConfiguration": {
+                    "type": "default",
+                    "valueColumn": {
+                      "table": "Equipment",
+                      "column": "EquipmentId"
+                    }
+                  },
+                  "overriddenMetadataFields": [],
+                  "synonyms": [],
+                  "annotations": []
+                },
+                {
+                  "name": "Name",
+                  "lineageTag": "property-equipment-name",
+                  "dataType": "string",
+                  "backingConfiguration": {
+                    "type": "default",
+                    "valueColumn": {
+                      "table": "Equipment",
+                      "column": "Name"
+                    }
+                  },
+                  "overriddenMetadataFields": [],
+                  "reusableProperty": "Name",
+                  "synonyms": [],
+                  "annotations": []
+                },
+                {
+                  "name": "Site",
+                  "lineageTag": "property-site",
+                  "dataType": "string",
+                  "backingConfiguration": {
+                    "type": "default",
+                    "valueColumn": {
+                      "table": "Equipment",
+                      "column": "Site"
+                    }
+                  },
+                  "overriddenMetadataFields": [],
+                  "synonyms": [],
+                  "annotations": []
+                }
+              ],
+              "synonyms": [],
+              "annotations": [],
+              "resourceLinks": []
+            },
+            {
+              "lineageTag": "entity-observation",
+              "name": "TelemetryObservation",
+              "namespace": "default",
+              "displayName": "TelemetryObservation",
+              "backingTable": "Telemetry",
+              "overriddenMetadataFields": [],
+              "keyProperties": [
+                "EquipmentId",
+                "Timestamp"
+              ],
+              "additionalBackingTables": [],
+              "properties": [
+                {
+                  "name": "EquipmentId",
+                  "lineageTag": "property-equipmentid",
+                  "dataType": "string",
+                  "backingConfiguration": {
+                    "type": "default",
+                    "valueColumn": {
+                      "table": "Telemetry",
+                      "column": "EquipmentId"
+                    }
+                  },
+                  "overriddenMetadataFields": [],
+                  "synonyms": [],
+                  "annotations": []
+                },
+                {
+                  "name": "Temperature",
+                  "lineageTag": "property-temperature",
+                  "dataType": "double",
+                  "backingConfiguration": {
+                    "type": "default",
+                    "valueColumn": {
+                      "table": "Telemetry",
+                      "column": "Temperature"
+                    }
+                  },
+                  "overriddenMetadataFields": [],
+                  "synonyms": [],
+                  "annotations": []
+                },
+                {
+                  "name": "Timestamp",
+                  "lineageTag": "property-timestamp",
+                  "dataType": "dateTime",
+                  "backingConfiguration": {
+                    "type": "default",
+                    "valueColumn": {
+                      "table": "Telemetry",
+                      "column": "Timestamp"
+                    }
+                  },
+                  "overriddenMetadataFields": [],
+                  "synonyms": [],
+                  "annotations": []
+                }
+              ],
+              "synonyms": [],
+              "annotations": [],
+              "resourceLinks": []
+            }
+          ],
+          "namespaces": [
+            {
+              "lineageTag": "default",
+              "name": "default",
+              "annotations": []
+            }
+          ],
+          "rules": [
+            {
+              "lineageTag": "rule-temperature-observation",
+              "name": "TemperatureObservation",
+              "namespace": "default",
+              "displayName": "TemperatureObservation",
+              "statement": "Every telemetry observation belongs to one equipment item.",
+              "referencedEntities": [
+                {
+                  "entity": "TelemetryObservation",
+                  "propertyScope": "specific",
+                  "properties": [
+                    "Temperature"
+                  ]
+                }
+              ],
+              "referencedRelationships": [
+                "ObservedFor"
+              ],
+              "synonyms": [],
+              "annotations": []
+            }
+          ],
+          "metrics": [
+            {
+              "type": "explicit",
+              "name": "AverageTemperature",
+              "namespace": "default",
+              "displayName": "AverageTemperature",
+              "expression": {
+                "dialect": "KQL",
+                "expression": "avg(Temperature)"
+              },
+              "formatString": "0.0",
+              "dataType": "double",
+              "synonyms": [],
+              "lineageTag": "metric-average-temperature",
+              "targetScopes": [
+                {
+                  "table": "Telemetry"
+                }
+              ],
+              "annotations": []
+            },
+            {
+              "type": "projected",
+              "name": "Equipment Count",
+              "namespace": "default",
+              "displayName": "Equipment Count",
+              "formatString": "0",
+              "synonyms": [
+                "Asset count"
+              ],
+              "lineageTag": "4321629a-9afb-429d-ae07-2a9822a4b18b",
+              "targetScopes": [
+                {
+                  "table": "Equipment"
+                }
+              ],
+              "annotations": []
+            }
+          ],
+          "reusableProperties": [
+            {
+              "name": "Name",
+              "description": "Human-readable name",
+              "lineageTag": "reusable-name",
+              "annotations": [],
+              "synonyms": []
+            }
+          ],
+          "annotations": []
+        }
+      }
+    },
+    {
+      "RequestUri": "https://Sanitized.fabric.microsoft.com/v1/workspaces/10000000-0000-0040-8000-000000000000/ontologies/00000001-0000-0040-8000-000000000000/model?form=Expanded",
+      "RequestMethod": "GET",
+      "RequestHeaders": {
+        "Authorization": "Sanitized",
+        "User-Agent": "azsdk-net-Microsoft.Fabric.Ontology.Sdk/1.0.0-beta.6 (.NET 8.0.33; Microsoft Windows 10.0.26300)",
+        "x-ms-client-request-id": "00000000-0000-0000-0000-000000000000",
+        "x-ms-return-client-request-id": "true"
+      },
+      "RequestBody": null,
+      "StatusCode": 200,
+      "ResponseHeaders": {
+        "Access-Control-Expose-Headers": "RequestId,Date",
+        "Content-Type": "application/json; charset=utf-8",
+        "Date": "Mon, 01 Jan 2001 00:00:00 GMT",
+        "RequestId": "00000000-0000-0000-0000-000000000000",
+        "Strict-Transport-Security": "max-age=31536000; includeSubDomains",
+        "Transfer-Encoding": "chunked",
+        "X-Content-Type-Options": "nosniff",
+        "X-Frame-Options": "deny"
+      },
+      "ResponseBody": {
+        "name": "rich_sources_sdk_f2022830fee346dc97d7819ad98fdcee",
+        "description": "Equipment and telemetry ontology",
+        "model": {
+          "expressions": [
+            {
+              "lineageTag": "e831374d-9ac1-497b-aad5-446283aeb912",
+              "name": "LakehouseSource",
+              "kind": "m",
+              "expression": "let Source = AzureStorage.DataLake(\"https://onelake.dfs.fabric.microsoft.com/10000000-0000-0040-8000-000000000000/10000001-0000-0040-8000-000000000000\", [HierarchicalNavigation=true]) in Source",
+              "annotations": []
+            }
+          ],
+          "tables": [
+            {
+              "lineageTag": "0b842b5a-8faf-4556-86d5-74f349037b92",
+              "name": "Equipment",
+              "columns": [
+                {
+                  "name": "EquipmentId",
+                  "lineageTag": "6c955756-7f94-4d53-a649-bdf63b025903",
+                  "dataType": "string",
+                  "sourceColumn": "EquipmentId",
+                  "isKey": true,
+                  "annotations": []
+                },
+                {
+                  "name": "Name",
+                  "lineageTag": "d2945a3c-15e9-4187-8b37-7857d18139a0",
+                  "dataType": "string",
+                  "sourceColumn": "Name",
+                  "isKey": false,
+                  "annotations": []
+                },
+                {
+                  "name": "Site",
+                  "lineageTag": "57215d27-d7bc-4318-a8ba-357d03d00a09",
+                  "dataType": "string",
+                  "sourceColumn": "Site",
+                  "isKey": false,
+                  "annotations": []
+                },
+                {
+                  "name": "Temperature",
+                  "lineageTag": "a5ad7697-1f1d-4a3d-a403-be695f16ac14",
+                  "dataType": "double",
+                  "sourceColumn": "Temperature",
+                  "isKey": false,
+                  "annotations": []
+                }
+              ],
+              "partitions": [
+                {
+                  "name": "Equipment",
+                  "mode": "directLake",
+                  "source": {
+                    "type": "entity",
+                    "expressionSource": "LakehouseSource",
+                    "entityName": "Equipment",
+                    "schemaName": "dbo"
+                  },
+                  "annotations": []
+                }
+              ],
+              "measures": [
+                {
+                  "name": "Equipment Count",
+                  "expression": "COUNTROWS(Equipment)",
+                  "lineageTag": "4321629a-9afb-429d-ae07-2a9822a4b18b",
+                  "formatString": "0"
+                }
+              ],
+              "annotations": []
+            },
+            {
+              "lineageTag": "15bdbd4d-01c9-44db-825f-e7d7bbb5ff1e",
+              "name": "Telemetry",
+              "columns": [
+                {
+                  "name": "EquipmentId",
+                  "lineageTag": "163a10ca-4adb-45ee-9185-abf462824e6b",
+                  "dataType": "string",
+                  "sourceColumn": "EquipmentId",
+                  "isKey": false,
+                  "annotations": []
+                },
+                {
+                  "name": "Timestamp",
+                  "lineageTag": "3166876c-4964-4845-8379-8b69a55e7003",
+                  "dataType": "dateTime",
+                  "sourceColumn": "Timestamp",
+                  "isKey": false,
+                  "annotations": []
+                },
+                {
+                  "name": "Temperature",
+                  "lineageTag": "3219f57a-0bec-4847-a546-c9ff80d95b52",
+                  "dataType": "double",
+                  "sourceColumn": "Temperature",
+                  "isKey": false,
+                  "annotations": []
+                }
+              ],
+              "partitions": [
+                {
+                  "name": "Telemetry",
+                  "mode": "directQuery",
+                  "source": {
+                    "type": "m",
+                    "expression": "let Source = AzureDataExplorer.Contents(\"https://example.kusto.fabric.microsoft.com\", \"E2EKqlDatabase\", \"Telemetry\") in Source"
+                  },
+                  "annotations": []
+                }
+              ],
+              "measures": [],
+              "annotations": []
+            }
+          ],
+          "relationships": [
+            {
+              "type": "singleColumn",
+              "fromColumn": "EquipmentId",
+              "toColumn": "EquipmentId",
+              "name": "TelemetryEquipment",
+              "fromTable": "Telemetry",
+              "toTable": "Equipment",
+              "annotations": []
+            }
+          ],
+          "entityRelationships": [
+            {
+              "lineageTag": "9d7db412-f196-8f6e-b27e-90090c801eca",
+              "name": "ObservedFor",
+              "namespace": "default",
+              "displayName": "ObservedFor",
+              "label": "ObservedFor",
+              "fromEntity": "TelemetryObservation",
+              "toEntity": "Equipment",
+              "backingConfiguration": {
+                "type": "relationship",
+                "relationship": "TelemetryEquipment"
+              },
+              "synonyms": [],
+              "annotations": []
+            }
+          ],
+          "entities": [
+            {
+              "lineageTag": "entity-equipment",
+              "name": "Equipment",
+              "namespace": "default",
+              "displayName": "Equipment",
+              "backingTable": "Equipment",
+              "overriddenMetadataFields": [],
+              "keyProperties": [
+                "EquipmentId"
+              ],
+              "additionalBackingTables": [],
+              "properties": [
+                {
+                  "name": "CurrentTemperature",
+                  "lineageTag": "property-currenttemperature",
+                  "dataType": "double",
+                  "backingConfiguration": {
+                    "type": "default",
+                    "valueColumn": {
+                      "table": "Equipment",
+                      "column": "Temperature"
+                    }
+                  },
+                  "overriddenMetadataFields": [],
+                  "synonyms": [],
+                  "annotations": []
+                },
+                {
+                  "name": "EquipmentId",
+                  "lineageTag": "property-equipmentid",
+                  "dataType": "string",
+                  "backingConfiguration": {
+                    "type": "default",
+                    "valueColumn": {
+                      "table": "Equipment",
+                      "column": "EquipmentId"
+                    }
+                  },
+                  "overriddenMetadataFields": [],
+                  "synonyms": [],
+                  "annotations": []
+                },
+                {
+                  "name": "Name",
+                  "lineageTag": "property-equipment-name",
+                  "dataType": "string",
+                  "backingConfiguration": {
+                    "type": "default",
+                    "valueColumn": {
+                      "table": "Equipment",
+                      "column": "Name"
+                    }
+                  },
+                  "overriddenMetadataFields": [],
+                  "reusableProperty": "Name",
+                  "synonyms": [],
+                  "annotations": []
+                },
+                {
+                  "name": "Site",
+                  "lineageTag": "property-site",
+                  "dataType": "string",
+                  "backingConfiguration": {
+                    "type": "default",
+                    "valueColumn": {
+                      "table": "Equipment",
+                      "column": "Site"
+                    }
+                  },
+                  "overriddenMetadataFields": [],
+                  "synonyms": [],
+                  "annotations": []
+                }
+              ],
+              "synonyms": [],
+              "annotations": [],
+              "resourceLinks": []
+            },
+            {
+              "lineageTag": "entity-observation",
+              "name": "TelemetryObservation",
+              "namespace": "default",
+              "displayName": "TelemetryObservation",
+              "backingTable": "Telemetry",
+              "overriddenMetadataFields": [],
+              "keyProperties": [
+                "EquipmentId",
+                "Timestamp"
+              ],
+              "additionalBackingTables": [],
+              "properties": [
+                {
+                  "name": "EquipmentId",
+                  "lineageTag": "property-equipmentid",
+                  "dataType": "string",
+                  "backingConfiguration": {
+                    "type": "default",
+                    "valueColumn": {
+                      "table": "Telemetry",
+                      "column": "EquipmentId"
+                    }
+                  },
+                  "overriddenMetadataFields": [],
+                  "synonyms": [],
+                  "annotations": []
+                },
+                {
+                  "name": "Temperature",
+                  "lineageTag": "property-temperature",
+                  "dataType": "double",
+                  "backingConfiguration": {
+                    "type": "default",
+                    "valueColumn": {
+                      "table": "Telemetry",
+                      "column": "Temperature"
+                    }
+                  },
+                  "overriddenMetadataFields": [],
+                  "synonyms": [],
+                  "annotations": []
+                },
+                {
+                  "name": "Timestamp",
+                  "lineageTag": "property-timestamp",
+                  "dataType": "dateTime",
+                  "backingConfiguration": {
+                    "type": "default",
+                    "valueColumn": {
+                      "table": "Telemetry",
+                      "column": "Timestamp"
+                    }
+                  },
+                  "overriddenMetadataFields": [],
+                  "synonyms": [],
+                  "annotations": []
+                }
+              ],
+              "synonyms": [],
+              "annotations": [],
+              "resourceLinks": []
+            }
+          ],
+          "namespaces": [
+            {
+              "lineageTag": "default",
+              "name": "default",
+              "annotations": []
+            }
+          ],
+          "rules": [
+            {
+              "lineageTag": "rule-temperature-observation",
+              "name": "TemperatureObservation",
+              "namespace": "default",
+              "displayName": "TemperatureObservation",
+              "statement": "Every telemetry observation belongs to one equipment item.",
+              "referencedEntities": [
+                {
+                  "entity": "TelemetryObservation",
+                  "propertyScope": "specific",
+                  "properties": [
+                    "Temperature"
+                  ]
+                }
+              ],
+              "referencedRelationships": [
+                "ObservedFor"
+              ],
+              "synonyms": [],
+              "annotations": []
+            }
+          ],
+          "metrics": [
+            {
+              "type": "explicit",
+              "name": "AverageTemperature",
+              "namespace": "default",
+              "displayName": "AverageTemperature",
+              "expression": {
+                "dialect": "KQL",
+                "expression": "avg(Temperature)"
+              },
+              "formatString": "0.0",
+              "dataType": "double",
+              "synonyms": [],
+              "lineageTag": "metric-average-temperature",
+              "targetScopes": [
+                {
+                  "table": "Telemetry"
+                }
+              ],
+              "annotations": []
+            },
+            {
+              "type": "projected",
+              "name": "Equipment Count",
+              "namespace": "default",
+              "displayName": "Equipment Count",
+              "formatString": "0",
+              "synonyms": [
+                "Asset count"
+              ],
+              "lineageTag": "4321629a-9afb-429d-ae07-2a9822a4b18b",
+              "targetScopes": [
+                {
+                  "table": "Equipment"
+                }
+              ],
+              "annotations": []
+            }
+          ],
+          "reusableProperties": [
+            {
+              "name": "Name",
+              "description": "Human-readable name",
+              "lineageTag": "reusable-name",
+              "annotations": [],
+              "synonyms": []
+            }
+          ],
+          "annotations": []
+        }
+      }
+    },
+    {
+      "RequestUri": "https://Sanitized.fabric.microsoft.com/v1/workspaces/10000000-0000-0040-8000-000000000000/ontologies/00000001-0000-0040-8000-000000000000/model",
+      "RequestMethod": "POST",
+      "RequestHeaders": {
+        "Authorization": "Sanitized",
+        "Content-Length": "6087",
+        "Content-Type": "application/json",
+        "User-Agent": "azsdk-net-Microsoft.Fabric.Ontology.Sdk/1.0.0-beta.6 (.NET 8.0.33; Microsoft Windows 10.0.26300)",
+        "x-ms-client-request-id": "00000000-0000-0000-0000-000000000000",
+        "x-ms-return-client-request-id": "true"
+      },
+      "RequestBody": {
+        "name": "rich_sources_sdk_f2022830fee346dc97d7819ad98fdcee",
+        "description": "Equipment and telemetry ontology",
+        "model": {
+          "expressions": [
+            {
+              "lineageTag": "e831374d-9ac1-497b-aad5-446283aeb912",
+              "name": "LakehouseSource",
+              "kind": "m",
+              "expression": "let Source = AzureStorage.DataLake(\"https://onelake.dfs.fabric.microsoft.com/10000000-0000-0040-8000-000000000000/10000001-0000-0040-8000-000000000000\", [HierarchicalNavigation=true]) in Source",
+              "annotations": []
+            }
+          ],
+          "tables": [
+            {
+              "lineageTag": "0b842b5a-8faf-4556-86d5-74f349037b92",
+              "name": "Equipment",
+              "columns": [
+                {
+                  "name": "EquipmentId",
+                  "lineageTag": "6c955756-7f94-4d53-a649-bdf63b025903",
+                  "dataType": "string",
+                  "sourceColumn": "EquipmentId",
+                  "isKey": true,
+                  "annotations": []
+                },
+                {
+                  "name": "Name",
+                  "lineageTag": "d2945a3c-15e9-4187-8b37-7857d18139a0",
+                  "dataType": "string",
+                  "sourceColumn": "Name",
+                  "isKey": false,
+                  "annotations": []
+                },
+                {
+                  "name": "Site",
+                  "lineageTag": "57215d27-d7bc-4318-a8ba-357d03d00a09",
+                  "dataType": "string",
+                  "sourceColumn": "Site",
+                  "isKey": false,
+                  "annotations": []
+                },
+                {
+                  "name": "Temperature",
+                  "lineageTag": "a5ad7697-1f1d-4a3d-a403-be695f16ac14",
+                  "dataType": "double",
+                  "sourceColumn": "Temperature",
+                  "isKey": false,
+                  "annotations": []
+                }
+              ],
+              "partitions": [
+                {
+                  "name": "Equipment",
+                  "mode": "directLake",
+                  "source": {
+                    "type": "entity",
+                    "expressionSource": "LakehouseSource",
+                    "entityName": "Equipment",
+                    "schemaName": "dbo"
+                  },
+                  "annotations": []
+                }
+              ],
+              "measures": [
+                {
+                  "name": "Equipment Count",
+                  "expression": "COUNTROWS(Equipment)",
+                  "lineageTag": "4321629a-9afb-429d-ae07-2a9822a4b18b",
+                  "formatString": "0"
+                }
+              ],
+              "annotations": []
+            },
+            {
+              "lineageTag": "15bdbd4d-01c9-44db-825f-e7d7bbb5ff1e",
+              "name": "Telemetry",
+              "columns": [
+                {
+                  "name": "EquipmentId",
+                  "lineageTag": "163a10ca-4adb-45ee-9185-abf462824e6b",
+                  "dataType": "string",
+                  "sourceColumn": "EquipmentId",
+                  "isKey": false,
+                  "annotations": []
+                },
+                {
+                  "name": "Timestamp",
+                  "lineageTag": "3166876c-4964-4845-8379-8b69a55e7003",
+                  "dataType": "dateTime",
+                  "sourceColumn": "Timestamp",
+                  "isKey": false,
+                  "annotations": []
+                },
+                {
+                  "name": "Temperature",
+                  "lineageTag": "3219f57a-0bec-4847-a546-c9ff80d95b52",
+                  "dataType": "double",
+                  "sourceColumn": "Temperature",
+                  "isKey": false,
+                  "annotations": []
+                }
+              ],
+              "partitions": [
+                {
+                  "name": "Telemetry",
+                  "mode": "directQuery",
+                  "source": {
+                    "type": "m",
+                    "expression": "let Source = AzureDataExplorer.Contents(\"https://example.kusto.fabric.microsoft.com\", \"E2EKqlDatabase\", \"Telemetry\") in Source"
+                  },
+                  "annotations": []
+                }
+              ],
+              "measures": [],
+              "annotations": []
+            }
+          ],
+          "relationships": [
+            {
+              "type": "singleColumn",
+              "fromColumn": "EquipmentId",
+              "toColumn": "EquipmentId",
+              "name": "TelemetryEquipment",
+              "fromTable": "Telemetry",
+              "toTable": "Equipment",
+              "annotations": []
+            }
+          ],
+          "entityRelationships": [
+            {
+              "lineageTag": "9d7db412-f196-8f6e-b27e-90090c801eca",
+              "name": "ObservedFor",
+              "label": "ObservedFor",
+              "fromEntity": "TelemetryObservation",
+              "toEntity": "Equipment",
+              "backingConfiguration": {
+                "type": "relationship",
+                "relationship": "TelemetryEquipment"
+              },
+              "synonyms": [],
+              "annotations": []
+            }
+          ],
+          "entities": [
+            {
+              "lineageTag": "entity-equipment",
+              "name": "Equipment",
+              "backingTable": "Equipment",
+              "overriddenMetadataFields": [],
+              "keyProperties": [
+                "EquipmentId"
+              ],
+              "additionalBackingTables": [],
+              "properties": [
+                {
+                  "name": "CurrentTemperature",
+                  "lineageTag": "property-currenttemperature",
+                  "dataType": "double",
+                  "backingConfiguration": {
+                    "type": "default",
+                    "valueColumn": {
+                      "table": "Equipment",
+                      "column": "Temperature"
+                    }
+                  },
+                  "overriddenMetadataFields": [],
+                  "synonyms": [],
+                  "annotations": []
+                },
+                {
+                  "name": "EquipmentId",
+                  "lineageTag": "property-equipmentid",
+                  "dataType": "string",
+                  "backingConfiguration": {
+                    "type": "default",
+                    "valueColumn": {
+                      "table": "Equipment",
+                      "column": "EquipmentId"
+                    }
+                  },
+                  "overriddenMetadataFields": [],
+                  "synonyms": [],
+                  "annotations": []
+                },
+                {
+                  "name": "Name",
+                  "lineageTag": "property-equipment-name",
+                  "dataType": "string",
+                  "backingConfiguration": {
+                    "type": "default",
+                    "valueColumn": {
+                      "table": "Equipment",
+                      "column": "Name"
+                    }
+                  },
+                  "overriddenMetadataFields": [],
+                  "reusableProperty": "Name",
+                  "synonyms": [],
+                  "annotations": []
+                },
+                {
+                  "name": "Site",
+                  "lineageTag": "property-site",
+                  "dataType": "string",
+                  "backingConfiguration": {
+                    "type": "default",
+                    "valueColumn": {
+                      "table": "Equipment",
+                      "column": "Site"
+                    }
+                  },
+                  "overriddenMetadataFields": [],
+                  "synonyms": [],
+                  "annotations": []
+                }
+              ],
+              "synonyms": [],
+              "annotations": [],
+              "resourceLinks": []
+            },
+            {
+              "lineageTag": "entity-observation",
+              "name": "TelemetryObservation",
+              "backingTable": "Telemetry",
+              "overriddenMetadataFields": [],
+              "keyProperties": [
+                "EquipmentId",
+                "Timestamp"
+              ],
+              "additionalBackingTables": [],
+              "properties": [
+                {
+                  "name": "EquipmentId",
+                  "lineageTag": "property-equipmentid",
+                  "dataType": "string",
+                  "backingConfiguration": {
+                    "type": "default",
+                    "valueColumn": {
+                      "table": "Telemetry",
+                      "column": "EquipmentId"
+                    }
+                  },
+                  "overriddenMetadataFields": [],
+                  "synonyms": [],
+                  "annotations": []
+                },
+                {
+                  "name": "Temperature",
+                  "lineageTag": "property-temperature",
+                  "dataType": "double",
+                  "backingConfiguration": {
+                    "type": "default",
+                    "valueColumn": {
+                      "table": "Telemetry",
+                      "column": "Temperature"
+                    }
+                  },
+                  "overriddenMetadataFields": [],
+                  "synonyms": [],
+                  "annotations": []
+                },
+                {
+                  "name": "Timestamp",
+                  "lineageTag": "property-timestamp",
+                  "dataType": "dateTime",
+                  "backingConfiguration": {
+                    "type": "default",
+                    "valueColumn": {
+                      "table": "Telemetry",
+                      "column": "Timestamp"
+                    }
+                  },
+                  "overriddenMetadataFields": [],
+                  "synonyms": [],
+                  "annotations": []
+                }
+              ],
+              "synonyms": [],
+              "annotations": [],
+              "resourceLinks": []
+            }
+          ],
+          "namespaces": [
+            {
+              "lineageTag": "default",
+              "name": "default",
+              "annotations": []
+            }
+          ],
+          "rules": [
+            {
+              "lineageTag": "rule-temperature-observation",
+              "name": "TemperatureObservation",
+              "statement": "Every telemetry observation belongs to one equipment item.",
+              "referencedEntities": [
+                {
+                  "entity": "TelemetryObservation",
+                  "propertyScope": "specific",
+                  "properties": [
+                    "Temperature"
+                  ]
+                }
+              ],
+              "referencedRelationships": [
+                "ObservedFor"
+              ],
+              "synonyms": [],
+              "annotations": []
+            }
+          ],
+          "metrics": [
+            {
+              "type": "explicit",
+              "name": "AverageTemperature",
+              "expression": {
+                "dialect": "KQL",
+                "expression": "avg(Temperature)"
+              },
+              "formatString": "0.0",
+              "dataType": "double",
+              "synonyms": [],
+              "lineageTag": "metric-average-temperature",
+              "targetScopes": [
+                {
+                  "table": "Telemetry"
+                }
+              ],
+              "annotations": []
+            },
+            {
+              "type": "projected",
+              "name": "Equipment Count",
+              "formatString": "0",
+              "synonyms": [
+                "Asset count",
+                "Equipment total"
+              ],
+              "lineageTag": "4321629a-9afb-429d-ae07-2a9822a4b18b",
+              "targetScopes": [
+                {
+                  "table": "Equipment"
+                }
+              ],
+              "annotations": []
+            }
+          ],
+          "reusableProperties": [
+            {
+              "name": "Name",
+              "description": "Human-readable name",
+              "lineageTag": "reusable-name",
+              "annotations": [],
+              "synonyms": []
+            }
+          ],
+          "annotations": []
+        }
+      },
+      "StatusCode": 200,
+      "ResponseHeaders": {
+        "Access-Control-Expose-Headers": "RequestId,Date",
+        "Content-Type": "application/json; charset=utf-8",
+        "Date": "Mon, 01 Jan 2001 00:00:00 GMT",
+        "RequestId": "00000000-0000-0000-0000-000000000000",
+        "Strict-Transport-Security": "max-age=31536000; includeSubDomains",
+        "Transfer-Encoding": "chunked",
+        "X-Content-Type-Options": "nosniff",
+        "X-Frame-Options": "deny"
+      },
+      "ResponseBody": {
+        "name": "rich_sources_sdk_f2022830fee346dc97d7819ad98fdcee",
+        "description": "Equipment and telemetry ontology",
+        "model": {
+          "expressions": [
+            {
+              "lineageTag": "e831374d-9ac1-497b-aad5-446283aeb912",
+              "name": "LakehouseSource",
+              "kind": "m",
+              "expression": "let Source = AzureStorage.DataLake(\"https://onelake.dfs.fabric.microsoft.com/10000000-0000-0040-8000-000000000000/10000001-0000-0040-8000-000000000000\", [HierarchicalNavigation=true]) in Source",
+              "annotations": []
+            }
+          ],
+          "tables": [
+            {
+              "lineageTag": "0b842b5a-8faf-4556-86d5-74f349037b92",
+              "name": "Equipment",
+              "columns": [
+                {
+                  "name": "EquipmentId",
+                  "lineageTag": "6c955756-7f94-4d53-a649-bdf63b025903",
+                  "dataType": "string",
+                  "sourceColumn": "EquipmentId",
+                  "isKey": true,
+                  "annotations": []
+                },
+                {
+                  "name": "Name",
+                  "lineageTag": "d2945a3c-15e9-4187-8b37-7857d18139a0",
+                  "dataType": "string",
+                  "sourceColumn": "Name",
+                  "isKey": false,
+                  "annotations": []
+                },
+                {
+                  "name": "Site",
+                  "lineageTag": "57215d27-d7bc-4318-a8ba-357d03d00a09",
+                  "dataType": "string",
+                  "sourceColumn": "Site",
+                  "isKey": false,
+                  "annotations": []
+                },
+                {
+                  "name": "Temperature",
+                  "lineageTag": "a5ad7697-1f1d-4a3d-a403-be695f16ac14",
+                  "dataType": "double",
+                  "sourceColumn": "Temperature",
+                  "isKey": false,
+                  "annotations": []
+                }
+              ],
+              "partitions": [
+                {
+                  "name": "Equipment",
+                  "mode": "directLake",
+                  "source": {
+                    "type": "entity",
+                    "expressionSource": "LakehouseSource",
+                    "entityName": "Equipment",
+                    "schemaName": "dbo"
+                  },
+                  "annotations": []
+                }
+              ],
+              "measures": [
+                {
+                  "name": "Equipment Count",
+                  "expression": "COUNTROWS(Equipment)",
+                  "lineageTag": "4321629a-9afb-429d-ae07-2a9822a4b18b",
+                  "formatString": "0"
+                }
+              ],
+              "annotations": []
+            },
+            {
+              "lineageTag": "15bdbd4d-01c9-44db-825f-e7d7bbb5ff1e",
+              "name": "Telemetry",
+              "columns": [
+                {
+                  "name": "EquipmentId",
+                  "lineageTag": "163a10ca-4adb-45ee-9185-abf462824e6b",
+                  "dataType": "string",
+                  "sourceColumn": "EquipmentId",
+                  "isKey": false,
+                  "annotations": []
+                },
+                {
+                  "name": "Timestamp",
+                  "lineageTag": "3166876c-4964-4845-8379-8b69a55e7003",
+                  "dataType": "dateTime",
+                  "sourceColumn": "Timestamp",
+                  "isKey": false,
+                  "annotations": []
+                },
+                {
+                  "name": "Temperature",
+                  "lineageTag": "3219f57a-0bec-4847-a546-c9ff80d95b52",
+                  "dataType": "double",
+                  "sourceColumn": "Temperature",
+                  "isKey": false,
+                  "annotations": []
+                }
+              ],
+              "partitions": [
+                {
+                  "name": "Telemetry",
+                  "mode": "directQuery",
+                  "source": {
+                    "type": "m",
+                    "expression": "let Source = AzureDataExplorer.Contents(\"https://example.kusto.fabric.microsoft.com\", \"E2EKqlDatabase\", \"Telemetry\") in Source"
+                  },
+                  "annotations": []
+                }
+              ],
+              "measures": [],
+              "annotations": []
+            }
+          ],
+          "relationships": [
+            {
+              "type": "singleColumn",
+              "fromColumn": "EquipmentId",
+              "toColumn": "EquipmentId",
+              "name": "TelemetryEquipment",
+              "fromTable": "Telemetry",
+              "toTable": "Equipment",
+              "annotations": []
+            }
+          ],
+          "entityRelationships": [
+            {
+              "lineageTag": "9d7db412-f196-8f6e-b27e-90090c801eca",
+              "name": "ObservedFor",
+              "namespace": "default",
+              "displayName": "ObservedFor",
+              "label": "ObservedFor",
+              "fromEntity": "TelemetryObservation",
+              "toEntity": "Equipment",
+              "backingConfiguration": {
+                "type": "relationship",
+                "relationship": "TelemetryEquipment"
+              },
+              "synonyms": [],
+              "annotations": []
+            }
+          ],
+          "entities": [
+            {
+              "lineageTag": "entity-equipment",
+              "name": "Equipment",
+              "namespace": "default",
+              "displayName": "Equipment",
+              "backingTable": "Equipment",
+              "overriddenMetadataFields": [],
+              "keyProperties": [
+                "EquipmentId"
+              ],
+              "additionalBackingTables": [],
+              "properties": [
+                {
+                  "name": "CurrentTemperature",
+                  "lineageTag": "property-currenttemperature",
+                  "dataType": "double",
+                  "backingConfiguration": {
+                    "type": "default",
+                    "valueColumn": {
+                      "table": "Equipment",
+                      "column": "Temperature"
+                    }
+                  },
+                  "overriddenMetadataFields": [],
+                  "synonyms": [],
+                  "annotations": []
+                },
+                {
+                  "name": "EquipmentId",
+                  "lineageTag": "property-equipmentid",
+                  "dataType": "string",
+                  "backingConfiguration": {
+                    "type": "default",
+                    "valueColumn": {
+                      "table": "Equipment",
+                      "column": "EquipmentId"
+                    }
+                  },
+                  "overriddenMetadataFields": [],
+                  "synonyms": [],
+                  "annotations": []
+                },
+                {
+                  "name": "Name",
+                  "lineageTag": "property-equipment-name",
+                  "dataType": "string",
+                  "backingConfiguration": {
+                    "type": "default",
+                    "valueColumn": {
+                      "table": "Equipment",
+                      "column": "Name"
+                    }
+                  },
+                  "overriddenMetadataFields": [],
+                  "reusableProperty": "Name",
+                  "synonyms": [],
+                  "annotations": []
+                },
+                {
+                  "name": "Site",
+                  "lineageTag": "property-site",
+                  "dataType": "string",
+                  "backingConfiguration": {
+                    "type": "default",
+                    "valueColumn": {
+                      "table": "Equipment",
+                      "column": "Site"
+                    }
+                  },
+                  "overriddenMetadataFields": [],
+                  "synonyms": [],
+                  "annotations": []
+                }
+              ],
+              "synonyms": [],
+              "annotations": [],
+              "resourceLinks": []
+            },
+            {
+              "lineageTag": "entity-observation",
+              "name": "TelemetryObservation",
+              "namespace": "default",
+              "displayName": "TelemetryObservation",
+              "backingTable": "Telemetry",
+              "overriddenMetadataFields": [],
+              "keyProperties": [
+                "EquipmentId",
+                "Timestamp"
+              ],
+              "additionalBackingTables": [],
+              "properties": [
+                {
+                  "name": "EquipmentId",
+                  "lineageTag": "property-equipmentid",
+                  "dataType": "string",
+                  "backingConfiguration": {
+                    "type": "default",
+                    "valueColumn": {
+                      "table": "Telemetry",
+                      "column": "EquipmentId"
+                    }
+                  },
+                  "overriddenMetadataFields": [],
+                  "synonyms": [],
+                  "annotations": []
+                },
+                {
+                  "name": "Temperature",
+                  "lineageTag": "property-temperature",
+                  "dataType": "double",
+                  "backingConfiguration": {
+                    "type": "default",
+                    "valueColumn": {
+                      "table": "Telemetry",
+                      "column": "Temperature"
+                    }
+                  },
+                  "overriddenMetadataFields": [],
+                  "synonyms": [],
+                  "annotations": []
+                },
+                {
+                  "name": "Timestamp",
+                  "lineageTag": "property-timestamp",
+                  "dataType": "dateTime",
+                  "backingConfiguration": {
+                    "type": "default",
+                    "valueColumn": {
+                      "table": "Telemetry",
+                      "column": "Timestamp"
+                    }
+                  },
+                  "overriddenMetadataFields": [],
+                  "synonyms": [],
+                  "annotations": []
+                }
+              ],
+              "synonyms": [],
+              "annotations": [],
+              "resourceLinks": []
+            }
+          ],
+          "namespaces": [
+            {
+              "lineageTag": "default",
+              "name": "default",
+              "annotations": []
+            }
+          ],
+          "rules": [
+            {
+              "lineageTag": "rule-temperature-observation",
+              "name": "TemperatureObservation",
+              "namespace": "default",
+              "displayName": "TemperatureObservation",
+              "statement": "Every telemetry observation belongs to one equipment item.",
+              "referencedEntities": [
+                {
+                  "entity": "TelemetryObservation",
+                  "propertyScope": "specific",
+                  "properties": [
+                    "Temperature"
+                  ]
+                }
+              ],
+              "referencedRelationships": [
+                "ObservedFor"
+              ],
+              "synonyms": [],
+              "annotations": []
+            }
+          ],
+          "metrics": [
+            {
+              "type": "explicit",
+              "name": "AverageTemperature",
+              "namespace": "default",
+              "displayName": "AverageTemperature",
+              "expression": {
+                "dialect": "KQL",
+                "expression": "avg(Temperature)"
+              },
+              "formatString": "0.0",
+              "dataType": "double",
+              "synonyms": [],
+              "lineageTag": "metric-average-temperature",
+              "targetScopes": [
+                {
+                  "table": "Telemetry"
+                }
+              ],
+              "annotations": []
+            },
+            {
+              "type": "projected",
+              "name": "Equipment Count",
+              "namespace": "default",
+              "displayName": "Equipment Count",
+              "formatString": "0",
+              "synonyms": [
+                "Asset count",
+                "Equipment total"
+              ],
+              "lineageTag": "4321629a-9afb-429d-ae07-2a9822a4b18b",
+              "targetScopes": [
+                {
+                  "table": "Equipment"
+                }
+              ],
+              "annotations": []
+            }
+          ],
+          "reusableProperties": [
+            {
+              "name": "Name",
+              "description": "Human-readable name",
+              "lineageTag": "reusable-name",
+              "annotations": [],
+              "synonyms": []
+            }
+          ],
+          "annotations": []
+        }
+      }
+    },
+    {
+      "RequestUri": "https://Sanitized.fabric.microsoft.com/v1/workspaces/10000000-0000-0040-8000-000000000000/ontologies/00000001-0000-0040-8000-000000000000/model?form=Expanded",
+      "RequestMethod": "GET",
+      "RequestHeaders": {
+        "Authorization": "Sanitized",
+        "User-Agent": "azsdk-net-Microsoft.Fabric.Ontology.Sdk/1.0.0-beta.6 (.NET 8.0.33; Microsoft Windows 10.0.26300)",
+        "x-ms-client-request-id": "00000000-0000-0000-0000-000000000000",
+        "x-ms-return-client-request-id": "true"
+      },
+      "RequestBody": null,
+      "StatusCode": 200,
+      "ResponseHeaders": {
+        "Access-Control-Expose-Headers": "RequestId,Date",
+        "Content-Type": "application/json; charset=utf-8",
+        "Date": "Mon, 01 Jan 2001 00:00:00 GMT",
+        "RequestId": "00000000-0000-0000-0000-000000000000",
+        "Strict-Transport-Security": "max-age=31536000; includeSubDomains",
+        "Transfer-Encoding": "chunked",
+        "X-Content-Type-Options": "nosniff",
+        "X-Frame-Options": "deny"
+      },
+      "ResponseBody": {
+        "name": "rich_sources_sdk_f2022830fee346dc97d7819ad98fdcee",
+        "description": "Equipment and telemetry ontology",
+        "model": {
+          "expressions": [
+            {
+              "lineageTag": "e831374d-9ac1-497b-aad5-446283aeb912",
+              "name": "LakehouseSource",
+              "kind": "m",
+              "expression": "let Source = AzureStorage.DataLake(\"https://onelake.dfs.fabric.microsoft.com/10000000-0000-0040-8000-000000000000/10000001-0000-0040-8000-000000000000\", [HierarchicalNavigation=true]) in Source",
+              "annotations": []
+            }
+          ],
+          "tables": [
+            {
+              "lineageTag": "0b842b5a-8faf-4556-86d5-74f349037b92",
+              "name": "Equipment",
+              "columns": [
+                {
+                  "name": "EquipmentId",
+                  "lineageTag": "6c955756-7f94-4d53-a649-bdf63b025903",
+                  "dataType": "string",
+                  "sourceColumn": "EquipmentId",
+                  "isKey": true,
+                  "annotations": []
+                },
+                {
+                  "name": "Name",
+                  "lineageTag": "d2945a3c-15e9-4187-8b37-7857d18139a0",
+                  "dataType": "string",
+                  "sourceColumn": "Name",
+                  "isKey": false,
+                  "annotations": []
+                },
+                {
+                  "name": "Site",
+                  "lineageTag": "57215d27-d7bc-4318-a8ba-357d03d00a09",
+                  "dataType": "string",
+                  "sourceColumn": "Site",
+                  "isKey": false,
+                  "annotations": []
+                },
+                {
+                  "name": "Temperature",
+                  "lineageTag": "a5ad7697-1f1d-4a3d-a403-be695f16ac14",
+                  "dataType": "double",
+                  "sourceColumn": "Temperature",
+                  "isKey": false,
+                  "annotations": []
+                }
+              ],
+              "partitions": [
+                {
+                  "name": "Equipment",
+                  "mode": "directLake",
+                  "source": {
+                    "type": "entity",
+                    "expressionSource": "LakehouseSource",
+                    "entityName": "Equipment",
+                    "schemaName": "dbo"
+                  },
+                  "annotations": []
+                }
+              ],
+              "measures": [
+                {
+                  "name": "Equipment Count",
+                  "expression": "COUNTROWS(Equipment)",
+                  "lineageTag": "4321629a-9afb-429d-ae07-2a9822a4b18b",
+                  "formatString": "0"
+                }
+              ],
+              "annotations": []
+            },
+            {
+              "lineageTag": "15bdbd4d-01c9-44db-825f-e7d7bbb5ff1e",
+              "name": "Telemetry",
+              "columns": [
+                {
+                  "name": "EquipmentId",
+                  "lineageTag": "163a10ca-4adb-45ee-9185-abf462824e6b",
+                  "dataType": "string",
+                  "sourceColumn": "EquipmentId",
+                  "isKey": false,
+                  "annotations": []
+                },
+                {
+                  "name": "Timestamp",
+                  "lineageTag": "3166876c-4964-4845-8379-8b69a55e7003",
+                  "dataType": "dateTime",
+                  "sourceColumn": "Timestamp",
+                  "isKey": false,
+                  "annotations": []
+                },
+                {
+                  "name": "Temperature",
+                  "lineageTag": "3219f57a-0bec-4847-a546-c9ff80d95b52",
+                  "dataType": "double",
+                  "sourceColumn": "Temperature",
+                  "isKey": false,
+                  "annotations": []
+                }
+              ],
+              "partitions": [
+                {
+                  "name": "Telemetry",
+                  "mode": "directQuery",
+                  "source": {
+                    "type": "m",
+                    "expression": "let Source = AzureDataExplorer.Contents(\"https://example.kusto.fabric.microsoft.com\", \"E2EKqlDatabase\", \"Telemetry\") in Source"
+                  },
+                  "annotations": []
+                }
+              ],
+              "measures": [],
+              "annotations": []
+            }
+          ],
+          "relationships": [
+            {
+              "type": "singleColumn",
+              "fromColumn": "EquipmentId",
+              "toColumn": "EquipmentId",
+              "name": "TelemetryEquipment",
+              "fromTable": "Telemetry",
+              "toTable": "Equipment",
+              "annotations": []
+            }
+          ],
+          "entityRelationships": [
+            {
+              "lineageTag": "9d7db412-f196-8f6e-b27e-90090c801eca",
+              "name": "ObservedFor",
+              "namespace": "default",
+              "displayName": "ObservedFor",
+              "label": "ObservedFor",
+              "fromEntity": "TelemetryObservation",
+              "toEntity": "Equipment",
+              "backingConfiguration": {
+                "type": "relationship",
+                "relationship": "TelemetryEquipment"
+              },
+              "synonyms": [],
+              "annotations": []
+            }
+          ],
+          "entities": [
+            {
+              "lineageTag": "entity-equipment",
+              "name": "Equipment",
+              "namespace": "default",
+              "displayName": "Equipment",
+              "backingTable": "Equipment",
+              "overriddenMetadataFields": [],
+              "keyProperties": [
+                "EquipmentId"
+              ],
+              "additionalBackingTables": [],
+              "properties": [
+                {
+                  "name": "CurrentTemperature",
+                  "lineageTag": "property-currenttemperature",
+                  "dataType": "double",
+                  "backingConfiguration": {
+                    "type": "default",
+                    "valueColumn": {
+                      "table": "Equipment",
+                      "column": "Temperature"
+                    }
+                  },
+                  "overriddenMetadataFields": [],
+                  "synonyms": [],
+                  "annotations": []
+                },
+                {
+                  "name": "EquipmentId",
+                  "lineageTag": "property-equipmentid",
+                  "dataType": "string",
+                  "backingConfiguration": {
+                    "type": "default",
+                    "valueColumn": {
+                      "table": "Equipment",
+                      "column": "EquipmentId"
+                    }
+                  },
+                  "overriddenMetadataFields": [],
+                  "synonyms": [],
+                  "annotations": []
+                },
+                {
+                  "name": "Name",
+                  "lineageTag": "property-equipment-name",
+                  "dataType": "string",
+                  "backingConfiguration": {
+                    "type": "default",
+                    "valueColumn": {
+                      "table": "Equipment",
+                      "column": "Name"
+                    }
+                  },
+                  "overriddenMetadataFields": [],
+                  "reusableProperty": "Name",
+                  "synonyms": [],
+                  "annotations": []
+                },
+                {
+                  "name": "Site",
+                  "lineageTag": "property-site",
+                  "dataType": "string",
+                  "backingConfiguration": {
+                    "type": "default",
+                    "valueColumn": {
+                      "table": "Equipment",
+                      "column": "Site"
+                    }
+                  },
+                  "overriddenMetadataFields": [],
+                  "synonyms": [],
+                  "annotations": []
+                }
+              ],
+              "synonyms": [],
+              "annotations": [],
+              "resourceLinks": []
+            },
+            {
+              "lineageTag": "entity-observation",
+              "name": "TelemetryObservation",
+              "namespace": "default",
+              "displayName": "TelemetryObservation",
+              "backingTable": "Telemetry",
+              "overriddenMetadataFields": [],
+              "keyProperties": [
+                "EquipmentId",
+                "Timestamp"
+              ],
+              "additionalBackingTables": [],
+              "properties": [
+                {
+                  "name": "EquipmentId",
+                  "lineageTag": "property-equipmentid",
+                  "dataType": "string",
+                  "backingConfiguration": {
+                    "type": "default",
+                    "valueColumn": {
+                      "table": "Telemetry",
+                      "column": "EquipmentId"
+                    }
+                  },
+                  "overriddenMetadataFields": [],
+                  "synonyms": [],
+                  "annotations": []
+                },
+                {
+                  "name": "Temperature",
+                  "lineageTag": "property-temperature",
+                  "dataType": "double",
+                  "backingConfiguration": {
+                    "type": "default",
+                    "valueColumn": {
+                      "table": "Telemetry",
+                      "column": "Temperature"
+                    }
+                  },
+                  "overriddenMetadataFields": [],
+                  "synonyms": [],
+                  "annotations": []
+                },
+                {
+                  "name": "Timestamp",
+                  "lineageTag": "property-timestamp",
+                  "dataType": "dateTime",
+                  "backingConfiguration": {
+                    "type": "default",
+                    "valueColumn": {
+                      "table": "Telemetry",
+                      "column": "Timestamp"
+                    }
+                  },
+                  "overriddenMetadataFields": [],
+                  "synonyms": [],
+                  "annotations": []
+                }
+              ],
+              "synonyms": [],
+              "annotations": [],
+              "resourceLinks": []
+            }
+          ],
+          "namespaces": [
+            {
+              "lineageTag": "default",
+              "name": "default",
+              "annotations": []
+            }
+          ],
+          "rules": [
+            {
+              "lineageTag": "rule-temperature-observation",
+              "name": "TemperatureObservation",
+              "namespace": "default",
+              "displayName": "TemperatureObservation",
+              "statement": "Every telemetry observation belongs to one equipment item.",
+              "referencedEntities": [
+                {
+                  "entity": "TelemetryObservation",
+                  "propertyScope": "specific",
+                  "properties": [
+                    "Temperature"
+                  ]
+                }
+              ],
+              "referencedRelationships": [
+                "ObservedFor"
+              ],
+              "synonyms": [],
+              "annotations": []
+            }
+          ],
+          "metrics": [
+            {
+              "type": "explicit",
+              "name": "AverageTemperature",
+              "namespace": "default",
+              "displayName": "AverageTemperature",
+              "expression": {
+                "dialect": "KQL",
+                "expression": "avg(Temperature)"
+              },
+              "formatString": "0.0",
+              "dataType": "double",
+              "synonyms": [],
+              "lineageTag": "metric-average-temperature",
+              "targetScopes": [
+                {
+                  "table": "Telemetry"
+                }
+              ],
+              "annotations": []
+            },
+            {
+              "type": "projected",
+              "name": "Equipment Count",
+              "namespace": "default",
+              "displayName": "Equipment Count",
+              "formatString": "0",
+              "synonyms": [
+                "Asset count",
+                "Equipment total"
+              ],
+              "lineageTag": "4321629a-9afb-429d-ae07-2a9822a4b18b",
+              "targetScopes": [
+                {
+                  "table": "Equipment"
+                }
+              ],
+              "annotations": []
+            }
+          ],
+          "reusableProperties": [
+            {
+              "name": "Name",
+              "description": "Human-readable name",
+              "lineageTag": "reusable-name",
+              "annotations": [],
+              "synonyms": []
+            }
+          ],
+          "annotations": []
+        }
+      }
+    },
+    {
+      "RequestUri": "https://Sanitized.fabric.microsoft.com/v1/workspaces/10000000-0000-0040-8000-000000000000/ontologies/00000001-0000-0040-8000-000000000000",
+      "RequestMethod": "DELETE",
+      "RequestHeaders": {
+        "Accept": "application/json",
+        "Authorization": "Sanitized",
+        "User-Agent": "azsdk-net-Microsoft.Fabric.Api/2.4.0 (.NET 8.0.33; Microsoft Windows 10.0.26300)",
+        "x-ms-client-request-id": "00000000-0000-0000-0000-000000000000",
+        "x-ms-return-client-request-id": "true"
+      },
+      "RequestBody": null,
+      "StatusCode": 200,
+      "ResponseHeaders": {
+        "Access-Control-Expose-Headers": "RequestId,Date",
+        "Cache-Control": "no-store, must-revalidate, no-cache",
+        "Content-Type": "application/octet-stream",
+        "Date": "Mon, 01 Jan 2001 00:00:00 GMT",
+        "Pragma": "no-cache",
+        "RequestId": "00000000-0000-0000-0000-000000000000",
+        "Strict-Transport-Security": "max-age=31536000; includeSubDomains",
+        "Transfer-Encoding": "chunked",
+        "X-Content-Type-Options": "nosniff",
+        "X-Frame-Options": "deny"
+      },
+      "ResponseBody": null
+    },
+    {
+      "RequestUri": "https://Sanitized.fabric.microsoft.com/v1/workspaces/10000000-0000-0040-8000-000000000000/ontologies/00000001-0000-0040-8000-000000000000",
+      "RequestMethod": "GET",
+      "RequestHeaders": {
+        "Accept": "application/json",
+        "Authorization": "Sanitized",
+        "User-Agent": "azsdk-net-Microsoft.Fabric.Api/2.4.0 (.NET 8.0.33; Microsoft Windows 10.0.26300)",
+        "x-ms-client-request-id": "00000000-0000-0000-0000-000000000000",
+        "x-ms-return-client-request-id": "true"
+      },
+      "RequestBody": null,
+      "StatusCode": 404,
+      "ResponseHeaders": {
+        "Access-Control-Expose-Headers": "RequestId,Date",
+        "Cache-Control": "no-store, must-revalidate, no-cache",
+        "Content-Type": "application/json; charset=utf-8",
+        "Date": "Mon, 01 Jan 2001 00:00:00 GMT",
+        "Pragma": "no-cache",
+        "RequestId": "00000000-0000-0000-0000-000000000000",
+        "Strict-Transport-Security": "max-age=31536000; includeSubDomains",
+        "Transfer-Encoding": "chunked",
+        "X-Content-Type-Options": "nosniff",
+        "X-Frame-Options": "deny",
+        "x-ms-public-api-error-code": "EntityNotFound"
+      },
+      "ResponseBody": {
+        "requestId": "00000000-0000-0000-0000-000000000000",
+        "errorCode": "EntityNotFound",
+        "message": "The requested resource could not be found",
+        "isRetriable": false,
+        "relatedResource": {
+          "resourceId": "00000001-0000-0040-8000-000000000000",
+          "resourceType": "Item"
+        }
+      }
+    }
+  ],
+  "Variables": {
+    "id:rich_sources_sdk": "rich_sources_sdk_f2022830fee346dc97d7819ad98fdcee",
+    "KqlDatabaseId": "10000002-0000-0040-8000-000000000000",
+    "KqlDatabaseName": "E2EKqlDatabase",
+    "KqlQueryServiceUri": "https://example.kusto.fabric.microsoft.com",
+    "KqlTableName": "Telemetry",
+    "LakehouseId": "10000001-0000-0040-8000-000000000000",
+    "LakehouseName": "E2ELakehouse",
+    "LakehouseTableName": "Equipment",
+    "OneLakeDfsEndpoint": "https://onelake.dfs.fabric.microsoft.com",
+    "SemanticModelId": "10000003-0000-0040-8000-000000000000",
+    "SemanticModelName": "E2ESemanticModel",
+    "SemanticModelServer": "powerbi://api.powerbi.com",
+    "SemanticModelTableName": "Company",
+    "SemanticModelWorkspaceId": "10000000-0000-0040-8000-000000000000",
+    "SemanticModelWorkspaceName": "E2EWorkspace",
+    "WorkspaceId": "10000000-0000-0040-8000-000000000000"
+  }
+}
