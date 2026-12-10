@@ -1,34 +1,29 @@
 # Release History
 
-## 1.0.0-beta.2 (Unreleased)
+## [Unreleased]
+
+## [1.0.0-beta.7] - 2026-12-10
 
 ### Features Added
 
-- Extracted `OntologyJsonHelper` as a dedicated utility for JSON round-trip serialization with unknown-field preservation.
-- Added API versioning support via configurable `apiVersion` parameter on `OntologyClient`.
+- **Public Ontology `/model` client and item lifecycle (`OntologyClient`)**:
+  - Reads and replaces Gen2 Expanded TMSL++ ontology models over `/v1/workspaces/{workspaceId}/ontologies/{ontologyId}/model` via `GetOntologyModel`, `GetOntologyModelAsync`, `ReplaceOntologyModel`, and `ReplaceOntologyModelAsync`.
+  - Manages Fabric Ontology items (`ListOntologies`, `GetOntologyItem`, `CreateOntology`, `DeleteOntology`, and async counterparts) via `Microsoft.Fabric.Api`, including sensitivity label configuration through `CreateOntologyOptions` and `OntologySensitivityLabelSettings`.
+  - Authenticates with `Azure.Core.TokenCredential`, forwards custom HTTP pipeline policies registered on `OntologyClientOptions`, and polls long-running replacements via `Azure.Operation<OntologyModel>` (`WaitUntil.Started` and `WaitUntil.Completed`) to return the exact committed Expanded model.
+  - Parses Fabric error responses into `Azure.RequestFailedException` and marks post-commit result-retrieval failures with `Exception.Data["OntologyModelWriteCommitted"] = true` so callers do not replay committed writes.
+- **Lossless JSON-backed object model (`OntologyModel` and `OntologyModelSerializer`)**:
+  - Edits known properties in place over the underlying `System.Text.Json.Nodes` tree (`JsonNodeBackedModel`), preserving unknown properties, collection entries, and future service variants across serialization and `DeepClone`.
+- **Typed ontology authoring and data-binding builders**:
+  - Authors namespaces (`OntologyNamespace`, `OntologyQualifiedName`), entities (`OntologyEntity`), properties (`OntologyEntityProperty`, `OntologyReusableProperty`), entity relationships (`OntologyEntityRelationship`), inheritance metadata overrides, rules (`OntologyRule`), metrics (`OntologyExplicitMetric`, `OntologyEnrichmentMetric`, `OntologyProjectedMetric`), and Fabric item resource links (`OntologyFabricItemResourceLink`, `OntologyFabricItemDirectReference`, `OntologyFabricItemVariableReference`).
+  - Supports scalar, struct, and time-series property bindings and complex data types (`OntologyDefaultPropertyBackingConfiguration`, `OntologyStructPropertyBackingConfiguration`, `OntologyTimeSeriesPropertyBackingConfiguration`, `OntologyStructDataType`, `OntologyTimeSeriesDataType`, `OntologyPrimitiveDataType`, `OntologyAnyDataType`).
+  - Provides tabular model types (`OntologyTable`, `OntologyColumn`, `OntologyMeasure`, `OntologyPartition`, `OntologyNamedExpression`, `OntologyTableRelationship`, `OntologyMultiColumnRelationship`, `OntologyRelationshipColumnPair`) and source-binding factories (`OntologyTableSourceBinding`, `OntologyMBindingExpressionBuilder`) for Lakehouse, Fabric Warehouse, Eventhouse/Kusto, KQL database, generic SQL, and Semantic Model sources.
 
 ### Bugs Fixed
 
-- Fixed property shearing during ontology round-trips — unknown service-side fields are now preserved through raw JSON merge on all model types.
-- Fixed `Retry-After` header handling to correctly parse delay values and avoid premature retries.
+- **Item lifecycle `User-Agent` telemetry**: Item lifecycle requests delegated through `Microsoft.Fabric.Api` now send `azsdk-net-Microsoft.Fabric.Ontology.Sdk/<version>` alongside `/model` requests, while honoring `OntologyClientOptions.Diagnostics.ApplicationId` and `Diagnostics.IsTelemetryEnabled`.
+- **Entity `lineageTag` preservation and completion**: New `OntologyEntity` instances no longer auto-generate a client-side `LineageTag`, allowing Fabric to complete lineage and minimize derivable entities while preserving explicit caller-supplied and server-returned entity lineage tags across round trips and serialization.
 
-### Other Changes
+### Packaging and Compatibility
 
-- Cleaned up variable naming conventions across the codebase for consistency.
-- Updated E2E test defaults to use recording/playback mode by default.
-- Added DocFX-based API documentation generation.
-- Added OSS support model (`SUPPORT.md`, GitHub issue and PR templates).
-
-## 1.0.0-beta.1 (2025-04-13)
-
-### Features Added
-
-- Initial release of `Microsoft.Fabric.Ontology.Sdk` (renamed from `Microsoft.FabricIQ.Ontology`).
-- `OntologyClient` for managing ontology entity types, relationship types, and data bindings via the Fabric REST API.
-- Full model classes: `EntityType`, `RelationshipType`, `DataBinding`, `PropertyDefinition`, and supporting types.
-- JSON round-trip serialization preserving unknown service-side properties.
-- E2E test framework with HTTP recording and playback support.
-- Sample applications demonstrating SDK usage.
-- CI pipeline with build, test, and code coverage.
-- Strong name signing for assembly identity.
-- Component governance and CodeQL security scanning.
+- Targets `netstandard2.0` for broad runtime compatibility (including `.NET 8.0`, validated in CI against `net8.0`).
+- Ships with zero internal Analysis Services, TOM, or TMDL runtime dependency (`Azure.Core`, `Microsoft.Fabric.Api`, and `System.Text.Json` only).

@@ -15,7 +15,7 @@ jobs:
 
     steps:
       - name: Checkout
-        uses: actions/checkout@v6
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
       - name: Extract version from tag
         id: version
@@ -44,26 +44,32 @@ jobs:
           VERSION="${{ steps.version.outputs.version }}"
 
           # Extract the section for this version from CHANGELOG.md
-          # Matches "## {version}" exactly (with optional trailing date in parentheses)
+          # Matches "## [{version}]" or "## {version}" (with optional trailing date)
           BODY=$(awk -v ver="$VERSION" '
+            { sub(/\r$/, "") }
             /^## / {
               if (found) exit
-              # Extract version from heading: "## 1.0.0-beta.2 (date)" or "## 1.0.0-beta.2"
+              # Extract version from heading: "## [1.0.0-beta.7] - date", "## 1.0.0-beta.7 (date)", or "## 1.0.0-beta.7"
               heading = $0
               sub(/^## /, "", heading)
               sub(/ .*/, "", heading)
+              sub(/\]\(.*/, "]", heading)
+              sub(/^\[/, "", heading)
+              sub(/\]$/, "", heading)
               if (heading == ver) { found=1; next }
             }
-            found { print }
+            found && /^\[[^]]+\]:[[:space:]]/ { exit }
+            found && !started && /^[[:space:]]*$/ { next }
+            found { started=1; print }
           ' CHANGELOG.md)
 
           if [ -z "$BODY" ]; then
-            echo "No changelog entry found for version $VERSION — using auto-generated notes."
+            echo "No changelog entry found for version $VERSION: using auto-generated notes."
             echo "found=false" >> "$GITHUB_OUTPUT"
           else
             echo "found=true" >> "$GITHUB_OUTPUT"
-            # Write body to a temp file to avoid escaping issues
-            echo "$BODY" > /tmp/release-notes.md
+            # Write body to a temp file to preserve backslashes and leading dashes verbatim
+            printf '%s\n' "$BODY" > /tmp/release-notes.md
           fi
 
       - name: Create draft release (with changelog)
