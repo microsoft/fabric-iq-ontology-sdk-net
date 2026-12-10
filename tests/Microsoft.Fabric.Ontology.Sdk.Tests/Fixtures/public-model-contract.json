@@ -1,0 +1,449 @@
+{
+  "objects": [
+    {
+      "id": "document",
+      "api": "OntologyModel",
+      "editable": {
+        "description": "Description",
+        "model.tables": "Tables",
+        "model.relationships": "Relationships",
+        "model.entities": "Entities",
+        "model.entityRelationships": "EntityRelationships",
+        "model.namespaces": "Namespaces",
+        "model.reusableProperties": "ReusableProperties",
+        "model.rules": "Rules",
+        "model.metrics": "Metrics",
+        "model.expressions": "Expressions",
+        "model.annotations": "Annotations"
+      }
+    },
+    {
+      "id": "namespace",
+      "api": "OntologyNamespace",
+      "editable": {
+        "name": "Name",
+        "description": "Description",
+        "lineageTag": "LineageTag",
+        "annotations": "Annotations"
+      }
+    },
+    {
+      "id": "reusableProperty",
+      "api": "OntologyReusableProperty",
+      "editable": {
+        "name": "Name",
+        "description": "Description",
+        "lineageTag": "LineageTag",
+        "annotations": "Annotations",
+        "synonyms": "Synonyms"
+      }
+    },
+    {
+      "id": "entity",
+      "api": "OntologyEntity",
+      "editable": {
+        "name": "Name",
+        "description": "Description",
+        "lineageTag": "LineageTag",
+        "backingTable": "BackingTable",
+        "baseEntityType": "BaseEntityType",
+        "overriddenMetadataFields": "OverriddenMetadataFields",
+        "keyProperties": "KeyProperties",
+        "properties": "Properties",
+        "additionalBackingTables": "AdditionalBackingTables",
+        "annotations": "Annotations",
+        "synonyms": "Synonyms",
+        "resourceLinks": "ResourceLinks"
+      }
+    },
+    {
+      "id": "property",
+      "api": "OntologyEntityProperty",
+      "editable": {
+        "name": "Name",
+        "description": "Description",
+        "lineageTag": "LineageTag",
+        "dataType": "DataType",
+        "complexDataType": "ComplexDataType",
+        "backingConfiguration": "BackingConfiguration",
+        "reusableProperty": "ReusableProperty",
+        "redefines": "Redefines",
+        "overriddenMetadataFields": "OverriddenMetadataFields",
+        "annotations": "Annotations",
+        "synonyms": "Synonyms"
+      }
+    },
+    {
+      "id": "propertyReference",
+      "api": "OntologyEntityPropertyReference",
+      "editable": {
+        "entity": "Entity",
+        "property": "Property"
+      }
+    },
+    {
+      "id": "columnReference",
+      "api": "OntologyColumnReference",
+      "editable": {
+        "table": "Table",
+        "column": "Column"
+      }
+    },
+    {
+      "id": "defaultBinding",
+      "api": "OntologyDefaultPropertyBackingConfiguration",
+      "editable": {
+        "type": "Type",
+        "valueColumn": "ValueColumn"
+      }
+    },
+    {
+      "id": "timeSeriesBinding",
+      "api": "OntologyTimeSeriesPropertyBackingConfiguration",
+      "editable": {
+        "type": "Type",
+        "valueColumn": "ValueColumn",
+        "orderingColumn": "OrderingColumn",
+        "valueBackingConfiguration": "ValueBackingConfiguration"
+      }
+    },
+    {
+      "id": "structBinding",
+      "api": "OntologyStructPropertyBackingConfiguration",
+      "editable": {
+        "type": "Type",
+        "fields": "Fields"
+      }
+    },
+    {
+      "id": "structBindingField",
+      "api": "OntologyStructPropertyBackingField",
+      "editable": {
+        "name": "Name",
+        "backingConfiguration": "BackingConfiguration"
+      }
+    },
+    {
+      "id": "primitiveType",
+      "api": "OntologyPrimitiveDataType",
+      "editable": {
+        "dataType": "DataType"
+      }
+    },
+    {
+      "id": "anyType",
+      "api": "OntologyAnyDataType",
+      "editable": {}
+    },
+    {
+      "id": "structType",
+      "api": "OntologyStructDataType",
+      "editable": {
+        "fields": "Fields"
+      }
+    },
+    {
+      "id": "timeSeriesType",
+      "api": "OntologyTimeSeriesDataType",
+      "editable": {
+        "elementType": "ElementType"
+      }
+    },
+    {
+      "id": "structField",
+      "api": "OntologyStructField",
+      "editable": {
+        "name": "Name",
+        "type": "Type"
+      }
+    },
+    {
+      "id": "additionalBackingTable",
+      "api": "OntologyAdditionalBackingTable",
+      "editable": {
+        "table": "Table",
+        "relationship": "Relationship"
+      }
+    },
+    {
+      "id": "entityRelationship",
+      "api": "OntologyEntityRelationship",
+      "editable": {
+        "name": "Name",
+        "label": "Label",
+        "description": "Description",
+        "lineageTag": "LineageTag",
+        "fromEntity": "FromEntity",
+        "toEntity": "ToEntity",
+        "backingConfiguration": "BackingConfiguration",
+        "annotations": "Annotations",
+        "synonyms": "Synonyms"
+      }
+    },
+    {
+      "id": "relationshipBinding",
+      "api": "OntologyRelationshipBackingConfiguration",
+      "editable": {
+        "type": "Type",
+        "relationship": "Relationship"
+      }
+    },
+    {
+      "id": "tableBinding",
+      "api": "OntologyTableBackingConfiguration",
+      "editable": {
+        "type": "Type",
+        "table": "Table",
+        "fromRelationship": "FromRelationship",
+        "toRelationship": "ToRelationship"
+      }
+    },
+    {
+      "id": "rule",
+      "api": "OntologyRule",
+      "editable": {
+        "name": "Name",
+        "lineageTag": "LineageTag",
+        "description": "Description",
+        "statement": "Statement",
+        "referencedEntities": "ReferencedEntities",
+        "referencedRelationships": "ReferencedRelationships",
+        "annotations": "Annotations",
+        "synonyms": "Synonyms"
+      }
+    },
+    {
+      "id": "ruleReference",
+      "api": "OntologyRuleEntityReference",
+      "editable": {
+        "entity": "Entity",
+        "propertyScope": "PropertyScope",
+        "properties": "Properties"
+      }
+    },
+    {
+      "id": "explicitMetric",
+      "api": "OntologyExplicitMetric",
+      "editable": {
+        "name": "Name",
+        "lineageTag": "LineageTag",
+        "sourceLineageTag": "SourceLineageTag",
+        "description": "Description",
+        "dataType": "DataType",
+        "expression": "Expression",
+        "formatString": "FormatString",
+        "formatStringDefinition": "FormatStringDefinition",
+        "targetScopes": "TargetScopes",
+        "annotations": "Annotations",
+        "synonyms": "Synonyms"
+      }
+    },
+    {
+      "id": "enrichmentMetric",
+      "api": "OntologyEnrichmentMetric",
+      "editable": {
+        "name": "Name",
+        "lineageTag": "LineageTag",
+        "sourceLineageTag": "SourceLineageTag",
+        "synonyms": "Synonyms"
+      }
+    },
+    {
+      "id": "projectedMetric",
+      "api": "OntologyProjectedMetric",
+      "editable": {
+        "name": "Name",
+        "description": "Description",
+        "lineageTag": "LineageTag",
+        "sourceLineageTag": "SourceLineageTag",
+        "dataType": "DataType",
+        "formatString": "FormatString",
+        "formatStringDefinition": "FormatStringDefinition",
+        "targetScopes": "TargetScopes",
+        "annotations": "Annotations",
+        "synonyms": "Synonyms"
+      }
+    },
+    {
+      "id": "metricExpression",
+      "api": "OntologyMetricExpression",
+      "editable": {
+        "dialect": "Dialect",
+        "expression": "Expression"
+      }
+    },
+    {
+      "id": "formatStringDefinition",
+      "api": "OntologyFormatStringDefinition",
+      "editable": {
+        "expression": "Expression"
+      }
+    },
+    {
+      "id": "metricScope",
+      "api": "OntologyMetricTargetScope",
+      "editable": {
+        "table": "Table"
+      }
+    },
+    {
+      "id": "resourceLink",
+      "api": "OntologyFabricItemResourceLink",
+      "editable": {
+        "description": "Description",
+        "annotations": "Annotations",
+        "synonyms": "Synonyms",
+        "item": "Item"
+      }
+    },
+    {
+      "id": "directItem",
+      "api": "OntologyFabricItemDirectReference",
+      "editable": {
+        "workspaceId": "WorkspaceId",
+        "itemId": "ItemId"
+      }
+    },
+    {
+      "id": "variableItem",
+      "api": "OntologyFabricItemVariableReference",
+      "editable": {
+        "variableReference": "VariableReference"
+      }
+    },
+    {
+      "id": "table",
+      "api": "OntologyTable",
+      "editable": {
+        "name": "Name",
+        "description": "Description",
+        "lineageTag": "LineageTag",
+        "sourceLineageTag": "SourceLineageTag",
+        "isHidden": "IsHidden",
+        "dataCategory": "DataCategory",
+        "columns": "Columns",
+        "partitions": "Partitions",
+        "measures": "Measures",
+        "annotations": "Annotations"
+      }
+    },
+    {
+      "id": "column",
+      "api": "OntologyColumn",
+      "editable": {
+        "name": "Name",
+        "type": "Type",
+        "dataType": "DataType",
+        "description": "Description",
+        "lineageTag": "LineageTag",
+        "sourceLineageTag": "SourceLineageTag",
+        "sourceColumn": "SourceColumn",
+        "isHidden": "IsHidden",
+        "isKey": "IsKey",
+        "isNullable": "IsNullable",
+        "isUnique": "IsUnique",
+        "formatString": "FormatString",
+        "dataCategory": "DataCategory",
+        "annotations": "Annotations"
+      }
+    },
+    {
+      "id": "partition",
+      "api": "OntologyPartition",
+      "editable": {
+        "name": "Name",
+        "description": "Description",
+        "mode": "Mode",
+        "source": "Source",
+        "annotations": "Annotations"
+      }
+    },
+    {
+      "id": "mSource",
+      "api": "OntologyMPartitionSource",
+      "editable": {
+        "expression": "Expression",
+        "expressionSource": "ExpressionSource"
+      }
+    },
+    {
+      "id": "entitySource",
+      "api": "OntologyEntityPartitionSource",
+      "editable": {
+        "expressionSource": "ExpressionSource",
+        "entityName": "EntityName",
+        "schemaName": "SchemaName"
+      }
+    },
+    {
+      "id": "measure",
+      "api": "OntologyMeasure",
+      "editable": {
+        "name": "Name",
+        "expression": "Expression",
+        "description": "Description",
+        "lineageTag": "LineageTag",
+        "sourceLineageTag": "SourceLineageTag",
+        "isHidden": "IsHidden",
+        "formatString": "FormatString",
+        "displayFolder": "DisplayFolder",
+        "dataCategory": "DataCategory",
+        "annotations": "Annotations"
+      }
+    },
+    {
+      "id": "expression",
+      "api": "OntologyNamedExpression",
+      "editable": {
+        "name": "Name",
+        "kind": "Kind",
+        "expression": "Expression",
+        "description": "Description",
+        "lineageTag": "LineageTag",
+        "annotations": "Annotations"
+      }
+    },
+    {
+      "id": "singleColumnRelationship",
+      "api": "OntologyTableRelationship",
+      "editable": {
+        "name": "Name",
+        "type": "Type",
+        "fromTable": "FromTable",
+        "toTable": "ToTable",
+        "fromColumn": "FromColumn",
+        "toColumn": "ToColumn",
+        "fromCardinality": "FromCardinality",
+        "toCardinality": "ToCardinality",
+        "isActive": "IsActive",
+        "crossFilteringBehavior": "CrossFilteringBehavior",
+        "annotations": "Annotations"
+      }
+    },
+    {
+      "id": "multiColumnRelationship",
+      "api": "OntologyMultiColumnRelationship",
+      "editable": {
+        "name": "Name",
+        "type": "Type",
+        "fromTable": "FromTable",
+        "toTable": "ToTable",
+        "fromColumns": "FromColumns",
+        "toColumns": "ToColumns",
+        "fromCardinality": "FromCardinality",
+        "toCardinality": "ToCardinality",
+        "isActive": "IsActive",
+        "crossFilteringBehavior": "CrossFilteringBehavior",
+        "annotations": "Annotations"
+      }
+    },
+    {
+      "id": "annotation",
+      "api": "OntologyAnnotation",
+      "editable": {
+        "name": "Name",
+        "value": "Value"
+      }
+    }
+  ]
+}
