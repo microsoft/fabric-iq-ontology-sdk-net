@@ -12,6 +12,12 @@ Model reads and updates use the public `/model` resource.
 [Source code][source] | [Package][package] | [Microsoft Fabric documentation][fabric_docs]
 
 > [!IMPORTANT]
+> `Microsoft.Fabric.Ontology.Sdk` (`1.0.0-beta.x`) is currently in **Public Preview**.
+> Minor breaking changes may occur before the `1.0.0` general availability (GA)
+> release, and preview releases are provided without a service-level agreement.
+> See [`SUPPORT.md` on GitHub](https://github.com/microsoft/fabric-iq-ontology-sdk-net/blob/main/SUPPORT.md)
+> for support scope.
+>
 > Ontology item lifecycle calls use the `v1` item routes through the generated
 > Fabric SDK. Model calls use the Ontology `/model` resource.
 > Model operations require a Gen2 ontology and an environment with the public
@@ -502,11 +508,29 @@ for model updates, expanded reads, and error handling.
 
 ## Contributing
 
-See [CONTRIBUTING.md on GitHub](https://github.com/microsoft/fabric-iq-ontology-sdk-net/blob/main/CONTRIBUTING.md).
+See [`CONTRIBUTING.md` on GitHub](https://github.com/microsoft/fabric-iq-ontology-sdk-net/blob/main/CONTRIBUTING.md).
+
+## Code of Conduct
+
+This project has adopted the [Microsoft Open Source Code of Conduct](https://opensource.microsoft.com/codeofconduct/). For more information, see the [Code of Conduct FAQ](https://opensource.microsoft.com/codeofconduct/faq/), contact [opencode@microsoft.com](mailto:opencode@microsoft.com) with any additional questions or comments, or review [`CODE_OF_CONDUCT.md` on GitHub](https://github.com/microsoft/fabric-iq-ontology-sdk-net/blob/main/CODE_OF_CONDUCT.md).
+
+## Security
+
+Please do not report security vulnerabilities through public GitHub issues. Instead, review the reporting instructions and policies in [`SECURITY.md` on GitHub](https://github.com/microsoft/fabric-iq-ontology-sdk-net/blob/main/SECURITY.md) and [https://aka.ms/SECURITY.md](https://aka.ms/SECURITY.md).
+
+## Data Collection
+
+The software may collect information about you and your use of the software and send it to Microsoft. Microsoft may use this information to provide services and improve our products and services. You may turn off the telemetry as described in the repository. There are also some features in the software that may enable you and Microsoft to collect data from users of your applications. If you use these features, you must comply with applicable law, including providing appropriate notices to users of your applications together with a copy of Microsoft's privacy statement. Our privacy statement is located at https://go.microsoft.com/fwlink/?LinkID=824704. You can learn more about data collection and use in the help documentation and our privacy statement. Your use of the software operates as your consent to these practices.
+
+To turn off `User-Agent` telemetry on client requests, set `OntologyClientOptions.Diagnostics.IsTelemetryEnabled = false` when constructing `OntologyClient`. See [`PRIVACY.md` on GitHub](https://github.com/microsoft/fabric-iq-ontology-sdk-net/blob/main/PRIVACY.md) for details.
+
+## Trademarks
+
+This project may contain trademarks or logos for projects, products, or services. Authorized use of Microsoft trademarks or logos is subject to and must follow [Microsoft's Trademark & Brand Guidelines](https://www.microsoft.com/en-us/legal/intellectualproperty/trademarks/usage/general). Use of Microsoft trademarks or logos in modified versions of this project must not cause confusion or imply Microsoft sponsorship. Any use of third-party trademarks or logos are subject to those third-party's policies.
 
 ## License
 
-This project is licensed under the MIT License.
+This project is licensed under the MIT License. See [`LICENSE` on GitHub](https://github.com/microsoft/fabric-iq-ontology-sdk-net/blob/main/LICENSE).
 
 [source]: https://github.com/microsoft/fabric-iq-ontology-sdk-net/tree/main/src/Microsoft.Fabric.Ontology.Sdk
 [package]: https://www.nuget.org/packages/Microsoft.Fabric.Ontology.Sdk

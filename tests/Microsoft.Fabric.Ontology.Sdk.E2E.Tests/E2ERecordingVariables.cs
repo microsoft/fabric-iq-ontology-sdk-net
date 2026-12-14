@@ -1,3 +1,6 @@
+// Copyright (c) Microsoft Corporation. All rights reserved.
+// Licensed under the MIT License.
+
 namespace Microsoft.Fabric.Ontology.Sdk.E2E.Tests;
 
 internal static class E2ERecordingVariables
