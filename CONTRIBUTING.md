@@ -2,6 +2,12 @@
 
 Thank you for your interest in contributing to the Fabric IQ Ontology SDK!
 
+## Contributor License Agreement
+
+This project welcomes contributions and suggestions. Most contributions require you to agree to a Contributor License Agreement (CLA) declaring that you have the right to, and actually do, grant us the rights to use your contribution. For details, visit [https://cla.opensource.microsoft.com](https://cla.opensource.microsoft.com).
+
+When you submit a pull request, the `@microsoft-github-policy-service` CLA bot automatically checks whether you have signed a CLA and updates the pull request with a `license/cla` status check (and a comment with instructions if action is needed). Simply follow the instructions provided by the bot. You only need to sign the CLA once across all Microsoft open source repositories.
+
 ## Prerequisites
 
 - [.NET 8.0 SDK](https://dotnet.microsoft.com/download/dotnet/8.0) or later
@@ -57,10 +63,13 @@ record command and test-proxy details.
 
 ## Pull Request Validation
 
-GitHub Actions and Azure Pipelines run the repository build script on public
-hosted agents. Both gates restore public dependencies, verify formatting, build
-the solution, run unit tests, and play back the committed E2E recordings. The
-Azure Pipelines gate also packs the NuGet package.
+Pull requests targeting `main` run automated checks in GitHub Actions:
+
+- **CI (`Build & Test`)**: Runs `./build.ps1 -Configuration Release -RunE2EPlayback -SkipPack` on `ubuntu-latest` to restore public dependencies and local tools, verify formatting and Roslyn analyzers (`--verify-no-changes`), build the solution, run unit tests, and play back the committed E2E recordings.
+- **CodeQL**: Builds the SDK library and runs C# CodeQL security analysis.
+- **CLA (`license/cla`)**: Verifies Contributor License Agreement coverage through `@microsoft-github-policy-service`.
+
+To also verify NuGet package creation locally, run `./build.ps1 -Configuration Release -RunE2EPlayback` without `-SkipPack` (matching the standalone `.pipelines/pr-validation.yml` pipeline definition).
 
 ### Versioning During Iteration
 
