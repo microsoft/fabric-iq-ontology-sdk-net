@@ -15,4 +15,4 @@ options.Diagnostics.IsTelemetryEnabled = false;
 var client = new OntologyClient(endpoint, credential, options);
 ```
 
-For additional client diagnostics details, see [`README.md` on GitHub](https://github.com/microsoft/fabric-iq-ontology-sdk-net/blob/main/README.md#compatibility-behavior).
+For additional client diagnostics details, see [`README.md` on GitHub](https://github.com/microsoft/fabric-iq-ontology-sdk-net/blob/main/README.md#diagnostics-and-logging).

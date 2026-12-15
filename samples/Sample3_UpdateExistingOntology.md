@@ -31,8 +31,7 @@ nextEdit.Entities.Single(entity => entity.Name == "Equipment").Description =
 ```
 
 The SDK retains unknown JSON locally on the edited entity. Fabric can ignore or
-reject properties outside the service contract, as described in
-[Compatibility behavior](../README.md#compatibility-behavior).
+reject properties outside the service contract.
 
 Reads always request Expanded, and `update.Value` contains the Expanded model
 committed by the write. Use it directly for the next edit, then submit that edit
