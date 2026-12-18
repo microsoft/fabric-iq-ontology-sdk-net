@@ -2,7 +2,7 @@
 
 ## [Unreleased]
 
-## [1.0.0-beta.7] - 2026-12-10
+## [1.0.0-beta.8] - 2026-12-18
 
 ### Features Added
 
@@ -27,3 +27,5 @@
 
 - Targets `netstandard2.0` for broad runtime compatibility (including `.NET 8.0`, validated in CI against `net8.0`).
 - Ships with zero internal Analysis Services, TOM, or TMDL runtime dependency (`Azure.Core`, `Microsoft.Fabric.Api`, and `System.Text.Json` only).
+- Embeds `README.md` in the NuGet package (`PackageReadmeFile`) with quickstarts for item lifecycle, `/model` read/edit/replace, data source bindings, namespaces and rules, correlation-header logging (`RequestId` and `x-ms-operation-id`), and telemetry opt-out, alongside runnable scenario guides under [`samples/`](https://github.com/microsoft/fabric-iq-ontology-sdk-net/tree/main/samples).
+- Includes Public Preview support, privacy, and open-source governance documentation ([`SUPPORT.md`](https://github.com/microsoft/fabric-iq-ontology-sdk-net/blob/main/SUPPORT.md), [`PRIVACY.md`](https://github.com/microsoft/fabric-iq-ontology-sdk-net/blob/main/PRIVACY.md), [`CONTRIBUTING.md`](https://github.com/microsoft/fabric-iq-ontology-sdk-net/blob/main/CONTRIBUTING.md), and [`CODE_OF_CONDUCT.md`](https://github.com/microsoft/fabric-iq-ontology-sdk-net/blob/main/CODE_OF_CONDUCT.md)).
