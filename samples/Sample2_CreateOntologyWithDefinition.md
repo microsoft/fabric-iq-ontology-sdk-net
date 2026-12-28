@@ -1,5 +1,9 @@
 # Sample 2: author and write a model
 
+This example shows the individual objects behind a binding. For an unbound
+entity with scalar properties, `entity.BindTo(sourceBinding)` after adding the
+entity to the model can create the table, columns and references instead.
+
 ```csharp
 using Azure;
 using Azure.Identity;
@@ -25,7 +29,7 @@ try
     };
 
     var table = new OntologyTable { Name = "Equipment" };
-    var equipmentId = new OntologyColumn { Name = "EquipmentId", DataType = "string" };
+    var equipmentId = new OntologyColumn { Name = "EquipmentId", DataType = "string", SourceColumn = "EquipmentId" };
     table.AddColumn(equipmentId);
     OntologyTableSourceBinding sourceBinding =
         OntologyTableSourceBinding.CreateFabricWarehouseTable(

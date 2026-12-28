@@ -93,46 +93,41 @@ Use `update.Value` as the starting point for subsequent edits.
 
 ## Bind data sources
 
-Data bindings connect ontology entities and properties to enterprise data in Lakehouse, Fabric Warehouse, Eventhouse, KQL databases, SQL databases, or Semantic Models without copying data. `OntologyTableSourceBinding` creates the table partition and any shared connection expression needed to back an entity with a source table:
+Define the entity once, add it to the model, then call `BindTo` with an `OntologyTableSourceBinding`. The same method works with Lakehouse, Fabric Warehouse, Eventhouse, KQL database, SQL, and Semantic Model sources.
 
 ```csharp
 using Microsoft.Fabric.Ontology.Sdk.Models;
 
 var model = new OntologyModel();
 
-var table = new OntologyTable { Name = "Equipment" };
-var equipmentId = new OntologyColumn { Name = "EquipmentId", DataType = "string" };
-table.AddColumn(equipmentId);
-
-OntologyTableSourceBinding binding =
-    OntologyTableSourceBinding.CreateFabricWarehouseTable(
-        partitionName: "Equipment",
-        expressionName: "WarehouseSource",
-        server: "server.datawarehouse.fabric.microsoft.com",
-        databaseName: "Operations",
-        schemaName: "dbo",
-        tableName: "Equipment");
-
-model.Expressions.Add(binding.NamedExpression!);
-table.AddPartition(binding.Partition);
-model.AddTable(table);
-
-var entity = new OntologyEntity
+var room = new OntologyEntity
 {
-    Name = "Equipment",
-    BackingTable = table.Name
+    Name = "Room",
+    KeyProperties = { "RoomCode" },
+    Properties =
+    {
+        new OntologyEntityProperty { Name = "RoomCode", DataType = "string" },
+        new OntologyEntityProperty { Name = "DisplayName", DataType = "string" },
+        new OntologyEntityProperty { Name = "Capacity", DataType = "int64" }
+    }
 };
-entity.KeyProperties.Add("EquipmentId");
-entity.AddProperty(new OntologyEntityProperty
+model.Entities.Add(room);
+
+var source = OntologyTableSourceBinding.CreateSqlTable(
+    "Room", "server.database.windows.net", "Campus", "dbo", "rooms");
+
+room.BindTo(source, columnMappings: new()
 {
-    Name = "EquipmentId",
-    DataType = "string",
-    BackingColumn = new OntologyColumnReference(table, equipmentId)
+    ["RoomCode"] = "room_code",
+    ["DisplayName"] = "display_name"
 });
-model.AddEntity(entity);
 ```
 
-`OntologyTableSourceBinding` also provides factory methods for other sources, including `CreateLakehouseTable`, `CreateEventhouseTable`, `CreateEventhouseQuery`, `CreateKqlDatabaseTable`, `CreateSqlTable`, `CreateSqlQuery`, and `CreateSemanticModelTable`.
+`Capacity` maps to the physical column `Capacity`. If all names match, use `room.BindTo(source)` instead. For a query, use its output column names. `BindTo` creates the `Room` backing table, its columns and partition, and explicit property references. It reuses a shared expression with the same name, kind and text and adds any supplied Fabric item link to the entity.
+
+Use `BindTo` for an unbound entity without a base entity whose properties are all scalar (`string`, `int64`, `double`, `decimal`, `dateTime`, `boolean`, or `binary`). It won't replace an existing table or binding. For partial bindings, complex types, or multiple sources, author the tables and references directly as in [Sample 2](https://github.com/microsoft/fabric-iq-ontology-sdk-net/blob/main/samples/Sample2_CreateOntologyWithDefinition.md).
+
+Binding edits only the in-memory model. It doesn't inspect the source schema or publish changes. Fabric validates and completes the model when you call `ReplaceOntologyModelAsync`.
 
 ## Author namespaces, inheritance, and rules
 

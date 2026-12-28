@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+### Features Added
+
+- `OntologyEntity.BindTo` binds an unbound entity's scalar properties to an `OntologyTableSourceBinding` in memory, with optional physical column name overrides.
+
 ## [1.0.0-beta.8] - 2026-12-18
 
 ### Features Added
