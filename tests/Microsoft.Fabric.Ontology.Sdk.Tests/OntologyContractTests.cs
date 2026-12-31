@@ -6,11 +6,13 @@ using System.Reflection;
 using System.Text;
 using System.Text.Json;
 using System.Text.Json.Nodes;
+using FsCheck.NUnit;
 using Microsoft.Fabric.Ontology.Sdk.Models;
 
 namespace Microsoft.Fabric.Ontology.Sdk.Tests;
 
 [TestFixture]
+[Properties(MaxTest = 50, EndSize = 16)]
 public class OntologyContractTests
 {
     private static string FixtureText => File.ReadAllText(
@@ -37,6 +39,84 @@ public class OntologyContractTests
         Assert.That(reparsed.Metrics[0], Is.TypeOf<OntologyEnrichmentMetric>());
         Assert.That(reparsed.Metrics[0].Name, Is.EqualTo(reparsed.Tables[0].Measures[0].Name));
         Assert.That(reparsed.Tables[0].Partitions[0].Source, Is.TypeOf<OntologyEntityPartitionSource>());
+    }
+
+    [FsCheck.NUnit.Property]
+    public void Complete_Models_Round_Trip_With_Generated_Metadata(string description, bool hidden, string[] labels)
+    {
+        OntologyModel model = OntologyContractFixture.CreateCompleteModel();
+        JsonObject expected = JsonNode.Parse(FixtureText)!.AsObject();
+        model.Description = description;
+        expected["description"] = description;
+        model.Tables[0].IsHidden = hidden;
+        expected["model"]!["tables"]![0]!["isHidden"] = hidden;
+        JsonArray annotations = expected["model"]!["annotations"]!.AsArray();
+        for (int i = 0; i < labels.Length; i++)
+        {
+            string name = $"label{i}";
+            model.Annotations.Add(new OntologyAnnotation { Name = name, Value = labels[i] });
+            annotations.Add(new JsonObject { ["name"] = name, ["value"] = labels[i] });
+        }
+
+        OntologyModel roundTrip = OntologyModelSerializer.Deserialize(OntologyModelSerializer.Serialize(model));
+        Assert.That(JsonNode.DeepEquals(expected, roundTrip.ToJsonObject()), Is.True);
+    }
+
+    [FsCheck.NUnit.Property]
+    public void Description_Edit_Preserves_Lineage_And_Nested_Unknown_Fields(
+        byte tableSeed, byte columnSeed, bool editColumn, string description, int[] values)
+    {
+        JsonObject expected = JsonNode.Parse(FixtureText)!.AsObject();
+        JsonArray tables = expected["model"]!["tables"]!.AsArray();
+        int tableIndex = tableSeed % tables.Count;
+        JsonNode table = tables[tableIndex]!;
+        JsonArray columns = table["columns"]!.AsArray();
+        int columnIndex = columnSeed % columns.Count;
+        JsonNode target = editColumn ? columns[columnIndex]! : table;
+        target["lineageTag"] = $"lineage-{tableSeed}-{columnSeed}";
+        target["sourceLineageTag"] = $"source-{tableSeed}-{columnSeed}";
+        target[$"future{columnSeed}"] = new JsonArray(null, new JsonObject
+        {
+            ["values"] = JsonSerializer.SerializeToNode(values),
+            ["enabled"] = editColumn
+        });
+
+        OntologyModel model = OntologyModelSerializer.Deserialize(expected.ToJsonString());
+        if (editColumn)
+        {
+            model.Tables[tableIndex].Columns[columnIndex].Description = description;
+        }
+        else
+        {
+            model.Tables[tableIndex].Description = description;
+        }
+        target["description"] = description;
+
+        Assert.That(OntologyModelSerializer.Serialize(model), Is.EqualTo(expected.ToJsonString()));
+    }
+
+    [FsCheck.NUnit.Property]
+    public void Normalization_Ignores_Object_Key_Order_But_Preserves_Array_Order(string[] keys, int[] values)
+    {
+        string[] names = keys.Append("Z").Append("a").Distinct(StringComparer.Ordinal).ToArray();
+
+        JsonObject Document(IEnumerable<string> fieldNames)
+        {
+            var fields = new JsonObject();
+            foreach (string name in fieldNames)
+            {
+                fields[name] = name;
+            }
+            var items = new JsonArray(fields, null, JsonSerializer.SerializeToNode(values));
+            return new JsonObject { ["model"] = new JsonObject { ["future"] = items } };
+        }
+
+        OntologyModel original = OntologyModelSerializer.Deserialize(Document(names));
+        OntologyModel permuted = OntologyModelSerializer.Deserialize(Document(names.Reverse()));
+        string expected = Document(names.Order(StringComparer.Ordinal)).ToJsonString();
+
+        Assert.That(OntologyModelSerializer.SerializeNormalized(original), Is.EqualTo(expected));
+        Assert.That(OntologyModelSerializer.SerializeNormalized(permuted), Is.EqualTo(expected));
     }
 
     [TestCaseSource(nameof(PublicContractObjects))]
